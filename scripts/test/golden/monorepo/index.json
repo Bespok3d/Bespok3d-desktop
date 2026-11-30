@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Bespok3d Official",
   "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
-  "updated": "2026-11-17",
+  "updated": "2026-11-22",
   "plugins": [
     {
       "name": "afc-lite",
@@ -98,7 +98,7 @@
     {
       "name": "bespok3d-jinni-snapmaker-u1",
       "title": "Snapmaker U1 jinni",
-      "version": "0.2.0-pre.1",
+      "version": "0.2.0-pre",
       "description": "The Snapmaker U1's jinni: the printer-side process that reads this device's board, service and module facts and actuates the daemon's install operations on it. Bundles the shared klipper jinni runtime it extends, so a printer needs only this one package. It is not independently startable: the daemon owns its lifecycle and picks up a new jinni on the restart its own install op already performs.",
       "tagline": "The printer-side process that gives the daemon Snapmaker U1 device knowledge.",
       "category": "system",
@@ -116,7 +116,7 @@
       "deps": [],
       "conflicts": [],
       "doc_url": "bespok3d-jinni-snapmaker-u1/doc/README.md",
-      "download_url": "bespok3d-jinni-snapmaker-u1-0.2.0-pre.1.b3",
+      "download_url": "bespok3d-jinni-snapmaker-u1-0.2.0-pre.b3",
       "min_daemon_version": "0.12.22",
       "fingerprint": "working-copy",
       "changelog_url": "bespok3d-jinni-snapmaker-u1/doc/CHANGELOG.md"
@@ -206,15 +206,15 @@
     {
       "name": "fluidd",
       "title": "Fluidd",
-      "version": "0.1.9-pre+dev.local",
+      "version": "0.2.0-pre+dev.local",
       "description": "Swaps SM's outdated Fluidd for the current upstream release. You get input-shaper graphs, integrated config/G-code editors, tool-colour preview, modern mesh viz. Uninstall restores the SM-shipped copy automatically; no nginx config touched.",
-      "tagline": "Modern Fluidd v1.37.7: replaces the stock SM build.",
+      "tagline": "Modern Fluidd v1.38.1: replaces the stock SM build.",
       "category": "ui",
       "channel": "stable",
       "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
       "printer_specific": true,
       "published_at": "2025-10-12",
-      "updated_at": "2026-11-09",
+      "updated_at": "2026-11-22",
       "requires": {
         "capabilities": [
           "klipper-generic"
@@ -226,7 +226,7 @@
       "deps": [],
       "conflicts": [],
       "doc_url": "fluidd/doc/README.md",
-      "download_url": "fluidd-0.1.9-pre.b3",
+      "download_url": "fluidd-0.2.0-pre.b3",
       "homepage": "https://github.com/Bespok3d/fluidd-plugin",
       "config": [
         {
@@ -252,8 +252,8 @@
         }
       ],
       "author": "bespoked",
-      "sw_version": "1.37.7",
-      "attributions": "# Attributions - fluidd\n\n**Plugin author:** the Fluidd project (fluidd-core), packaged by Bespok3d\n\nInstalls the Fluidd web interface.\n\n| Upstream project | Author | Licence | Needed at runtime | Code ships in this package |\n| --- | --- | --- | --- | --- |\n| Fluidd | the Fluidd project (fluidd-core), started by Craig Bassett (cadriel) | GPL-3.0 | yes | yes |\n\nThe released Fluidd web bundle is shipped verbatim inside this plugin (currently v1.37.7). Upstream:\nhttps://github.com/fluidd-core/fluidd\n\nThe U1 packaging approach follows the Extended Firmware overlay `62-app-fluidd` (paxx12), GPL-3.0.\n",
+      "sw_version": "1.38.1",
+      "attributions": "# Attributions - fluidd\n\n**Plugin author:** the Fluidd project (fluidd-core), packaged by Bespok3d\n\nInstalls the Fluidd web interface.\n\n| Upstream project | Author | Licence | Needed at runtime | Code ships in this package |\n| --- | --- | --- | --- | --- |\n| Fluidd | the Fluidd project (fluidd-core), started by Craig Bassett (cadriel) | GPL-3.0 | yes | yes |\n\nThe released Fluidd web bundle is shipped verbatim inside this plugin (currently v1.38.1). Upstream:\nhttps://github.com/fluidd-core/fluidd\n\nThe U1 packaging approach follows the Extended Firmware overlay `62-app-fluidd` (paxx12), GPL-3.0.\n",
       "license_url": "https://github.com/Bespok3d/fluidd-plugin/blob/dev/fluidd/doc/LICENSE",
       "fingerprint": "working-copy",
       "changelog_url": "fluidd/doc/CHANGELOG.md",
@@ -805,7 +805,7 @@
     {
       "name": "spoolman",
       "title": "Spoolman Bridge",
-      "version": "0.1.41-pre+dev.local",
+      "version": "0.1.40-pre+dev.local",
       "description": "Spoolman for the U1 multi-tool: the active spool follows the tag the printer reads or the spool you pick, color and material reach the screen and AFC panel, tags are matched by their hardware UID, and you can record which printer each spool is on. Filament length per print is logged automatically.",
       "tagline": "Zero-config Spoolman: active spool always tracked.",
       "category": "filament",
@@ -827,7 +827,7 @@
       ],
       "conflicts": [],
       "doc_url": "spoolman/doc/README.md",
-      "download_url": "spoolman-0.1.41-pre.b3",
+      "download_url": "spoolman-0.1.40-pre.b3",
       "min_daemon_version": "0.10.1",
       "homepage": "https://github.com/Bespok3d/spoolman-klipper-helper",
       "macros": [
