@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { readFileSync, mkdirSync, writeFileSync, realpathSync, lstatSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { join, resolve, relative, isAbsolute } from 'node:path'
+import { join, resolve } from 'node:path'
 import { command, git, digest, assertEqual } from './release-io.mjs'
 import { channelFor } from './channels.mjs'
+import { prepareDocs, publishDocs, assertInsideCheckout } from './golive-docs.mjs'
 
 export async function prepareWebsite(plan, services, execute = command) {
   const website = plan.website
   assertEqual(git(website.checkout, ['rev-parse', 'HEAD']), website.sourceCommit, 'website source commit')
+  assertInsideCheckout(website, website.directory, 'directory')
   const source = resolve(website.checkout, website.directory)
-  if (isAbsolute(website.directory) || relative(website.checkout, source).split('/').includes('..')) throw new Error('website directory must be inside its checkout')
   const localIndex = websiteIndex(website, source)
   const indexPath = `${website.directory}/index.html`
   if (git(website.checkout, ['status', '--porcelain', '--', '.', `:(exclude)${indexPath}`])) throw new Error('website source checkout has unrelated changes')
@@ -30,7 +31,8 @@ export async function prepareWebsite(plan, services, execute = command) {
   const before = await services.http.bytes(website.url)
   const observed = digest(before)
   if (![digest(current), digest(expected)].includes(observed)) throw new Error('served website changed from approved source')
-  return { ...website, destination, source, previousSha256: digest(current), expectedSha256: digest(expected), expected }
+  const docsSource = prepareDocs(website, plan.liveIndex.url, services.scratch, execute)
+  return { ...website, destination, source, docsSource, indexUrl: plan.liveIndex.url, previousSha256: digest(current), expectedSha256: digest(expected), expected }
 }
 
 function websiteSnapshot(website, destination) {
@@ -52,6 +54,7 @@ export async function inspectWebsite(website, services) {
 export function deployWebsite(website, execute = command) {
   const index = websiteIndex(website, website.source)
   if (![website.previousSha256, website.expectedSha256].includes(digest(readFileSync(index)))) throw new Error('local website changed after preflight')
+  publishDocs(website.docsSource, website.indexUrl, website.destination, execute)
   writeFileSync(index, website.expected)
   execute('npx', ['--no-install', 'wrangler', 'pages', 'deploy', website.destination, '--project-name', website.project], { cwd: website.source, stdio: 'inherit' })
 }
