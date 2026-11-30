@@ -6,6 +6,8 @@
 ![built with](https://img.shields.io/badge/built%20with-Electron%20and%20React-informational)
 ![stock firmware](https://img.shields.io/badge/stock%20firmware-no%20flashing-brightgreen)
 
+[Website](https://bespok3d.app/) · [Docs](https://bespok3d.app/docs/) · [Release announcements](https://bespok3d.app/docs/releases/)
+
 The **Bespok3d** desktop app: the printer-agnostic plugin manager for Klipper printers that works on
 stock firmware. Look mom, custom printer and no SSH.
 
