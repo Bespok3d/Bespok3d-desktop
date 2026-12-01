@@ -30,6 +30,8 @@ const b3dAPI = {
   openUrl: (url: string): Promise<void> => ipcRenderer.invoke('shell:openUrl', url),
   // The menu "About" item (macOS app menu / Help menu elsewhere) opens our Settings > About pane.
   onOpenAbout: (callback: () => void): (() => void) => subscribe('app:open-about', callback),
+  // The menu "Settings…" item (Cmd+, / Ctrl+,) opens Settings where the header's gear would.
+  onOpenSettings: (callback: () => void): (() => void) => subscribe('app:open-settings', callback),
   // A b3d:// deep link the OS handed us (entity / registry-add / printer); the renderer confirms
   // before any state change. Auth callbacks never reach here (the PKCE waiter consumes them).
   onB3dOpen: (callback: (route: B3dRoute) => void): (() => void) => subscribe('b3d:open', callback),

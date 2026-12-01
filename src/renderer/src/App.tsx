@@ -19,6 +19,7 @@ import { useAppCallbacks } from './app/callbacks'
 import { useB3dDeepLinks } from './app/deep-links'
 import { usePaneSelection } from './app/pane-selection'
 import { usePluginVars } from './app/plugin-vars'
+import { useMenuOpensSettings } from './app/menu-settings'
 import { printerKeyFor } from './data/plugin-vars'
 import { AppModals } from './app/AppModals'
 import { InstallGateContext } from './hooks/installGate'
@@ -33,14 +34,7 @@ function App() {
   const [settingsPane, setSettingsPane] = useState<Section | undefined>(undefined)
   const { mode, setMode, focusPluginId, focusView, openPluginPage, clearPluginFocus } = usePaneSelection()
   const [workbenchLayout, setWorkbenchLayout] = useState<'A' | 'B'>('A')
-  function subscribeOpenSettings() {
-    return window.b3d.appUpdate.onOpenSettings(() => { setSettingsPane('update'); setSettingsOpen(true) })
-  }
-  useEffect(subscribeOpenSettings, [])
-  function subscribeOpenAbout() {
-    return window.b3d.onOpenAbout(() => { setSettingsPane('about'); setSettingsOpen(true) })
-  }
-  useEffect(subscribeOpenAbout, [])
+  useMenuOpensSettings((pane) => { setSettingsPane(pane); setSettingsOpen(true) })
   function loadWorkbenchLayout() {
     window.b3d.settings.get().then((settings) => setWorkbenchLayout(settings.workbenchLayout))
   }
