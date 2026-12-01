@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-301 exported components + hooks across 22 areas.
+302 exported components + hooks across 22 areas.
 
 ## Common primitives
 
@@ -300,6 +300,7 @@ as you touch the file.
 - `PublishedKeysSection` (component) - [components/settings/panes/keys/PublishedKeysSection.tsx](../src/renderer/src/components/settings/panes/keys/PublishedKeysSection.tsx)
 - `PurposeChip` (component) - [components/settings/panes/keys/PurposeChip.tsx](../src/renderer/src/components/settings/panes/keys/PurposeChip.tsx)
 - `RegionFormatsGroup` (component) - [components/settings/panes/language/region-formats-group.tsx](../src/renderer/src/components/settings/panes/language/region-formats-group.tsx)
+- `RemovalToggle` (component) - [components/settings/panes/printers/removal-toggle.tsx](../src/renderer/src/components/settings/panes/printers/removal-toggle.tsx) - One opt-in in a removal dialog: a switch, what it does, and what that costs. The Remove dialog asks
 - `RepoAdder` (component) - [components/settings/panes/git-host/repo-adder.tsx](../src/renderer/src/components/settings/panes/git-host/repo-adder.tsx)
 - `RepoListSection` (component) - [components/settings/panes/git-host/repos.tsx](../src/renderer/src/components/settings/panes/git-host/repos.tsx)
 - `RepositoriesPane` (component) - [components/settings/panes/RepositoriesPane.tsx](../src/renderer/src/components/settings/panes/RepositoriesPane.tsx)

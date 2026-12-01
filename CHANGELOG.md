@@ -4,6 +4,14 @@
 
 ## 0.7.7-beta - unreleased
 
+### Removing Bespok3d can take its settings and data too
+
+Removing Bespok3d from a printer kept its settings folder on the printer: plugin data such as spool
+records, and any config files you put there yourself. Remove Bespok3d, and the remove-printer window
+when it also removes Bespok3d from the printer, now offer "Also remove settings and data", off by
+default. Turned on, the printer removes that folder as well. It is offered only on a printer whose
+Bespok3d service and adapter are new enough to do it (0.16.0 and 0.3.0).
+
 ### The app tells you when the printer screen is stuck
 
 Because of a Snapmaker bug, the U1 screen sometimes wakes up black and only a restart brings it back. The printer now notices,

@@ -25,6 +25,7 @@ const DEFAULT_SUCCESS: SuccessCopy = {
 
 const SUCCESS_COPY: Partial<Record<EnrollMode, SuccessCopy>> = {
   uninstall: { titleKey: 'enroll.success.uninstall.title', subKey: 'enroll.success.uninstall.sub' },
+  'uninstall-with-data': { titleKey: 'enroll.success.uninstall_with_data.title', subKey: 'enroll.success.uninstall_with_data.sub' },
   deactivate: { titleKey: 'enroll.success.deactivate.title', subKey: 'enroll.success.deactivate.sub' },
   reactivate: { titleKey: 'enroll.success.reactivate.title', subKey: 'enroll.success.reactivate.sub' },
   repair: { titleKey: 'enroll.success.repair.title', subKey: 'enroll.success.repair.sub' },
