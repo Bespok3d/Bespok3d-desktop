@@ -20,6 +20,7 @@ export const DEST_CLASSES: DestClass[] = [
   { id: 'moonraker-component', label: 'Moonraker component', blurb: 'A Python component for Moonraker.', verbs: ['place'] },
   { id: 'web-asset', label: 'Web asset', blurb: 'Static files served to the browser. JS, CSS, images.', verbs: ['place'] },
   { id: 'web-location', label: 'Web location', blurb: 'A URL path the plugin answers on.', verbs: ['place'] },
+  { id: 'ui-module', label: 'UI module', blurb: 'A JavaScript module the printer web interface loads. Named after the plugin.', verbs: ['place'] },
   { id: 'bin', label: 'Binary', blurb: 'A compiled executable. Runs on the printer.', verbs: ['place'] },
   { id: 'udev-rule', label: 'udev rule', blurb: 'A device rule, e.g. naming a USB camera.', verbs: ['place'] },
   { id: 'managed-service', label: 'Managed service', blurb: 'A long-running process Bespok3d supervises.', verbs: ['service'] },
