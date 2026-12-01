@@ -5,6 +5,7 @@ import type { Printer } from '../../data/types'
 import type { SshCredentials, EnrollPhase } from '../../hooks/enrollment'
 import { usePrintState } from '../plugin-store/usePrintState'
 import type { EnrollMode } from './index'
+import { isRemovalMode } from './removal-modes'
 
 // The three ops that leave the printer running something other than what is now on disk: stopping the
 // plugins, starting them again, and removing bespok3d (which re-locks the write layer, and only a boot
@@ -22,7 +23,7 @@ export function postOpReboot(mode: EnrollMode, printerBusyPrinting: boolean): Po
   if (printerBusyPrinting) return 'no-reboot'
   if (OPS_THAT_WAIT_FOR_THE_PRINTER.has(mode)) return 'wait-for-the-printer'
 
-  return mode === 'uninstall' ? 'reboot-behind-the-success-screen' : 'no-reboot'
+  return isRemovalMode(mode) ? 'reboot-behind-the-success-screen' : 'no-reboot'
 }
 
 // The two ways this modal asks for the reboot. Waiting for the printer keeps the modal on the reboot,

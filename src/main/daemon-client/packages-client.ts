@@ -88,8 +88,16 @@ export async function deactivateAll(record: PrinterRecord): Promise<void> {
   await doRequest(record, 'POST', '/deactivate', undefined, undefined, LONG_OP_TIMEOUT_MS)
 }
 
-export async function teardownDaemon(record: PrinterRecord): Promise<void> {
-  await doRequest(record, 'POST', '/teardown', undefined, undefined, LONG_OP_TIMEOUT_MS)
+// Removing settings and data is asked for only when the user chose it, so a daemon that predates the
+// choice gets the same bodiless request it always did.
+export async function teardownDaemon(record: PrinterRecord, removeData = false): Promise<void> {
+  if (!removeData) {
+    await doRequest(record, 'POST', '/teardown', undefined, undefined, LONG_OP_TIMEOUT_MS)
+
+    return
+  }
+  const body = Buffer.from(JSON.stringify({ remove_data: true }))
+  await doRequest(record, 'POST', '/teardown', body, 'application/json', LONG_OP_TIMEOUT_MS)
 }
 
 function parseBatchResult(text: string): BatchResult {

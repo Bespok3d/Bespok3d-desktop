@@ -125,8 +125,59 @@ describe('PrintersPane remove flow', () => {
     await user.click(screen.getByRole('button', { name: en('printers.remove') }))
     await user.click(screen.getByRole('switch', { name: en('printers.remove_also_teardown') }))
     await user.click(lastRemoveButton())
-    expect(fns.onUninstallPrinter).toHaveBeenCalledWith('printer-1')
+    expect(fns.onUninstallPrinter).toHaveBeenCalledWith('printer-1', false)
     expect(fns.onRemovePrinter).not.toHaveBeenCalled()
+  })
+
+  it('offers to remove settings and data only once teardown is on, and passes the choice', async () => {
+    var fns = handlers()
+    var { user } = renderPane(makePrinter({ status: 'managed', ...CAN_REMOVE_DATA, ...withDaemonAccess('managed') }), fns)
+    await user.click(screen.getByRole('button', { name: en('printers.remove') }))
+    expect(screen.queryByRole('switch', { name: en('printers.remove_data') })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('switch', { name: en('printers.remove_also_teardown') }))
+    await user.click(screen.getByRole('switch', { name: en('printers.remove_data') }))
+    await user.click(lastRemoveButton())
+
+    expect(fns.onUninstallPrinter).toHaveBeenCalledWith('printer-1', true)
+  })
+})
+
+// A daemon and a jinni new enough to remove the printer's settings and data on request.
+const CAN_REMOVE_DATA = { daemonVersion: '0.16.0', jinniVersion: '0.3.0' }
+
+function lastUninstallButton(): HTMLElement {
+  var matches = screen.getAllByRole('button', { name: en('printers.uninstall') })
+
+  return matches[matches.length - 1]
+}
+
+describe('PrintersPane Remove Bespok3d', () => {
+  it('keeps settings and data unless the user turns the choice on', async () => {
+    var fns = handlers()
+    var { user } = renderPane(makePrinter({ status: 'managed', ...CAN_REMOVE_DATA, ...withDaemonAccess('managed') }), fns)
+    await user.click(screen.getByRole('button', { name: en('printers.uninstall') }))
+    await user.click(lastUninstallButton())
+
+    expect(fns.onUninstallPrinter).toHaveBeenCalledWith('printer-1', false)
+  })
+
+  it('removes settings and data too when the user chose it', async () => {
+    var fns = handlers()
+    var { user } = renderPane(makePrinter({ status: 'managed', ...CAN_REMOVE_DATA, ...withDaemonAccess('managed') }), fns)
+    await user.click(screen.getByRole('button', { name: en('printers.uninstall') }))
+    await user.click(screen.getByRole('switch', { name: en('printers.remove_data') }))
+    await user.click(lastUninstallButton())
+
+    expect(fns.onUninstallPrinter).toHaveBeenCalledWith('printer-1', true)
+  })
+
+  it('does not offer the choice on a printer whose daemon or jinni is too old to carry it out', async () => {
+    var fns = handlers()
+    var { user } = renderPane(makePrinter({ status: 'managed', daemonVersion: '0.15.0', jinniVersion: '0.2.0', ...withDaemonAccess('managed') }), fns)
+    await user.click(screen.getByRole('button', { name: en('printers.uninstall') }))
+
+    expect(screen.queryByRole('switch', { name: en('printers.remove_data') })).not.toBeInTheDocument()
   })
 })
 

@@ -27,7 +27,7 @@ vi.mock('./reboot-wait', () => ({ waitForThePrinterToComeBack: vi.fn() }))
 
 import { ipcMain } from 'electron'
 import { bespok3dRemovalCommand, registerPrinterOperationHandlers } from './printer-ops'
-import { recoverPackages } from '../daemon-client/client'
+import { recoverPackages, teardownDaemon } from '../daemon-client/client'
 import { restoreChangedFiles } from '../store/restore-changed-files'
 import { runSshOp } from './op-runner'
 import { writeBespok3dIncludes } from '@adapters/snapmaker-u1/client/snapmaker-u1'
@@ -86,5 +86,26 @@ describe('restarting the plugins', () => {
     await reactivateHandler()({}, 'printer-1', '192.0.2.10', 'root', 'example', 22)
 
     expect(vi.mocked(writeBespok3dIncludes)).toHaveBeenCalledWith(PRINTER_ON_THE_BENCH)
+  })
+})
+
+function uninstallHandler(): (...args: unknown[]) => Promise<unknown> {
+  registerPrinterOperationHandlers(() => REACTIVATING_WINDOW)
+  const registered = vi.mocked(ipcMain.handle).mock.calls.find(([channel]) => channel === 'printer:uninstall')
+
+  return registered?.[1] as (...args: unknown[]) => Promise<unknown>
+}
+
+describe('removing Bespok3d from the printer', () => {
+  it.each([
+    ['keeps settings and data unless asked', [], false],
+    ['removes settings and data when the user chose it', [true], true],
+  ])('%s', async (_case, extraArguments, removeData) => {
+    vi.mocked(teardownDaemon).mockReset()
+    vi.mocked(runSshOp).mockImplementation((_win, _printerId, _credentials, buildSteps) => runOpStepsOn(PRINTER_ON_THE_BENCH, buildSteps))
+
+    await uninstallHandler()({}, 'printer-1', '192.0.2.10', 'root', 'example', 22, ...extraArguments)
+
+    expect(vi.mocked(teardownDaemon).mock.calls[0][1]).toBe(removeData)
   })
 })

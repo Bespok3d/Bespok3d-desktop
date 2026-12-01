@@ -86,14 +86,14 @@ export function bespok3dRemovalCommand(): string {
   )
 }
 
-async function runUninstall(win: BrowserWindow, printerId: string, ip: string, user: string, password: string, port: number): Promise<void> {
+async function runUninstall(win: BrowserWindow, printerId: string, ip: string, user: string, password: string, port: number, removeData = false): Promise<void> {
   const record = getManagedRecord(printerId)
   await runSshOp(win, printerId, { host: ip, port, user, password }, (ssh) => [
     {
       id: 'teardown-daemon',
       label: 'Uninstalling plugins',
       detail: 'Daemon uninstalls all plugins and reverts applied patches',
-      run: async () => { await teardownDaemon(record) },
+      run: async () => { await teardownDaemon(record, removeData) },
     },
     {
       id: 'remove-files',
@@ -153,8 +153,8 @@ export function registerPrinterOperationHandlers(getMainWindow: () => BrowserWin
   ipcMain.handle('printer:reactivate', async (_ev, printerId: string, ip: string, user: string, password: string, port: number) =>
     runReactivate(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port)
   )
-  ipcMain.handle('printer:uninstall', async (_ev, printerId: string, ip: string, user: string, password: string, port: number) =>
-    runUninstall(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port)
+  ipcMain.handle('printer:uninstall', async (_ev, printerId: string, ip: string, user: string, password: string, port: number, removeData?: boolean) =>
+    runUninstall(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port, removeData === true)
   )
   ipcMain.handle('printer:reboot', async (_ev, printerId: string, ip: string, user: string, password: string, port: number) =>
     runReboot(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port)

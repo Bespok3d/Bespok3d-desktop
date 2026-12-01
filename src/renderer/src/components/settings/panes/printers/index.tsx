@@ -5,12 +5,13 @@ import type { ReactNode } from 'react'
 import { IconPlus } from '../../../../design-system/icons'
 import { Group } from '../../../common/Group'
 import { Button } from '../../../common/Button'
-import { Toggle } from '../../../common/Toggle'
 import { ConfirmActionDialog, shouldSkipConfirm } from '../../../common/overlay/ConfirmActionDialog'
 import type { Printer } from '../../../../data/types'
 import { useI18n } from '../../../../i18n/context'
 import { usePrinterActions, type PrinterActions } from '../../printer-actions'
+import { printerCanRemoveData } from '../../../../data/remove-data'
 import { PrinterRow } from './printer-row'
+import { RemovalToggle } from './removal-toggle'
 
 // The printer list plus every action the Settings shell can take on a printer. The shell receives
 // this from the app; the actions are provided to the pane through PrinterActionsContext.
@@ -26,42 +27,42 @@ export interface PrintersPaneProps {
 type ConfirmKind = 'deactivate' | 'uninstall' | 'remove'
 type PendingConfirm = { printerId: string; kind: ConfirmKind }
 
-// The opt-in shown in the Remove dialog: removing a printer from Bespok3d forgets the app record; this
-// toggle additionally tears Bespok3d down on the device itself.
-function TeardownToggle({ on, onChange }: { on: boolean; onChange: (value: boolean) => void }) {
-  const { t } = useI18n()
-
-  return (
-    <div className="printer-remove-teardown">
-      <Toggle on={on} onChange={onChange} ariaLabel={t('printers.remove_also_teardown')} />
-      <span>
-        <span className="printer-remove-teardown-label">{t('printers.remove_also_teardown')}</span>
-        <span className="printer-remove-teardown-hint">{t('printers.remove_also_teardown_hint')}</span>
-      </span>
-    </div>
-  )
-}
-
-function ConfirmDialogs({ pending, printer, alsoTeardown, onTeardownChange, onConfirm, onCancel }: {
-  pending: PendingConfirm | null
-  printer: Printer | null
+// The removal choices one dialog offers: whether to tear Bespok3d down at all is the Remove dialog's
+// own question, and removing settings and data with it only exists on a printer that can.
+interface RemovalChoices {
   alsoTeardown: boolean
   onTeardownChange: (value: boolean) => void
+  removeData: boolean
+  onRemoveDataChange: (value: boolean) => void
+}
+
+function RemoveDataChoice({ printer, choices }: { printer: Printer; choices: RemovalChoices }): ReactNode {
+  const { t } = useI18n()
+  if (!printerCanRemoveData(printer)) return null
+
+  return <RemovalToggle label={t('printers.remove_data')} hint={t('printers.remove_data_hint')} on={choices.removeData} onChange={choices.onRemoveDataChange} />
+}
+
+function ConfirmDialogs({ pending, printer, choices, onConfirm, onCancel }: {
+  pending: PendingConfirm | null
+  printer: Printer | null
+  choices: RemovalChoices
   onConfirm: () => void
   onCancel: () => void
 }): ReactNode {
   const { t } = useI18n()
   if (!pending || !printer) return null
   const name = printer.nick || printer.model
+  const { alsoTeardown, onTeardownChange } = choices
 
   if (pending.kind === 'deactivate') {
     return <ConfirmActionDialog title={t('printers.deactivate_title', { name })} summary={t('printers.deactivate_summary')} detail={t('printers.deactivate_detail')} confirmLabel={t('printers.deactivate')} suppressKey="b3d.confirm.deactivate" onConfirm={onConfirm} onCancel={onCancel} />
   }
   if (pending.kind === 'uninstall') {
-    return <ConfirmActionDialog title={t('printers.uninstall_title', { name })} summary={t('printers.uninstall_summary')} detail={t('printers.uninstall_detail')} confirmLabel={t('printers.uninstall')} danger onConfirm={onConfirm} onCancel={onCancel} />
+    return <ConfirmActionDialog title={t('printers.uninstall_title', { name })} summary={t('printers.uninstall_summary')} detail={t('printers.uninstall_detail')} confirmLabel={t('printers.uninstall')} danger extra={<RemoveDataChoice printer={printer} choices={choices} />} onConfirm={onConfirm} onCancel={onCancel} />
   }
 
-  return <ConfirmActionDialog title={t('printers.remove_title', { name })} summary={t('printers.remove_summary')} detail={t('printers.remove_detail')} confirmLabel={t('printers.remove')} danger={alsoTeardown} extra={<TeardownToggle on={alsoTeardown} onChange={onTeardownChange} />} onConfirm={onConfirm} onCancel={onCancel} />
+  return <ConfirmActionDialog title={t('printers.remove_title', { name })} summary={t('printers.remove_summary')} detail={t('printers.remove_detail')} confirmLabel={t('printers.remove')} danger={alsoTeardown} extra={<><RemovalToggle label={t('printers.remove_also_teardown')} hint={t('printers.remove_also_teardown_hint')} on={alsoTeardown} onChange={onTeardownChange} />{alsoTeardown && <RemoveDataChoice printer={printer} choices={choices} />}</>} onConfirm={onConfirm} onCancel={onCancel} />
 }
 
 export function PrintersPane({ printers, adapters }: PrintersPaneProps) {
@@ -69,10 +70,12 @@ export function PrintersPane({ printers, adapters }: PrintersPaneProps) {
   const actions = usePrinterActions()
   const [pending, setPending] = useState<PendingConfirm | null>(null)
   const [alsoTeardown, setAlsoTeardown] = useState(false)
+  const [removeData, setRemoveData] = useState(false)
 
   function closePending() {
     setPending(null)
     setAlsoTeardown(false)
+    setRemoveData(false)
   }
 
   function requestDeactivate(printerId: string) {
@@ -88,9 +91,10 @@ export function PrintersPane({ printers, adapters }: PrintersPaneProps) {
     if (!pending) return
     const { printerId, kind } = pending
     const teardown = alsoTeardown
+    const withData = removeData
     closePending()
     if (kind === 'deactivate') actions.onDeactivatePrinter(printerId)
-    else if (kind === 'uninstall' || (kind === 'remove' && teardown)) actions.onUninstallPrinter(printerId)
+    else if (kind === 'uninstall' || (kind === 'remove' && teardown)) actions.onUninstallPrinter(printerId, withData)
     else actions.onRemovePrinter(printerId)
   }
 
@@ -134,8 +138,7 @@ export function PrintersPane({ printers, adapters }: PrintersPaneProps) {
       <ConfirmDialogs
         pending={pending}
         printer={pendingPrinter}
-        alsoTeardown={alsoTeardown}
-        onTeardownChange={setAlsoTeardown}
+        choices={{ alsoTeardown, onTeardownChange: setAlsoTeardown, removeData, onRemoveDataChange: setRemoveData }}
         onConfirm={handleConfirm}
         onCancel={closePending}
       />

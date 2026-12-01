@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react'
 import { isDaemonRestartMode } from '../components/enrollment'
+import { isRemovalMode } from '../components/enrollment/removal-modes'
 import type { EnrollMode } from '../components/enrollment'
 import { useBatchOps } from '../components/batch-ops'
 import { restartAfterReapply } from '../components/batch-ops/restart-after-reapply'
@@ -58,7 +59,7 @@ function showThePrinter(updatedPrinter: Printer, setPrinters: SetPrinters) {
 // modes mark an expected-restart window, the modes that left the plugins off kick off a recover, and a
 // restart the user made runs the check a recover left to it.
 export function applyEnrolledOutcome(updatedPrinter: Printer, mode: EnrollMode | undefined, deps: PrinterActionDeps) {
-  if (mode === 'uninstall') {
+  if (mode && isRemovalMode(mode)) {
     deps.removePrinter(updatedPrinter.id)
 
     return
@@ -131,7 +132,7 @@ function enrollModeHandlers(openEnrollModal: (id: string, mode: EnrollMode, forc
     handleRepairPrinter: (id: string, forced?: boolean) => openOverSsh(id, 'repair', forced),
     handleDeactivatePrinter: (id: string) => openOverSsh(id, 'deactivate'),
     handleReactivatePrinter: (id: string) => openOverSsh(id, 'reactivate'),
-    handleUninstallPrinter: (id: string) => openOverSsh(id, 'uninstall'),
+    handleUninstallPrinter: (id: string, removeData?: boolean) => openOverSsh(id, removeData ? 'uninstall-with-data' : 'uninstall'),
   }
 }
 
