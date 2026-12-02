@@ -18,6 +18,7 @@ import { createSplash } from './splash'
 import { leaveTheScreenAlone, runsHeadless } from './headless'
 import { addLocalPackages } from './registry/local'
 import { registerB3dScheme, b3dUrlsFromArgv, dispatchB3dUrl } from './protocol'
+import { registerAdapterScheme } from './adapter-sandbox'
 import { reportEvent, startAnalytics } from './analytics'
 import { reportErrorEvent } from './analytics/errors'
 import type { B3dRoute } from './protocol/url'
@@ -61,6 +62,8 @@ function handleB3dUrls(urls: string[]): void {
 }
 
 registerB3dScheme()
+// Privileged schemes can be registered only once, before the app is ready.
+registerAdapterScheme()
 
 // macOS delivers a b3d:// link as 'open-url'; Windows/Linux pass it in argv (handled below).
 app.on('open-url', (event, url) => {

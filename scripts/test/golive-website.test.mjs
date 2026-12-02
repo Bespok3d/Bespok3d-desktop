@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { prepareWebsite, inspectWebsite, deployWebsite } from '../golive-website.mjs'
 import { git } from '../release-io.mjs'
 import { websiteDownloads } from '../release-manifest.mjs'
@@ -30,7 +31,7 @@ test('website preflight is read-only; failed deploy retains exact source rewrite
   git(root, ['commit', '-qm', 'approved website'])
   const app = join(root, 'app')
   mkdirSync(join(app, 'dist/release'), { recursive: true })
-  symlinkSync(join(dirname(new URL(import.meta.url).pathname), '..'), join(app, 'scripts'))
+  symlinkSync(join(dirname(fileURLToPath(import.meta.url)), '..'), join(app, 'scripts'))
   websiteDownloads('0.7.7-beta').forEach(function (artifact) { writeFileSync(join(app, 'dist/release', artifact.built), 'fixture') })
   const plan = { liveVersion: '0.7.7-beta', liveIndex: { url: 'https://index.example/live/index.json' }, app: { checkout: app }, website: { checkout: root, directory: 'website', docsDirectory: 'docs', sourceCommit: git(root, ['rev-parse', 'HEAD']), project: 'fixture', accountId: 'fixture-only-account', url: 'https://fixture.example/website' } }
   var served = original

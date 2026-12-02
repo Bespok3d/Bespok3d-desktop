@@ -18,7 +18,8 @@
     "paths": {
       "@adapter-sdk":       ["./src/main/adapter-loader/index.ts"],
       "@adapters/*":        ["../adapters/*"],
-      "@bespok3d/contract": ["../lib_bespok3d/ts/contract/index.ts"]
+      "@bespok3d/contract": ["../lib_bespok3d/ts/contract/index.ts"],
+      "@bespok3d/adapter-sdk": ["../lib_bespok3d/ts/adapter-sdk/index.ts"]
     }
   },
   "include": [
@@ -28,6 +29,7 @@
     "src/preload/**/*",
     "tests/**/*",
     "../lib_bespok3d/ts/contract/**/*",
+    "../lib_bespok3d/ts/adapter-sdk/**/*",
     "../adapters/**/*",
     "electron.vite.config.*"
   ],
@@ -38,6 +40,7 @@
     // already compiles the SDK from its own sibling above, so sweeping the vendored copy in would
     // compile the same contract twice and pull in that submodule's uninstalled devDependencies.
     "../adapters/lib_bespok3d/**",
-    "../lib_bespok3d/ts/contract/**/*.test.ts"
+    "../lib_bespok3d/ts/contract/**/*.test.ts",
+    "../lib_bespok3d/ts/adapter-sdk/**/*.test.ts"
   ]
 }

@@ -6,6 +6,7 @@ import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'n
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { loadCandidate, orderedPlan } from '../golive-candidate.mjs'
 import { options } from '../golive.mjs'
 import { writeJson } from '../release-io.mjs'
@@ -22,7 +23,7 @@ test('literal golive dry-run prints all ordered steps without running commands o
     writeJson(manifest, { version: evidence.app.version, sourceCommit: evidence.app.sourceCommit })
     writeJson(join(root, 'candidate-evidence.json'), evidence)
     const before = readdirSync(root).map(function (name) { return [name, readFileSync(join(root, name), 'utf8')] })
-    const output = execFileSync('bash', [new URL('../release.sh', import.meta.url).pathname, 'golive', '--staged-manifest', manifest, '--dry-run'], { encoding: 'utf8' })
+    const output = execFileSync('bash', [fileURLToPath(new URL('../release.sh', import.meta.url)), 'golive', '--staged-manifest', manifest, '--dry-run'], { encoding: 'utf8' })
     assert.match(output, /App:.*0.7.7-beta.*--target a{40}/)
     assert.match(output, /plugin-fixture-unit-v1.0.0/)
     assert.match(output, /Index:.*Website:.*Verification:/s)

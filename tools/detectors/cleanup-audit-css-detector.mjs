@@ -3,10 +3,11 @@
 import postcss from '../../node_modules/postcss/lib/postcss.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const JSON_MODE = process.argv.includes('--json')
 const log = (...args) => { if (!JSON_MODE) console.log(...args) }
-const APP = new URL('../..', import.meta.url).pathname
+const APP = fileURLToPath(new URL('../..', import.meta.url))
 const SRC = join(APP, 'src/renderer/src')
 
 function walk(dir, pred, acc = []) {
