@@ -4,9 +4,10 @@
 // Seeds the gate-able lints proposed in doc/cleanup-audit.md sec 13. Heuristic where noted.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { isExempt, fileExempt, lineOf } from './gate-allow.mjs'
 
-const APP = new URL('../..', import.meta.url).pathname
+const APP = fileURLToPath(new URL('../..', import.meta.url))
 const SRC = join(APP, 'src/renderer/src')
 
 // Text-free PRIMITIVES render only props/children/data and have NO user-facing prose to localize,

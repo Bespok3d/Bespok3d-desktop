@@ -140,6 +140,7 @@ if [ "$RUN_TS" -eq 1 ]; then
     # green gate on an app that will not start. Only the build itself catches that, so the build is
     # part of the gate.
     run_check "app builds"            app_builds
+    run_check "sandbox preload rail"  node --test "$REPO_ROOT/scripts/test/sandbox-preload.test.mjs"
 else
     echo "  skipped (no app-source changes; ./scripts/check.sh full runs it)"
 fi
