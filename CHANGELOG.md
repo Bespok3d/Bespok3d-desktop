@@ -4,6 +4,12 @@
 
 ## 0.7.7-beta - unreleased
 
+### Settings open with the usual shortcut
+
+Settings had no keyboard shortcut. Press Cmd+, on a Mac, or Ctrl+, on Windows and Linux, to open
+them, as in most desktop apps. The menu has a Settings item too: in the Bespok3d menu on a Mac, and
+at the top of the File menu elsewhere.
+
 ### The app tells you when the printer screen is stuck
 
 Because of a Snapmaker bug, the U1 screen sometimes wakes up black and only a restart brings it back. The printer now notices,
