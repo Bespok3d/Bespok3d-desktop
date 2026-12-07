@@ -7,7 +7,7 @@
 # carrying flatpak-builder plus the three flatpak refs the build assembles the app on top of.
 #
 # Built and run by scripts/flatpak-build.sh; not published anywhere.
-FROM --platform=linux/amd64 node:20-bookworm
+FROM --platform=linux/amd64 node:26-bookworm
 
 # elfutils carries eu-strip, which flatpak-builder shells out to; without it the build dies late.
 RUN apt-get update \
