@@ -19,15 +19,12 @@
 // from b3-builder's core, for two reasons. First, requiredServices here is tolerant of BOTH the
 // service-model `require` form and the legacy flat `depends` form (the app's own test fixtures still
 // exercise the legacy form); the core's requiredServiceNames supports only `require`, so reusing it
-// would silently break dep resolution for a legacy-shaped manifest. Second, reusing b3-builder's core
-// at all means importing its built dist/core (b3-builder must be built first); doing that at module
-// TOP LEVEL would force every vitest run that merely loads this file for buildIndex to require
-// b3-builder pre-built first, which nothing in the app's own test/pretest hooks guarantees. Only
-// buildBundle's real packing step needs b3-builder, so ONLY it imports the dist, and lazily (dynamic
+// would silently break dep resolution for a legacy-shaped manifest. Second, only buildBundle's real
+// packing step needs b3-builder, so ONLY it imports the @bespok3d/builder package, and lazily (dynamic
 // `import()` inside the function body), so loading this module for its pure functions never touches
 // b3-builder at all.
 //
-// Because the pure path cannot import the sibling core, the catalog-base primitives here (the shared
+// Because the pure path does not import the builder core, the catalog-base primitives here (the shared
 // entry fields, atomKey, latestUpdated, isCollection) are a deliberate mirror of b3-builder's canonical
 // copies. Per the single-source-of-truth rule for an unavoidable mirror, a cross-boundary drift test
 // (scripts/test/app-bundle.test.mjs) asserts this entry agrees with the core's sharedEntryFields on
@@ -393,14 +390,11 @@ async function variantSourcesIn(readFile, stat, join, pluginsRoot, variantDirs) 
   return sources.filter(Boolean)
 }
 
-// Load b3-builder as a library (built dist, per ADR-0041's consumer 3/4: the app's build glue calls it
-// per plugin dir). Lazy/dynamic so importing this module for its pure functions (as the app's tests do)
-// never requires b3-builder to be built; only a real buildBundle() run does. The core must already be
-// built (`npm run build` in b3-builder), same as pack-plugins.sh's build_core arranges before invoking
-// this script.
-async function importBuilderCore(ownScriptDir, path, url) {
-  const corePath = path.join(ownScriptDir, '..', '..', 'b3-builder', 'dist', 'core', 'index.js')
-  return import(url.pathToFileURL(corePath).href)
+// Load b3-builder as a library (the @bespok3d/builder dev dependency, per ADR-0041's consumer 3/4: the
+// app's build glue calls it per plugin dir). Lazy/dynamic so importing this module for its pure
+// functions (as the app's tests do) never loads the builder; only a real buildBundle() run does.
+async function importBuilderCore() {
+  return import('@bespok3d/builder')
 }
 
 // Bake a not-yet-baked payload, then refuse to pack an unbaked one (ADR-0036 R2). This glue packs via
@@ -528,9 +522,7 @@ export async function buildBundle(request) {
   const fsPromises = await import('node:fs/promises')
   const { readFile, readdir, mkdir, stat } = fsPromises
   const path = await import('node:path')
-  const { join, dirname } = path
-  const url = await import('node:url')
-  const { fileURLToPath } = url
+  const { join } = path
 
   const scriptDir = join(sourceRoot, 'scripts')
   const pluginsRoot = join(sourceRoot, '..', 'plugins')
@@ -556,9 +548,8 @@ export async function buildBundle(request) {
   }
   const variants = await variantSourcesIn(readFile, stat, join, pluginsRoot, variantRelDirs)
 
-  const ownScriptDir = dirname(fileURLToPath(import.meta.url))
   await mkdir(outputDir, { recursive: true })
-  const builder = await importBuilderCore(ownScriptDir, path, url)
+  const builder = await importBuilderCore()
   const liveVersionSet = await liveVersionsFor(request, fsPromises, join, builder)
   const variantNames = new Set(variants.map((variant) => variant.name))
   const extras = autoIncludesUnreleased(request) ? unreleasedExtras(allSources, bundled, variantNames, liveVersionSet) : []

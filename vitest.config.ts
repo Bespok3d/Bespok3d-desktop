@@ -27,6 +27,10 @@ export default defineConfig({
   test: {
     environment: 'node',
     css: false,
+    // Node 25+ defines its own globalThis.localStorage (undefined without --localstorage-file). Vitest
+    // only overrides a global the jsdom window shares when it is on its fixed key list, and
+    // localStorage is not, so the jsdom tests would see Node's undefined one instead of jsdom's.
+    execArgv: ['--no-experimental-webstorage'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', './tools/**/*.test.ts'],
     coverage: {
       provider: 'v8',

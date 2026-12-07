@@ -61,7 +61,6 @@ import {
   WORKSPACE_DIR,
   builderCore,
   builderDependency,
-  ensureBuilderBuilt,
   makeScratchOutputDir,
 } from './builder-checkout.mjs'
 
@@ -71,7 +70,7 @@ import {
 // is there and they run, so this can never quietly stand in for the real thing.
 const NEEDS_PLUGIN_SOURCES = hasPluginSources() ? {} : { skip: `no plugin repos at ${PLUGIN_SOURCES_DIR}` }
 
-// One real bundle for the whole file: a run compiles the sibling builder and writes ~60MB of packages,
+// One real bundle for the whole file: a run writes ~60MB of packages,
 // and every rail below asks a different question of the same build.
 const goldenBundleRun = { built: null }
 
@@ -82,7 +81,6 @@ function bundledOnce() {
 }
 
 async function buildBundleForRails() {
-  ensureBuilderBuilt()
   const outputDir = makeScratchOutputDir('app-bundle-')
   const built = await buildGoldenBundle(outputDir)
 
@@ -171,6 +169,9 @@ function assertPassthroughWellFormed(entry) {
 }
 
 const LIST_PUBLIC_KEY_PATH = join(WORKSPACE_DIR, 'main-index', 'keys', 'bespok3d-list.pub.asc')
+
+// The list key lives in the main-index repo, which a checkout of this repo alone does not have.
+const NEEDS_LIST_PUBLIC_KEY = existsSync(LIST_PUBLIC_KEY_PATH) ? {} : { skip: `no list public key at ${LIST_PUBLIC_KEY_PATH}` }
 const APP_VERIFY_PATH = join(APP_REPO_DIR, 'src', 'main', 'registry', 'resolve', 'verify.ts')
 
 // The armored key the APP carries as its trust anchor, read out of its source rather than imported:
@@ -264,7 +265,6 @@ test(
     const bundleList = JSON.parse(readFileSync(join(APP_REPO_DIR, 'scripts', 'bundle.json'), 'utf8')).bundle
     assert.deepEqual([...bundleList].sort(), ['bespok3d-daemon', 'bespok3d-jinni-snapmaker-u1'])
 
-    ensureBuilderBuilt()
     const openpgp = builderDependency('openpgp')
     const generated = await openpgp.generateKey({
       userIDs: [{ name: 'Throwaway Bundle Signer', email: 'signer@example.invalid' }],
@@ -302,7 +302,6 @@ test(
   'a release build refuses to ship an unsigned bundled package',
   { timeout: 120_000, ...NEEDS_STAGED_SYSTEM_PACKAGES },
   async () => {
-    ensureBuilderBuilt()
     const outputDir = makeScratchOutputDir('unsigned-release-')
     const savedKey = process.env[SIGNING_KEY_VAR]
     delete process.env[SIGNING_KEY_VAR]
@@ -325,7 +324,6 @@ test(
   'a keyless dev build still succeeds',
   { timeout: 120_000, ...NEEDS_STAGED_SYSTEM_PACKAGES },
   async () => {
-    ensureBuilderBuilt()
     const outputDir = makeScratchOutputDir('keyless-dev-')
     const savedKey = process.env[SIGNING_KEY_VAR]
     delete process.env[SIGNING_KEY_VAR]
@@ -350,8 +348,7 @@ test(
 // app's verify.ts, which the app pins as its install-time trust anchor). If those two ever name different
 // keys, every bundled package the app installs is refused as signed-by-an-unpinned-key, which is a hard
 // PackageRefusedError rather than a downgrade. This fails the moment one side is rotated without the other.
-test('the key the bundled build signs with is the key the app pins as its trust anchor', async () => {
-  ensureBuilderBuilt()
+test('the key the bundled build signs with is the key the app pins as its trust anchor', { ...NEEDS_LIST_PUBLIC_KEY }, async () => {
   const core = await builderCore()
 
   const listKeyFingerprint = await core.publicKeyFingerprint(readFileSync(LIST_PUBLIC_KEY_PATH, 'utf8'))
@@ -360,15 +357,14 @@ test('the key the bundled build signs with is the key the app pins as its trust 
   assert.equal(listKeyFingerprint, appAnchorFingerprint)
 })
 
-// Single-source-of-truth guard (relay packet 4 fix). app-bundle.mjs cannot import b3-builder's built
-// core on its pure buildIndex path (the app's vitest loads buildIndex without building the sibling
-// repo), so it MIRRORS the canonical catalog-entry primitives. Per the SoT rule, an unavoidable mirror
+// Single-source-of-truth guard (relay packet 4 fix). app-bundle.mjs does not import b3-builder's
+// core on its pure buildIndex path (the app's vitest loads buildIndex without loading the builder),
+// so it MIRRORS the canonical catalog-entry primitives. Per the SoT rule, an unavoidable mirror
 // gets a drift test that fails on divergence. This asserts the app's bundled index entry agrees with
 // b3-builder's canonical sharedEntryFields on every field the two flavors SHARE. The app entry adds
 // resolved deps + a disk-relative doc_url + a download_url on top: that is the caller-specific flavor,
 // deliberately not shared, so it is not asserted here.
 test('bundled index entry does not drift from b3-builder core on the shared catalog base', async () => {
-  ensureBuilderBuilt()
   const core = await builderCore()
   const manifest = {
     name: 'sample-plugin',

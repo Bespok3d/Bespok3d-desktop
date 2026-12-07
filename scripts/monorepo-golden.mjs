@@ -11,7 +11,6 @@
 // release is answered by regenerating the fixture and never by hand-editing it.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,7 +21,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 
 export const APP_REPO_DIR = dirname(HERE)
 export const WORKSPACE_DIR = dirname(APP_REPO_DIR)
-export const B3_BUILDER_DIR = join(WORKSPACE_DIR, 'b3-builder')
+export const B3_BUILDER_DIR = join(APP_REPO_DIR, 'node_modules', '@bespok3d', 'builder')
 export const PLUGIN_SOURCES_DIR = join(WORKSPACE_DIR, 'plugins')
 export const GOLDEN_DIR = join(HERE, 'test', 'golden', 'monorepo')
 export const GOLDEN_INDEX_PATH = join(GOLDEN_DIR, 'index.json')
@@ -44,13 +43,6 @@ export const REFRESH_COMMAND = 'npm run golden:refresh'
 // supported checkout (a contributor cloning only the app), not a broken one.
 export function hasPluginSources() {
   return existsSync(PLUGIN_SOURCES_DIR)
-}
-
-export function ensureBuilderBuilt() {
-  if (!existsSync(join(B3_BUILDER_DIR, 'node_modules'))) {
-    execFileSync('npm', ['install'], { cwd: B3_BUILDER_DIR, stdio: 'inherit' })
-  }
-  execFileSync('npm', ['run', 'build', '--silent'], { cwd: B3_BUILDER_DIR, stdio: 'inherit' })
 }
 
 // The golden pins an UNSIGNED build. A signed build derives its publisher from whichever key the shell

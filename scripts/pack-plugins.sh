@@ -19,7 +19,7 @@
 # (previously a perf shortcut, never exercised by an automated caller: predev/prebuild and e2e.sh always
 # call this with no args).
 #
-# Requires: jq, node, npm (to build the sibling b3-builder repo before invoking app-bundle.mjs).
+# Requires: jq, node, and the @bespok3d/builder dev dependency installed (npm install).
 #
 # SIGNING: app-bundle.mjs signs every packed .b3 and the index when REGISTRY_SIGNING_KEY holds an
 # armored private key, and stamps that key's fingerprint as the publisher of every packed manifest and
@@ -33,7 +33,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 DIST_DIR="$REPO_DIR/dist/plugins"
 BUNDLE_CONFIG="$SCRIPT_DIR/bundle.json"
-B3_BUILDER_DIR="$(cd "$REPO_DIR/../b3-builder" && pwd)"
+B3_BUILDER_DIR="$REPO_DIR/node_modules/@bespok3d/builder"
 
 # Plugin sources live in the sibling plugins/ tree (the repo split); the monorepo packs them into the
 # bundled dev index. Each plugin owns its version in its own repo. Identity is the manifest .name, so
@@ -152,12 +152,16 @@ all_plugin_names() {
 }
 
 check_deps() {
-  for cmd in jq node npm; do
+  for cmd in jq node; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       echo "ERROR: '$cmd' is required but not found. Install it first." >&2
       exit 1
     fi
   done
+  if [ ! -d "$B3_BUILDER_DIR" ]; then
+    echo "ERROR: @bespok3d/builder is not installed. Run 'npm install' in $REPO_DIR first." >&2
+    exit 1
+  fi
 }
 
 # Keep exactly one .b3 per plugin: drop any same-name package whose version is not the one just
@@ -209,17 +213,11 @@ variant_names() {
   done
 }
 
-# Build the sibling b3-builder repo (if needed), then run the app's own bundler (app-bundle.mjs),
-# which packs the .b3 set (checksummed manifest, files/, doc/, root Python-dep declarations) via
-# b3-builder-as-a-library and regenerates the bundled index from the (possibly re-baked) manifests, so
-# index.json always matches the packed .b3 set.
+# Run the app's own bundler (app-bundle.mjs), which packs the .b3 set (checksummed manifest, files/,
+# doc/, root Python-dep declarations) via b3-builder-as-a-library and regenerates the bundled index from
+# the (possibly re-baked) manifests, so index.json always matches the packed .b3 set.
 build_core() {
   channel="$1"
-  if [ ! -d "$B3_BUILDER_DIR/node_modules" ]; then
-    echo "Installing b3-builder dependencies (npm install)..."
-    ( cd "$B3_BUILDER_DIR" && npm install )
-  fi
-  ( cd "$B3_BUILDER_DIR" && npm run build --silent ) || { echo "ERROR: b3-builder build failed." >&2; exit 1; }
   # app-bundle.mjs now owns the refuse-to-pack bake gate (assertBaked); a non-zero exit means a bundled
   # plugin was unbaked (or a bake failed), so abort the build rather than ship an incomplete index.
   node "$SCRIPT_DIR/app-bundle.mjs" --source "$REPO_DIR" --out "$DIST_DIR" --channel "$channel" \

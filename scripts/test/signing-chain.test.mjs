@@ -34,7 +34,7 @@ import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
-import { APP_REPO_DIR, builderCore, builderDependency, ensureBuilderBuilt, makeScratchOutputDir } from './builder-checkout.mjs'
+import { APP_REPO_DIR, builderCore, builderDependency, makeScratchOutputDir } from './builder-checkout.mjs'
 
 // Obviously-fake plugin source: the rail is about signatures over bytes, so the payload only has to be
 // a real packable tree that the app's manifest parser accepts.
@@ -137,7 +137,6 @@ function assertRefusedOverTheSignature(app, refusal, why) {
 }
 
 test('the app accepts what the builder signs, and refuses what it must', { timeout: 300_000 }, async (rail) => {
-  ensureBuilderBuilt()
   const openpgp = builderDependency('openpgp')
   const AdmZip = builderDependency('adm-zip')
   const core = await builderCore()
@@ -246,7 +245,6 @@ async function signedDriftMaterial(core, signer) {
 }
 
 test('both verify implementations reach the same verdict on every case', { timeout: 300_000 }, async (guard) => {
-  ensureBuilderBuilt()
   const openpgp = builderDependency('openpgp')
   const core = await builderCore()
   const app = await appVerification()

@@ -17,7 +17,6 @@ import {
   GOLDEN_INDEX_PATH,
   PLUGIN_SOURCES_DIR,
   buildGoldenBundle,
-  ensureBuilderBuilt,
   hasPluginSources,
   writeGoldenArchives,
   writeGoldenIndex,
@@ -32,7 +31,6 @@ async function refreshGolden() {
     return
   }
 
-  ensureBuilderBuilt()
   const outputDir = mkdtempSync(join(tmpdir(), 'golden-refresh-'))
   try {
     const { index, packages } = await buildGoldenBundle(outputDir)
