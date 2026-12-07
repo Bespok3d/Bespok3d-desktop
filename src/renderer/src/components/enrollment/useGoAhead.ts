@@ -7,7 +7,7 @@ import type { EnrollMode } from './index'
 // Opening one of these windows is not the user's go-ahead. Each one stops the plugins, re-deploys the
 // daemon or restarts the printer, so it waits on a screen that says what is about to happen and lets
 // the user hand over their own SSH login first, the way enrollment has always asked.
-const MODES_THAT_ASK_FIRST: ReadonlySet<EnrollMode> = new Set<EnrollMode>(['deactivate', 'reactivate', 'reboot', 'uninstall', 'repair', 'update-daemon'])
+const MODES_THAT_ASK_FIRST: ReadonlySet<EnrollMode> = new Set<EnrollMode>(['deactivate', 'reactivate', 'reboot', 'uninstall', 'uninstall-with-data', 'repair', 'update-daemon'])
 
 export function autoStartEligible(mode: EnrollMode, customSshCredentials: boolean): boolean {
   if (mode === 'history' || MODES_THAT_ASK_FIRST.has(mode)) return false

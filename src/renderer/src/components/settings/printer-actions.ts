@@ -20,7 +20,8 @@ export interface PrinterActions {
   onUpdateJinni: (id: string) => void
   onDeactivatePrinter: (id: string) => void
   onReactivatePrinter: (id: string) => void
-  onUninstallPrinter: (id: string) => void
+  // removeData: the user also chose to remove settings and plugin data from the printer.
+  onUninstallPrinter: (id: string, removeData?: boolean) => void
   onSetCustomSshCredentials: (id: string, value: boolean) => void
 }
 

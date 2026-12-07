@@ -29,6 +29,14 @@ Settings had no keyboard shortcut. Press Cmd+, on a Mac, or Ctrl+, on Windows an
 them, as in most desktop apps. The menu has a Settings item too: in the Bespok3d menu on a Mac, and
 at the top of the File menu elsewhere.
 
+### Removing Bespok3d can take its settings and data too
+
+Removing Bespok3d from a printer kept its settings folder on the printer: plugin data such as spool
+records, and any config files you put there yourself. Remove Bespok3d, and the remove-printer window
+when it also removes Bespok3d from the printer, now offer "Also remove settings and data", off by
+default. Turned on, the printer removes that folder as well. It is offered only on a printer whose
+Bespok3d service and adapter are new enough to do it (0.16.0 and 0.3.0).
+
 ### The app tells you when the printer screen is stuck
 
 Because of a Snapmaker bug, the U1 screen sometimes wakes up black and only a restart brings it back. The printer now notices,

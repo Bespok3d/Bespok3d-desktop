@@ -21,6 +21,8 @@ import type { FailureEscalation } from './failure-escalation'
 import { buildHistoryEvent } from './history-event'
 import { reportOpFailure } from './failure-report'
 import { GoAheadStep } from './GoAheadStep'
+import { ACTION_LABELS } from './action-labels'
+import { REMOVAL_EXPLANATIONS, isRemovalMode } from './removal-modes'
 import { usePostOpReboot, postOpRebootCalls } from './usePostOpReboot'
 import { useOpOutcome } from './useOpOutcome'
 import { useGoAhead, autoStartEligible } from './useGoAhead'
@@ -37,6 +39,7 @@ export type EnrollMode =
   | 'deactivate'
   | 'reactivate'
   | 'uninstall'
+  | 'uninstall-with-data'
   | 'reboot'
 
 interface EnrollmentProps {
@@ -84,10 +87,10 @@ function EnrollModalTitle({ printer, mode, fromAdd, bundledJinniVersion }: { pri
       <p>The printer powers down now and comes back on its own.</p>
     </>
   )
-  if (mode === 'uninstall') return (
+  if (isRemovalMode(mode)) return (
     <>
       <h2>Remove Bespok3d from {printerLabel}</h2>
-      <p>Every plugin is uninstalled and the Bespok3d workspace is removed. The printer restarts and goes back to how it came.</p>
+      <p>{REMOVAL_EXPLANATIONS[mode]}</p>
     </>
   )
   if (mode === 'recovery') return (
@@ -156,16 +159,6 @@ function HistoryModal({ printer, onClose }: { printer: Printer; onClose: () => v
       )}
     </Modal>
   )
-}
-
-const ACTION_LABELS: Partial<Record<EnrollMode, string>> = {
-  'update-daemon': 'Update',
-  'update-jinni': 'Update adapter',
-  'repair': 'Repair daemon',
-  'deactivate': 'Deactivate',
-  'reactivate': 'Reactivate',
-  'uninstall': 'Remove Bespok3d',
-  'reboot': 'Restart the printer',
 }
 
 interface EnrollmentBodyProps {
@@ -259,7 +252,7 @@ function EnrollmentBody(props: EnrollmentBodyProps) {
 
 export function Enrollment({ printer, mode, fromAdd = false, forced = false, onEnrolled, onClose, onEscalateRecovery, onRebuildPrinter, onExpectedRestart, onOpRecorded, onPluginsLeftOff }: EnrollmentProps) {
   const holdThePluginsLeftOffReport = useReportOnceTheWindowCloses(printer.id, onPluginsLeftOff)
-  const { state, startEnrollment, retryFrom, startDeactivate, startReactivate, startUninstall, startReboot, startRepair, startUpdateDaemon, startUpdateJinni, reset, cancelOp, failStart } = useEnrollment(printer, forced, holdThePluginsLeftOffReport)
+  const { state, startEnrollment, retryFrom, startDeactivate, startReactivate, startUninstall, startUninstallWithData, startReboot, startRepair, startUpdateDaemon, startUpdateJinni, reset, cancelOp, failStart } = useEnrollment(printer, forced, holdThePluginsLeftOffReport)
   const [credentials, setCredentials] = useState<SshCredentials>({ user: '', password: '', port: STANDARD_SSH_PORT })
   const [adapterInfo, setAdapterInfo] = useState<AdapterInfo | null>(null)
   const autoStarted = useRef(false)
@@ -273,7 +266,7 @@ export function Enrollment({ printer, mode, fromAdd = false, forced = false, onE
   }
   useEffect(loadAdapterInfo, [])
 
-  const opStarters: Partial<Record<EnrollMode, (creds: SshCredentials) => void>> = { 'update-daemon': startUpdateDaemon, 'update-jinni': startUpdateJinni, repair: startRepair, deactivate: startDeactivate, reactivate: startReactivate, uninstall: startUninstall, reboot: startReboot }
+  const opStarters: Partial<Record<EnrollMode, (creds: SshCredentials) => void>> = { 'update-daemon': startUpdateDaemon, 'update-jinni': startUpdateJinni, repair: startRepair, deactivate: startDeactivate, reactivate: startReactivate, uninstall: startUninstall, 'uninstall-with-data': startUninstallWithData, reboot: startReboot }
 
   function handleStart(creds: SshCredentials) {
     setCredentials(creds)
