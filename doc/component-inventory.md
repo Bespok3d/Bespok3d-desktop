@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-302 exported components + hooks across 22 areas.
+303 exported components + hooks across 22 areas.
 
 ## Common primitives
 
