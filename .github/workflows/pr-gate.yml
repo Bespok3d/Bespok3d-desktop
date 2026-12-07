@@ -20,10 +20,10 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: Bespok3d-desktop
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Bespok3d/lib_bespok3d
           # Pinned to a commit, not a branch: the shared-tooling checkout must be immutable or whoever
@@ -31,9 +31,9 @@ jobs:
           # detectors move. The workflow-pinning guard fails the gate on any non-40-hex ref here.
           ref: 37b692c178deea3795a594ece4992601f53b1149
           path: lib_bespok3d
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
 
       # check.sh runs the per-file licence check through `reuse`, which is not on the runner image.
       # Without it the check reports itself as skipped, so a file naming a licence whose text is
