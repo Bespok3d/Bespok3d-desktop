@@ -31,6 +31,13 @@ describe('pendingMigrations', () => {
     expect(migrations[0].arrivingSpecs.map((spec) => spec.pluginId)).toEqual(['u1-base-shaper-calibrate'])
   })
 
+  it('names the settings a member would get at their default, so the switch can take them from the old plugin', () => {
+    const askField = { key: 'TOOLMAP_ASK', label: 'Ask', type: 'select' as const, scope: 'printer' as const, options: ['off', 'on'], default: 'off' }
+    const toolhead = makePlugin({ id: 'u1-base-toolhead', name: 'u1-base-toolhead', version: '0.1.0', config: [askField] })
+    const migrations = pendingMigrations([MOTION], [toolhead, SHAPER, TRACKER], ['klipper-motion'], INSTALLED, {})
+    expect(migrations[0].settingsToCarry).toEqual({ 'u1-base-toolhead': ['TOOLMAP_ASK'], 'u1-base-shaper-calibrate': [] })
+  })
+
   it('finds nothing to migrate on a printer carrying no retired plugin', () => {
     expect(pendingMigrations([MOTION], CATALOG, ['spoolman'], INSTALLED, {})).toEqual([])
   })

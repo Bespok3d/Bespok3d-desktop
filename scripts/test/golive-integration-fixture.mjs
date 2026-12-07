@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url'
 import AdmZip from 'adm-zip'
 import { generateKey } from 'openpgp'
 import { git, command, digest } from '../release-io.mjs'
+import { isCandidateVersion } from '../candidate-version.mjs'
 import { releaseTooling } from '../release-tooling.mjs'
 
 export async function integrationTools(workspace) {
@@ -55,7 +56,7 @@ async function buildConsumer(tools, fixture, repository, guard, version, sourceC
   rmSync(join(fixture.root, 'dist'), { recursive: true, force: true })
   if (repository === 'daemon' || repository === 'adapters') command('sh', ['scripts/stage-package.sh'], { cwd: fixture.root })
   else {
-    const context = { repository: `fixture/${repository.replaceAll('/', '-')}`, sourceCommit, tag: `${prefix}-v${version}`, selectedIds: [fixture.name], releaseKind: version.endsWith('-pre') ? 'draft' : 'live', builderCommit: tools.builderCommit, registerCommit: tools.registerCommit, publish: false, preparedOnly: false }
+    const context = { repository: `fixture/${repository.replaceAll('/', '-')}`, sourceCommit, tag: `${prefix}-v${version}`, selectedIds: [fixture.name], releaseKind: isCandidateVersion(version) ? 'draft' : 'live', builderCommit: tools.builderCommit, registerCommit: tools.registerCommit, publish: false, preparedOnly: false }
     writeFileSync(join(fixture.root, '.b3-release-context.json'), JSON.stringify({ context }))
     command('node', [join(tools.workspace, 'b3-builder/dist/action/release-context-main.js'), 'stage-plugin-source'], { cwd: fixture.root })
   }
@@ -63,7 +64,7 @@ async function buildConsumer(tools, fixture, repository, guard, version, sourceC
     mkdirSync(join(fixture.root, 'dist/package/bespok3d-daemon/files/wheels'), { recursive: true })
     writeFileSync(join(fixture.root, 'dist/package/bespok3d-daemon/files/wheels/fixture.whl'), 'identical synthetic dependency bytes')
   }
-  const request = { unit: 'repo', sourceDir: join(fixture.root, 'dist/package'), outputDir: join(fixture.root, 'dist'), identity: { atomRepo: `fixture/${repository.replaceAll('/', '-')}` }, releaseKind: version.endsWith('-pre') ? 'draft' : 'live', selectedIds: [fixture.name], signingKey: tools.keys.privateKey }
+  const request = { unit: 'repo', sourceDir: join(fixture.root, 'dist/package'), outputDir: join(fixture.root, 'dist'), identity: { atomRepo: `fixture/${repository.replaceAll('/', '-')}` }, releaseKind: isCandidateVersion(version) ? 'draft' : 'live', selectedIds: [fixture.name], signingKey: tools.keys.privateKey }
   const result = await tools.pipeline.runPipeline(request)
   const evidence = await tools.tooling.prepareEvidence(request, result.atoms, { sourceCommit, builderCommit: tools.builderCommit, registerCommit: tools.registerCommit, releaseTag: `${prefix}-v${version}`, requireSignature: true, preparation: { runId: 101, runAttempt: 1, tag: `${prefix}-v${version}` } })
   return { packagePath: join(fixture.root, 'dist', `${fixture.name}-${version}.b3`), evidence, request }

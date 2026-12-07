@@ -4,28 +4,10 @@ import { describe, it, expect } from 'vitest'
 import { BUNDLED_CATEGORIES, CHANNELS } from './bundled'
 import { indexToPlugins } from './shape'
 import type { IndexEntry } from '../types'
+import { NO_PLUGIN_SOURCES, PLUGIN_MANIFESTS as MANIFESTS } from '../../test/plugin-sources'
 // @ts-expect-error - build-time generator, plain JS with no type declarations
 import { buildIndex } from '../../../../../scripts/app-bundle.mjs'
 
-// Mirror app-bundle.mjs discovery: plugins live in the sibling
-// plugins/ tree (the repo split), excluding any payload manifest under files/ (e.g. remote-screen's
-// PWA manifest) so cross-repo service deps (webcam-builtin -> camera-hw-accel) resolve as in the
-// real build. The *-bleeding-edge dirs are dev-only channel overlays (same id as an online plugin,
-// bundled via bundle.dev.json `variantDirs`), not standalone plugins, so they are excluded from this
-// one-manifest-one-plugin invariant.
-const RAW_MANIFESTS = import.meta.glob(
-  [
-    '../../../../../../plugins/**/manifest.json',
-    '!**/files/**',
-    '!**/doc/**',
-    '!**/dist/**',
-    '!**/node_modules/**',
-    '!**/*-bleeding-edge/**',
-  ],
-  { eager: true, import: 'default' },
-) as Record<string, Record<string, unknown>>
-
-const MANIFESTS = Object.values(RAW_MANIFESTS)
 // A kind:collection manifest maps to a collections[] entry, not a plugin, so it is excluded from the
 // one-manifest-one-plugin invariant below (the collection coverage is asserted separately).
 const PLUGIN_MANIFESTS = MANIFESTS.filter((manifest) => manifest.kind !== 'collection')
@@ -42,7 +24,7 @@ const PLUGIN_IDS = new Set(PLUGINS.map((plugin) => plugin.id))
 const TRUST_TIERS = new Set(['any', 'community', 'project', 'manufacturer'])
 const CHANNEL_IDS = new Set(['lts', 'stable', 'rc', 'testing', 'experiment'])
 
-describe('catalog from generated index', () => {
+describe.skipIf(NO_PLUGIN_SOURCES)('catalog from generated index', () => {
   it('maps every bundled plugin manifest into a plugin (collections excluded)', () => {
     expect(PLUGINS.length).toBe(PLUGIN_MANIFESTS.length)
     expect(PLUGIN_IDS.size).toBe(PLUGINS.length)
@@ -86,7 +68,7 @@ describe('catalog from generated index', () => {
 })
 
 describe('catalog collections', () => {
-  it('routes a kind:collection manifest into collections[], never plugins[]', () => {
+  it.skipIf(NO_PLUGIN_SOURCES)('routes a kind:collection manifest into collections[], never plugins[]', () => {
     const collectionManifests = MANIFESTS.filter((manifest) => manifest.kind === 'collection')
     expect((INDEX.collections as Array<{ name: string }>).length).toBe(collectionManifests.length)
     collectionManifests.forEach((manifest) => {

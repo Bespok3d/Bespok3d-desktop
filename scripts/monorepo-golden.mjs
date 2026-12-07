@@ -66,22 +66,17 @@ export async function buildGoldenBundle(outputDir) {
   }
 }
 
-// `+dev.<hash8>` is a hash of the plugin's files AS THEY SIT ON DISK, so it moves whenever anyone
+// A package fingerprint is a hash of the plugin's files AS THEY SIT ON DISK, so it moves whenever anyone
 // edits a plugin repo working copy, released or not. The fixture holds a placeholder in its place: a
 // rail that pinned the real hash went red for whoever happened to have an unsaved experiment in a
 // sibling repo, which is the same "my local file turned your check red" defect as reading a
-// developer's own bundle.dev.json. Nothing ships this tag (a release build never builds dev atoms),
-// so pinning it bought nothing. A package fingerprint is a hash of those same files, so it moves the
-// same way and gets the same placeholder.
-const DEV_BUILD_TAG = /\+dev\.[0-9a-f]{8}/g
-const DEV_BUILD_TAG_PLACEHOLDER = '+dev.local'
+// developer's own bundle.dev.json. The -dev.N build number needs no placeholder: every golden build
+// starts from an empty output dir, so each number is handed out fresh and the same every run.
 const PACKAGE_FINGERPRINT = /"fingerprint":"[0-9a-f]{64}"/g
 const PACKAGE_FINGERPRINT_PLACEHOLDER = '"fingerprint":"working-copy"'
 
 export function withoutWorkingCopyHashes(index) {
-  const indexText = JSON.stringify(index)
-    .replace(DEV_BUILD_TAG, DEV_BUILD_TAG_PLACEHOLDER)
-    .replace(PACKAGE_FINGERPRINT, PACKAGE_FINGERPRINT_PLACEHOLDER)
+  const indexText = JSON.stringify(index).replace(PACKAGE_FINGERPRINT, PACKAGE_FINGERPRINT_PLACEHOLDER)
 
   return JSON.parse(indexText)
 }

@@ -9,14 +9,13 @@ import { releaseTooling } from './release-tooling.mjs'
 import { readJson } from './release-io.mjs'
 import { servedCatalog, candidateMembership } from './live-index.mjs'
 import { verifyServedUnits } from './live-units.mjs'
-import { verifyServedApp, verifyWebsite } from './live-app.mjs'
+import { verifyServedApp } from './live-app.mjs'
 
 export async function verifyLive(surface, services) {
   const catalog = await servedCatalog(surface.indexUrl, services.publicKey, services)
   const units = await verifyServedUnits(catalog.units, services, surface.candidates)
   const app = await verifyServedApp(surface.app, services)
-  const website = await verifyWebsite(surface.websiteUrl, app, services)
-  return { checkedAt: new Date().toISOString(), indexes: catalog.indexes, membership: candidateMembership(catalog), units, app, website }
+  return { checkedAt: new Date().toISOString(), indexes: catalog.indexes, membership: candidateMembership(catalog), units, app }
 }
 
 async function main(args) {

@@ -33,7 +33,6 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 DIST_DIR="$REPO_DIR/dist/plugins"
 BUNDLE_CONFIG="$SCRIPT_DIR/bundle.json"
-MAX_DOC_VIDEO_BYTES=15728640  # 15 MiB cap on bundled doc videos
 B3_BUILDER_DIR="$(cd "$REPO_DIR/../b3-builder" && pwd)"
 
 # Plugin sources live in the sibling plugins/ tree (the repo split); the monorepo packs them into the
@@ -179,27 +178,10 @@ prune_old_versions() {
   done
 }
 
-# Reject bundled doc videos larger than the cap (keeps packages light; docs are not code).
-check_doc_video_size() {
-  plugin_dir="$1"
-  [ -d "$plugin_dir/doc" ] || return 0
-  oversized=$(find "$plugin_dir/doc" -type f \( -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mov' \) 2>/dev/null \
-    | while read -r video; do
-        size=$(stat -f%z "$video" 2>/dev/null || stat -c%s "$video" 2>/dev/null)
-        [ "$size" -gt "$MAX_DOC_VIDEO_BYTES" ] && echo "$video (${size} bytes)"
-      done)
-  if [ -n "$oversized" ]; then
-    echo "ERROR: doc video exceeds the 15 MB limit:" >&2
-    echo "$oversized" >&2
-    return 1
-  fi
-  return 0
-}
-
 # Precheck one bundled plugin before delegating the pack: it must resolve to a source dir with a
-# manifest, a collection (kind:collection) is index-only orchestration metadata with no files/ and no
-# .b3, and a bundled doc video must be within the size cap. The class-aware refuse-to-pack bake gate is
-# no longer here: app-bundle.mjs bakes then runs b3-builder's assertBaked per plugin dir.
+# manifest, and a collection (kind:collection) is index-only orchestration metadata with no files/ and
+# no .b3. The bake gate and the doc video cap are not here: app-bundle.mjs runs both over every plugin
+# it packs, the ones not on Live it adds on its own included.
 precheck_one() {
   name="$1"
   plugin_dir="$(plugin_src_dir "$name")"
@@ -214,36 +196,10 @@ precheck_one() {
     COLLECTIONS=$((COLLECTIONS + 1))
     return
   fi
-  if ! check_doc_video_size "$plugin_dir"; then
-    PRECHECK_FAILED=$((PRECHECK_FAILED + 1))
-    return
-  fi
   PRECHECKED=$((PRECHECKED + 1))
 }
 
-# Dev-only channel variants (bundle.dev.json `variantDirs`) get the same doc-weight precheck: their
-# payload is bundled just like an id source. The bake gate moved to app-bundle.mjs (assertBaked), which
-# packs the variant dirs too.
-precheck_variants() {
-  release_mode && return 0
-  vfile=$(mktemp)
-  all_variant_dirs > "$vfile"
-  while read -r rel; do
-    dir="$SIBLING_PLUGINS_DIR/$rel"
-    if [ ! -f "$dir/manifest.json" ]; then
-      echo "Skip variant precheck (no manifest): $rel" >&2
-      continue
-    fi
-    if [ ! -d "$dir/files" ]; then
-      echo "Skip variant precheck (not built): $rel"
-      continue
-    fi
-    check_doc_video_size "$dir" || PRECHECK_FAILED=$((PRECHECK_FAILED + 1))
-  done < "$vfile"
-  rm -f "$vfile"
-}
-
-# The manifest .name of each variant (its id), gated and built above. Feeds the final prune guard so
+# The manifest .name of each built variant (its id). Feeds the final prune guard so
 # a variant's .b3 is not mistaken for an online-only plugin and deleted.
 variant_names() {
   release_mode && return 0
@@ -295,7 +251,6 @@ while read -r name; do
 done < "$names_file"
 rm -f "$names_file"
 
-precheck_variants
 
 # Nothing prechecked and no collection either, while the bundle is configured non-empty: every bundled
 # id silently failed to resolve to a source dir (a typo, a renamed/removed plugin). That is a
@@ -308,7 +263,7 @@ if [ "$PRECHECKED" -eq 0 ] && [ "$COLLECTIONS" -eq 0 ] && [ -z "$BUNDLE_EMPTY" ]
 fi
 
 if [ "$PRECHECK_FAILED" -gt 0 ]; then
-  echo "ERROR: $PRECHECK_FAILED bundled plugin(s) failed the doc-weight precheck; not building." >&2
+  echo "ERROR: $PRECHECK_FAILED bundled plugin(s) have no manifest; not building." >&2
   rm -f "$PLUGIN_MAP"
   exit 1
 fi
@@ -319,25 +274,11 @@ else
   build_core dev
 fi
 
-# name<TAB>version of every plugin/variant just (re)built; prune_old_versions keeps these (see its
-# comment) and drops any other version of the same name still sitting in DIST_DIR. A variant shares
-# its name with the online atom but carries its OWN version (fluidd stable + fluidd-bleeding-edge), so
-# each is recorded from its OWN manifest, never resolved through the name-keyed PLUGIN_MAP.
-PACKED_VERSIONS=$(mktemp)
-all_plugin_names | while read -r name; do
-  dir=$(plugin_src_dir "$name")
-  version=$(jq -r '.version' "$dir/manifest.json" 2>/dev/null)
-  [ -n "$version" ] && printf '%s\t%s\n' "$name" "$version" >> "$PACKED_VERSIONS"
-done
-if ! release_mode; then
-  all_variant_dirs | while read -r rel; do
-    dir="$SIBLING_PLUGINS_DIR/$rel"
-    [ -f "$dir/manifest.json" ] && [ -d "$dir/files" ] || continue
-    name=$(jq -r '.name' "$dir/manifest.json" 2>/dev/null)
-    version=$(jq -r '.version' "$dir/manifest.json" 2>/dev/null)
-    [ -n "$name" ] && [ -n "$version" ] && printf '%s\t%s\n' "$name" "$version" >> "$PACKED_VERSIONS"
-  done
-fi
+# name<TAB>version of every package the bundler just packed; prune_old_versions keeps these (see its
+# comment) and drops any other version of the same name still sitting in DIST_DIR. The bundler writes
+# this list itself because only it knows the packed set: the plugins not on Live it adds on its own,
+# and the -dev.N build number it gives each unreleased plugin, which no source manifest carries.
+PACKED_VERSIONS="$DIST_DIR/packed-versions.tsv"
 
 cut -f1 "$PACKED_VERSIONS" | LC_ALL=C sort -u | while read -r name; do
   prune_old_versions "$name"
@@ -345,12 +286,14 @@ done
 
 # Drop .b3 for every discovered plugin NOT bundled; they are served online. The keep set is the bundle
 # id-list plus the dev-only variant ids (whose .b3 would otherwise look online-only and be deleted).
+# A plugin not on Live that the bundler added on its own is outside that list, and survives because
+# prune_old_versions never drops a packed name+version.
 keep_file=$(mktemp)
 { bundle_plugins; variant_names; } | LC_ALL=C sort -u > "$keep_file"
 cut -f1 "$PLUGIN_MAP" | LC_ALL=C sort -u | while read -r name; do
   grep -qxF "$name" "$keep_file" || prune_old_versions "$name"
 done
-rm -f "$keep_file" "$PACKED_VERSIONS" "$PLUGIN_MAP"
+rm -f "$keep_file" "$PLUGIN_MAP"
 
 echo ""
 echo "Prechecked: $PRECHECKED  Collections: $COLLECTIONS  Bundle empty: ${BUNDLE_EMPTY:-0}"

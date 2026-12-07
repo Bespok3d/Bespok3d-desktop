@@ -9,7 +9,7 @@ import { generateKey, createMessage, readPrivateKey, sign, readKey, readSignatur
 import { anonymousReader } from '../release-http.mjs'
 import { servedCatalog } from '../live-index.mjs'
 import { verifyServedUnits } from '../live-units.mjs'
-import { verifyServedApp, verifyWebsite } from '../live-app.mjs'
+import { verifyServedApp } from '../live-app.mjs'
 import { appSurface, fixtureReader } from './live-fixture.mjs'
 
 test('fresh verification requires every approved promoted unit exactly once at its Live version', async function () {
@@ -34,7 +34,7 @@ test('anonymous reader omits credentials on redirects and refuses GitHub API and
   await assert.rejects(redirected.bytes('https://fixture.example/asset'), /non-anonymous/)
 })
 
-test('fresh served app hashes, target isolation and complete website links', async function () {
+test('fresh served app hashes, and target isolation', async function () {
   const files = new Map()
   const app = appSurface(files)
   const scratch = mkdtempSync(join(tmpdir(), 'served-app-'))
@@ -42,7 +42,6 @@ test('fresh served app hashes, target isolation and complete website links', asy
   try {
     const checked = await verifyServedApp(app, services)
     assert.equal(checked.artifacts.length, 17)
-    await verifyWebsite('https://fixture.example/website', checked, services)
     const pinned = { ...app, artifacts: checked.artifacts }
     const flatpak = checked.artifacts.find(function (artifact) { return artifact.name.endsWith('.flatpak') })
     const flatpakBytes = files.get(`${app.downloadBase}/${flatpak.name}`)
@@ -54,8 +53,6 @@ test('fresh served app hashes, target isolation and complete website links', asy
     appSurface(files)
     files.set('https://fixture.example/releases.atom', Buffer.from('<feed><link href="https://fixture.example/releases/tag/v0.7.7-beta-staging"/></feed>'))
     await assert.rejects(verifyServedApp(app, services), /Staging release in Live feed/)
-    files.set('https://fixture.example/website', Buffer.from('<a href="https://fixture.example/releases/download/v0.7.7-beta-staging/Bespok3d-Staging.exe">bad</a>'))
-    await assert.rejects(verifyWebsite('https://fixture.example/website', checked, services), /non-Live/)
     const staging = appSurface(files, '0.7.7-beta-staging', 'staging')
     assert.equal((await verifyServedApp(staging, services)).version, '0.7.7-beta-staging')
   } finally { rmSync(scratch, { recursive: true, force: true }) }
@@ -76,9 +73,11 @@ test('each recursive served index verifies exact bytes; bad or missing signature
     return result.signatures[0].verified.then(function () { return true }, function () { return false })
   } }
   await put(indexUrl, { plugins: [], lists: [{ url: childUrl }] })
-  await put(childUrl, { plugins: [{ name: 'selected', version: '1.0.0-pre' }] })
+  await put(childUrl, { plugins: [{ name: 'selected', version: '1.0.0-pre' }], collections: [{ name: 'bundle-of-selected', version: '1.0.0' }] })
   const services = { http: fixtureReader(files), tooling }
-  assert.equal((await servedCatalog(indexUrl, keys.publicKey, services)).indexes.length, 2)
+  const catalog = await servedCatalog(indexUrl, keys.publicKey, services)
+  assert.equal(catalog.indexes.length, 2)
+  assert.deepEqual(catalog.collections.map(function (collection) { return collection.name }), ['bundle-of-selected'])
   files.set(childUrl, Buffer.from('{"plugins":[]}'))
   await assert.rejects(servedCatalog(indexUrl, keys.publicKey, services), /signature/)
   files.delete(`${childUrl}.sig`)

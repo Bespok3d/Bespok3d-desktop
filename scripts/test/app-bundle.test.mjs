@@ -15,7 +15,7 @@
 // version-bearing .b3 filename) straight through from each manifest, so a golden that froze their
 // VALUES asserted the plugins' content rather than buildBundle's orchestration, and every legitimate
 // plugin release turned this rail red: it sat red on camera-hw-accel 0.1.6 -> 0.1.8 plus two rebaked
-// +dev hashes, none of which say anything about the code under test. Those fields are now asserted by
+// dev hashes, none of which say anything about the code under test. Those fields are now asserted by
 // SHAPE and the golden pins everything else exactly. Staged docs are checked against the SOURCE doc
 // tree rather than a frozen digest map, which is strictly stronger (it proves a faithful copy of what
 // actually ships) and cannot rot.
@@ -164,11 +164,10 @@ function withoutVolatileValues(index) {
 // What the blanking gives up, bought back as a shape assertion: a passthrough field may move, but it
 // still has to be a well-formed value and the .b3 filename still has to agree with the entry it serves.
 function assertPassthroughWellFormed(entry) {
-  assert.match(entry.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+dev\.[0-9a-f]{8})?$/, `${entry.name}: malformed version`)
+  assert.match(entry.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, `${entry.name}: malformed version`)
   assert.match(entry.updated_at, /^\d{4}-\d{2}-\d{2}/, `${entry.name}: malformed updated_at`)
   if (!('download_url' in entry)) return
-  const cleanVersion = entry.version.split('+')[0]
-  assert.equal(entry.download_url, `${entry.name}-${cleanVersion}.b3`, `${entry.name}: download_url disagrees with version`)
+  assert.equal(entry.download_url, `${entry.name}-${entry.version}.b3`, `${entry.name}: download_url disagrees with version`)
 }
 
 const LIST_PUBLIC_KEY_PATH = join(WORKSPACE_DIR, 'main-index', 'keys', 'bespok3d-list.pub.asc')

@@ -367,13 +367,8 @@ test('a dirty desktop checkout is refused before bumping or publishing', () => {
   assert.deepEqual(result.commands, [])
 })
 
-test('Live publication stays a normal release and can update the website', () => {
-  const websiteFile = join(fixtureRoot, 'live-index.html')
-  writeFileSync(websiteFile, '<b id="rel-version">old</b>\n<!-- downloads:start -->\nold links\n<!-- downloads:end -->')
-  const result = runRelease(['live', 'publish', 'web'], {
-    seedTarget: 'live',
-    environment: { BESPOK3D_WEB_INDEX: websiteFile },
-  })
+test('Live publication stays a normal release on the built commit', () => {
+  const result = runRelease(['live', 'publish'], { seedTarget: 'live' })
   const createRelease = result.commands.find((command) => command.command === 'gh' && command.args[0] === 'release' && command.args[1] === 'create')
 
   assert.equal(result.status, 0, result.output)
@@ -382,18 +377,11 @@ test('Live publication stays a normal release and can update the website', () =>
   assert.ok(result.commands.filter((command) => command.command === 'gh').every((command) =>
     command.args.some((argument) => argument.includes('Bespok3d/Bespok3d-desktop')),
   ))
-  assert.ok(readFileSync(websiteFile, 'utf8').includes(liveVersion))
 })
 
-test('Staging plus web and the legacy pre flag are rejected before commands run', () => {
-  const stagingWeb = runRelease(['staging', 'web'])
-  const packageBefore = readFileSync(stagingWeb.packageJsonPath, 'utf8')
+test('The legacy pre flag is rejected before commands run', () => {
   const legacyPre = runRelease(['pre', 'publish'])
 
-  assert.notEqual(stagingWeb.status, 0)
-  assert.match(stagingWeb.output, /Staging cannot update the website/)
-  assert.deepEqual(stagingWeb.commands, [])
-  assert.equal(readFileSync(stagingWeb.packageJsonPath, 'utf8'), packageBefore)
   assert.notEqual(legacyPre.status, 0)
   assert.match(legacyPre.output, /replaced by the explicit 'staging' target/)
   assert.deepEqual(legacyPre.commands, [])

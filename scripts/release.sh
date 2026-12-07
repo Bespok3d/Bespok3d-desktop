@@ -23,7 +23,7 @@ fi
 
 usage() {
   cat >&2 <<EOF
-Usage: $0 [live|staging] [bump [minor|major]] [publish] [web] [--import-signing-cert] [--dry-run]
+Usage: $0 [live|staging] [bump [minor|major]] [publish] [--import-signing-cert] [--dry-run]
        $0 golive --staged-manifest <execution/5/staged-app.json> [--dry-run|--preflight]
 
   (no target)   Build Live locally (no upload).
@@ -34,7 +34,6 @@ Usage: $0 [live|staging] [bump [minor|major]] [publish] [web] [--import-signing-
                  package and lock versions, and pushes dev after the verified build.
   publish       Upload the selected target's existing verified build. Does NOT rebuild.
                 Live is a normal release; Staging is always a prerelease.
-  web           Point the Live landing-page download buttons at this version.
   --import-signing-cert  Explicitly import CSC_LINK into a temporary macOS keychain.
                 By default, macOS uses the installed Developer ID and ignores CSC_LINK.
   --dry-run     Print every build and publish command instead of running it.
@@ -59,10 +58,6 @@ Notes:
 
   Live's version is the version stored in package.json. Staging appends '-staging' for its
   build without changing that source version. A Live build preserves '-beta' in its version.
-
-  'web' rewrites only the generated download block and the version in the landing page at
-  \$BESPOK3D_WEB_INDEX (default: the sibling bespok3d-server checkout). It never deploys:
-  publishing the page stays a wrangler run in that repo.
 EOF
   exit 1
 }
@@ -226,7 +221,7 @@ build_all() {
 }
 
 # A cut is only finished when every platform is in it. The list of what "every platform" means lives
-# in scripts/release-manifest.mjs, which the landing page reads too, and scripts/verify-release.mjs is
+# in scripts/release-manifest.mjs, and scripts/verify-release.mjs is
 # what holds the build to it: a missing installer, an empty file, or an updater feed left over from an
 # earlier cut stops the run here instead of going out as a release with a hole in it.
 verify_built() {
@@ -426,24 +421,8 @@ set_release_notes() {
   run gh release edit "v${version}" --repo "$PUBLISH_REPO" --notes-file "$notes"
 }
 
-# Point the landing page at $version. The rewriting itself lives in scripts/update-web-downloads.mjs,
-# which is also where the asset names the page links to are kept.
-update_web() {
-  local version="$1" dry_run_flag=()
-  local index="${BESPOK3D_WEB_INDEX:-$REPO_ROOT/../support assets/bespok3d-server/stacks/websites/coming-soon/index.html}"
-
-  [ -f "$index" ] || { echo "Error: landing page not found at $index; set BESPOK3D_WEB_INDEX to it." >&2; exit 1; }
-  [ "$DRY_RUN" = true ] && dry_run_flag=(--dry-run)
-
-  echo ""
-  echo "Pointing the landing page at $version ($index)..."
-
-  node "$REPO_ROOT/scripts/update-web-downloads.mjs" "$index" "$version" "$OUTPUT_DIR" "$PUBLISH_REPO" "${dry_run_flag[@]+"${dry_run_flag[@]}"}"
-}
-
 do_bump=false
 do_publish=false
-do_web=false
 BUMP_LEVEL='patch'
 TARGET_SELECTED=false
 for arg in "$@"; do
@@ -463,7 +442,6 @@ for arg in "$@"; do
       echo "Error: 'pre' was replaced by the explicit 'staging' target. Use '$0 staging publish'." >&2
       exit 1
       ;;
-    web)             do_web=true ;;
     --import-signing-cert) IMPORT_SIGNING_CERT=true ;;
     --dry-run | -n)  DRY_RUN=true ;;
     *)               usage ;;
@@ -473,11 +451,6 @@ done
 if [ "$BUMP_LEVEL" != patch ] && [ "$do_bump" = false ]; then
   echo "Error: '$BUMP_LEVEL' says how far to bump, so it only means anything alongside 'bump'." >&2
   usage
-fi
-
-if [ "$TARGET" = staging ] && [ "$do_web" = true ]; then
-  echo "Error: Staging cannot update the website. Remove 'web'; no release side effect was started." >&2
-  exit 1
 fi
 
 if [ "$IMPORT_SIGNING_CERT" = true ] && [ "$(uname -s)" != "Darwin" ]; then
@@ -514,9 +487,8 @@ else
 fi
 VERSION=$(version_for_target "$LIVE_VERSION")
 
-# Build when bumping, or when nothing else was asked for; 'publish' and 'web' on their own reuse the
-# existing build.
-if [ "$do_bump" = true ] || { [ "$do_publish" = false ] && [ "$do_web" = false ]; }; then
+# Build when bumping, or when nothing else was asked for; 'publish' on its own reuses the existing build.
+if [ "$do_bump" = true ] || [ "$do_publish" = false ]; then
   build_all "$LIVE_VERSION" "$VERSION"
 fi
 
@@ -531,9 +503,4 @@ if [ "$do_publish" = true ]; then
   publish_artifacts "$VERSION" "$TARGET"
   set_release_notes "$VERSION"
   verify_published "$VERSION" "$TARGET"
-fi
-
-if [ "$do_web" = true ]; then
-  [ "$TARGET" = live ] || { echo "Error: only Live may update the website." >&2; exit 1; }
-  update_web "$VERSION"
 fi

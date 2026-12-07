@@ -34,14 +34,14 @@ test('actual consumer guards, prepared receipts, exact package promotion and fre
     files.set(indexUrl, index)
     files.set(`${indexUrl}.sig`, Buffer.from(await tools.tooling.signDetached(index, tools.keys.privateKey)))
     const app = appSurface(files)
-    const surface = { indexUrl, app, websiteUrl: 'https://fixture.example/website', candidates: units }
+    const surface = { indexUrl, app, candidates: units }
     const checked = await verifyLive(surface, services)
     assert.deepEqual(checked.units.map(function (unit) { return unit.correspondence }), ['verified', 'verified', 'verified'])
     await realPreflightRefusals(tools, prepared, services, files)
     const mutations = []
     const effects = new Set()
     const execution = {
-      preflight: async function () { return { units, app, website: {} } },
+      preflight: async function () { return { units, app } },
       inspectApp: async function () { return effects.has('app') ? 'equivalent' : 'absent' },
       publishApp: async function () { effects.add('app'); mutations.push('app') },
       inspectTag: async function (unit) { return effects.has(unit.tag) ? 'equivalent' : 'absent' },
@@ -49,13 +49,11 @@ test('actual consumer guards, prepared receipts, exact package promotion and fre
       waitUnitWorkflow: async function (unit) { assert.ok(effects.has(unit.tag)) },
       inspectUnitAssets: async function (unit) { await tools.tooling.verifyPackage(unit.livePath, tools.keys.publicKey, true) },
       waitIndex: async function () {},
-      inspectWebsite: async function () { return effects.has('website') ? 'equivalent' : 'absent' },
-      deployWebsite: async function () { effects.add('website'); mutations.push('website') },
       afterEffect: async function () {}, record: function () {}, verifyLive: async function () { return verifyLive(surface, services) },
     }
     await runGolive(plan, execution)
     await runGolive(plan, execution)
-    assert.equal(mutations.length, 5)
+    assert.equal(mutations.length, 4)
     const changed = new Map(files)
     changed.set(units[0].download_url, Buffer.from('altered candidate'))
     await assert.rejects(verifyServedUnits(entries, { ...services, http: fixtureReader(changed) }, units), /bespok3d-daemon.*approved candidate/)
@@ -101,7 +99,7 @@ async function realPreflightRefusals(tools, prepared, services, files) {
   const originalHost = services.host
   const host = { ...originalHost, permissions: function (repository) { return { repository, fixture: true } }, tag: function () { return null }, optional: function () { return null }, json: function (endpoint) { return endpoint.includes('/commits/') ? { sha: endpoint.split('/').at(-1) } : originalHost.json(endpoint) } }
   const completeServices = { ...services, host, report: {}, saveReport: function () {}, checkGitPush: function () {} }
-  const preparation = { unit: prepareUnit, app: async function () { return { repository: 'fixture/app', tag: 'v0.7.7-beta', sourceCommit: 'a'.repeat(40), artifacts: [] } }, website: async function () { return { project: 'fixture', expectedSha256: 'a'.repeat(64) } }, stagedApp: async function () {} }
+  const preparation = { unit: prepareUnit, app: async function () { return { repository: 'fixture/app', tag: 'v0.7.7-beta', sourceCommit: 'a'.repeat(40), artifacts: [] } }, stagedApp: async function () {} }
   var mutations = 0
   const execution = { preflight: function () { return preflight(plan, completeServices, preparation) }, publishApp: async function () { mutations += 1 } }
   await runGolive(plan, execution, true)

@@ -66,3 +66,26 @@ describe('source of the version displayed on a browsing card', () => {
     expect(screen.queryByText(registryUrl)).toBeNull()
   })
 })
+
+describe('version shown on a card with an update waiting', () => {
+  it('shows the installed build stepping to the offered one', () => {
+    const devSource = makeSource({ registryUrl: LIVE_URL, label: 'Local dev', version: '0.1.4-dev.7', fingerprint: 'build-7' })
+    showCard({
+      installedIds: ['demo'], installedVersions: { demo: '0.1.4-dev.6' }, installedSources: { demo: LIVE_URL }, installedFingerprints: { demo: 'build-6' },
+    }, [devSource])
+    expect(screen.getAllByText('v0.1.4-dev.6 → v0.1.4-dev.7')).toHaveLength(2)
+  })
+
+  it('shows no arrow for a rebuild under the same version', () => {
+    const rebuilt = makeSource({ registryUrl: LIVE_URL, label: 'Local dev', version: '0.1.4-dev.6', fingerprint: 'build-6b' })
+    showCard({
+      installedIds: ['demo'], installedVersions: { demo: '0.1.4-dev.6' }, installedSources: { demo: LIVE_URL }, installedFingerprints: { demo: 'build-6' },
+    }, [rebuilt])
+    expect(screen.getAllByText('v0.1.4-dev.6')).toHaveLength(2)
+  })
+
+  it('shows only the offered version when nothing is installed', () => {
+    showCard({}, [live])
+    expect(screen.getAllByText('v1.0.0')).toHaveLength(2)
+  })
+})

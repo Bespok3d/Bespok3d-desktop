@@ -40,7 +40,7 @@ export function UpdateAvailable() {
   return (
     <Grid>
       <PluginCard
-        plugin={makePlugin()} installed hasUpdate displayVersion="1.3.0" displayChannel="stable"
+        plugin={makePlugin()} installed hasUpdate displayVersion="1.3.0" installedVersion="1.2.0" displayChannel="stable"
         installedChannel="stable" installedSourceLabel="Bespok3d Official" layout="grid" onOpen={noop}
       />
     </Grid>

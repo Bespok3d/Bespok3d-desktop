@@ -45,7 +45,7 @@ async function buildSignedBundle(openpgp, reusedOutputDir = null) {
   const previousKey = process.env[SIGNING_KEY_VAR]
   process.env[SIGNING_KEY_VAR] = generated.privateKey.armor()
   try {
-    const built = await buildBundle({ sourceRoot: APP_REPO_DIR, outputDir, channel: 'dev' })
+    const built = await buildBundle({ sourceRoot: APP_REPO_DIR, outputDir, channel: 'dev', liveVersions: null })
 
     return { ...built, outputDir, publicKey: generated.publicKey.armor() }
   } finally {
@@ -144,7 +144,7 @@ test('an unsigned build removes the stale signatures instead of leaving them', {
   const previousKey = process.env[SIGNING_KEY_VAR]
   delete process.env[SIGNING_KEY_VAR]
   try {
-    const rebuilt = await buildBundle({ sourceRoot: APP_REPO_DIR, outputDir: signed.outputDir, channel: 'dev' })
+    const rebuilt = await buildBundle({ sourceRoot: APP_REPO_DIR, outputDir: signed.outputDir, channel: 'dev', liveVersions: null })
     assert.equal(rebuilt.signed, false)
     assert.equal(existsSync(join(signed.outputDir, 'index.json.sig')), false)
     assert.equal(rebuilt.peeled, signed.packages.length, 'every package signed by the previous run must be peeled')

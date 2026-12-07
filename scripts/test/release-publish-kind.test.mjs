@@ -24,20 +24,16 @@ test('Live publish selects a normal GitHub release by default', () => {
   assert.match(attempt.output, /as a release/)
 })
 
-test('Staging publish selects a prerelease and excludes the website', () => {
+test('Staging publish selects a prerelease', () => {
   const attempt = runRelease(['staging', 'publish'])
 
   assert.equal(attempt.status, 0, attempt.output)
   assert.match(attempt.output, /as a prerelease/)
-  assert.doesNotMatch(attempt.output, /Pointing the landing page/)
 })
 
-test('Staging website requests and legacy pre targets are refused', () => {
-  const stagingWeb = runRelease(['staging', 'web'])
+test('The legacy pre target is refused', () => {
   const legacyPre = runRelease(['pre', 'publish'])
 
-  assert.notEqual(stagingWeb.status, 0)
-  assert.match(stagingWeb.output, /Staging cannot update the website/)
   assert.notEqual(legacyPre.status, 0)
   assert.match(legacyPre.output, /explicit 'staging' target/)
 })

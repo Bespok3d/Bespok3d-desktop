@@ -19,7 +19,6 @@ export async function runGolive(plan, services, preflightOnly = false) {
   })
   await services.waitIndex(plan, completed)
   await services.afterEffect('index-assembly')
-  await ensureEffect('website-deployment', function () { return services.inspectWebsite(prepared.website) }, function () { return services.deployWebsite(prepared.website) }, services)
   const verified = await services.verifyLive(plan)
   services.record('served-verification', verified)
   return verified

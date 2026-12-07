@@ -3,7 +3,7 @@
 // Pure federated-catalog resolver. The published index is a list-of-lists graph (ADR-0012), so
 // loading it is a guarded traversal: fetch each registry at most once, bound depth and fan-out,
 // isolate per-registry failures, and hand the gathered entries to merge.ts to dedupe + collapse.
-// All IO is injected as `fetcher`, so this core is unit-testable without touching disk or network.
+// All IO is injected (`fetcher`, `publisherKeyOf`), so this core is unit-testable without touching disk or network.
 // The bundled official list is just one root whose source is a disk path; remote roots drop into the
 // same flow once GPG verification lands.
 import type {
@@ -25,6 +25,9 @@ import { RegistryFetchError, UNDECLARED_TRUST } from '../model'
 import { normalizeRegistryUrl } from './url'
 import { provedSigner } from './verify'
 import { collapseToVariants, dedupeCollections, resolveCrossSourceDeps } from './merge'
+import { attributedCatalog } from './entry-attribution'
+import { discoverPublisherKeyFromHost } from '../../publisher/key-lookup'
+import type { PublisherKeyLookup } from '../../publisher/key-lookup'
 
 interface ResolveState {
   limits: ResolveLimits
@@ -179,18 +182,25 @@ async function expandLevel(state: ResolveState, frontier: RegistryRef[], depth: 
   return expandLevel(state, fetched.flatMap(childRefs), depth + 1, fetcher)
 }
 
-export async function resolveCatalog(roots: RegistryRef[], fetcher: RegistryFetcher, limits: ResolveLimits, log: (message: string) => void): Promise<CatalogResult> {
+export async function resolveCatalog(
+  roots: RegistryRef[],
+  fetcher: RegistryFetcher,
+  limits: ResolveLimits,
+  log: (message: string) => void,
+  publisherKeyOf: PublisherKeyLookup = discoverPublisherKeyFromHost,
+): Promise<CatalogResult> {
   const state: ResolveState = { limits, log, visited: new Set(), fetched: [], entries: [], collections: [], drops: [], failures: [] }
   await expandLevel(state, roots, 0, fetcher)
   const primary = state.fetched[0]
+  const { entries, collections } = await attributedCatalog({ entries: state.entries, collections: state.collections }, state.fetched, publisherKeyOf, log)
 
   return {
     name: primary?.index.name ?? 'Catalog',
     publisher: primary?.index.publisher ?? '',
     updated: primary?.index.updated ?? '',
     trust: roots[0]?.trust ?? UNDECLARED_TRUST,
-    plugins: collapseToVariants(resolveCrossSourceDeps(state.entries)),
-    collections: dedupeCollections(state.collections),
+    plugins: collapseToVariants(resolveCrossSourceDeps(entries)),
+    collections: dedupeCollections(collections),
     registries: state.fetched.map(toSummary),
     drops: state.drops,
     failures: state.failures,

@@ -6,11 +6,10 @@ import { channelFor } from './channels.mjs'
 import { digest, readJson, writeJson, assertEqual, git } from './release-io.mjs'
 import { anonymousReader } from './release-http.mjs'
 import { releaseTooling } from './release-tooling.mjs'
-import { githubClient, waitUntil } from './golive-github.mjs'
+import { githubClient } from './golive-github.mjs'
 import { preflight } from './golive-preflight.mjs'
 import { inspectApp, publishApp } from './golive-app.mjs'
 import { inspectTag, pushTag, waitUnitWorkflow, inspectUnitAssets } from './golive-units.mjs'
-import { inspectWebsite, deployWebsite } from './golive-website.mjs'
 import { waitIndex, approvedCandidates } from './golive-index.mjs'
 import { verifyLive } from './verify-live.mjs'
 
@@ -33,11 +32,6 @@ export async function productionServices(plan, scratch) {
   services.waitUnitWorkflow = function (unit) { return waitUnitWorkflow(unit, services) }
   services.inspectUnitAssets = function (unit, required) { return inspectUnitAssets(unit, services, required) }
   services.waitIndex = function (candidate, units) { return waitIndex(candidate, units, services) }
-  services.inspectWebsite = function (website) { return inspectWebsite(website, services) }
-  services.deployWebsite = async function (website) {
-    deployWebsite(website)
-    await waitUntil(async function () { return await inspectWebsite(website, services) === 'equivalent' }, 'served website', services.poll)
-  }
   services.verifyLive = async function () {
     await approvedCandidates(plan, services)
     return verifyLive(liveSurface(plan, report.appBuild.artifacts), services)
@@ -46,5 +40,5 @@ export async function productionServices(plan, scratch) {
 }
 
 export function liveSurface(plan, artifacts) {
-  return { indexUrl: plan.liveIndex.url, app: { version: plan.liveVersion, channel: 'live', atomUrl: `https://github.com/${channelFor('live').releaseRepository}/releases.atom`, artifacts }, websiteUrl: plan.website.url, candidates: plan.units }
+  return { indexUrl: plan.liveIndex.url, app: { version: plan.liveVersion, channel: 'live', atomUrl: `https://github.com/${channelFor('live').releaseRepository}/releases.atom`, artifacts }, candidates: plan.units }
 }

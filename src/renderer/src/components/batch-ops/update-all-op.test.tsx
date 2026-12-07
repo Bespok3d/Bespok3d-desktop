@@ -53,7 +53,7 @@ describe('Update All carries the plugins that retired into a set', () => {
 
     await user.click(screen.getByRole('button', { name: 'update all' }))
 
-    expect(uninstallBatch).toHaveBeenCalledWith('printer-1', ['klipper-motion'], false)
+    await waitFor(() => expect(uninstallBatch).toHaveBeenCalledWith('printer-1', ['klipper-motion'], false))
     await waitFor(() => expect(installBatch).toHaveBeenCalledWith('printer-1', MOTION_MIGRATION.arrivingSpecs))
     await waitFor(() => expect(updateBatch).toHaveBeenCalledWith('printer-1', [{ pluginId: 'spoolman' }]))
   })
@@ -97,5 +97,25 @@ describe('Update All carries the plugins that retired into a set', () => {
 
     await waitFor(() => expect(updateBatch).toHaveBeenCalledWith('printer-1', [{ pluginId: 'spoolman' }]))
     expect(uninstallBatch).not.toHaveBeenCalled()
+  })
+
+  it('installs a replacement with the settings the retired plugin ran, where the user gave none', async () => {
+    const pluginConfig = vi.fn().mockResolvedValue({ AFC_TOOLMAP_ASK: 'on' })
+    const uninstallBatch = vi.fn().mockResolvedValue({ ok: true, results: [{ pluginId: 'afc-lite', ok: true, skipped: false, reason: '', log: [] }] })
+    const installBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
+    const updateBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
+    const toolMapMigration = {
+      migratingPluginId: 'afc-lite',
+      comingOffThePrinter: true,
+      arrivingSpecs: [{ pluginId: 'spools-and-tools', vars: { AFC_TOOLMAP_ASK: 'off' } }],
+      settingsToCarry: { 'spools-and-tools': ['AFC_TOOLMAP_ASK'] },
+    }
+    const plan = { updates: [], migrations: [toolMapMigration] }
+    const { user } = setup(<UpdatePlanHarness plan={plan} />, { b3d: { store: { pluginConfig, uninstallBatch, installBatch, updateBatch } } })
+
+    await user.click(screen.getByRole('button', { name: 'update all' }))
+
+    await waitFor(() => expect(installBatch).toHaveBeenCalledWith('printer-1', [{ pluginId: 'spools-and-tools', vars: { AFC_TOOLMAP_ASK: 'on' } }]))
+    expect(pluginConfig).toHaveBeenCalledWith('printer-1', 'afc-lite')
   })
 })

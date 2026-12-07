@@ -6,6 +6,8 @@ import type { PluginVarsSave, ScopeChoice } from '../../../data/plugin-vars'
 import type { Collection, CollectionMember } from '../../../data/collections'
 import { collectionMembers, splitMembers, pluginBecameCollection } from '../../../data/collections'
 import type { PluginMigration } from '../migrations'
+import { settingsToCarry } from '../leaving-settings'
+import type { CapturedPluginValues } from '../select/batch-install'
 import type { TFunction } from '../../../i18n'
 import { useI18n } from '../../../i18n/context'
 import type { B3dEntityRef } from '../../../data/b3d-ref'
@@ -111,9 +113,9 @@ function MigrationFoot({ migrated, hasPrinter, installing, blockedCount, block, 
 // Member installs route through the migration while the retired plugin is on the printer: the exact
 // specs a plain "Install all" would send, prefixed by the old plugin's removal. Standing where
 // onInstallSelected stands keeps the config capture flow identical.
-function migrateTarget(collection: Collection, onMigrateSelected: (printerId: string, migration: PluginMigration) => void) {
-  return function installThroughMigration(printerId: string, specs: PluginUpdateSpec[]) {
-    onMigrateSelected(printerId, { migratingPluginId: collection.id, comingOffThePrinter: true, arrivingSpecs: specs })
+function migrateTarget(collection: Collection, plugins: Plugin[], savedVars: Record<string, string>, onMigrateSelected: (printerId: string, migration: PluginMigration) => void) {
+  return function installThroughMigration(printerId: string, specs: PluginUpdateSpec[], captured: CapturedPluginValues = {}) {
+    onMigrateSelected(printerId, { migratingPluginId: collection.id, comingOffThePrinter: true, arrivingSpecs: specs, settingsToCarry: settingsToCarry(plugins, specs, savedVars, captured) })
   }
 }
 
@@ -155,7 +157,7 @@ export function CollectionDetailPanel({ collection, plugins, collections, instal
   const [migrationStarted, setMigrationStarted] = useState(false)
   const migrated = migrationStarted && !became
   const gateContext = { catalogPlugins: plugins, installedIds, savedVars: savedPluginVars ?? {}, printerId, printActive, blockedActions, daemonVersion }
-  const migrateAdapter = became && onMigrateSelected ? migrateTarget(collection, onMigrateSelected) : undefined
+  const migrateAdapter = became && onMigrateSelected ? migrateTarget(collection, plugins, gateContext.savedVars, onMigrateSelected) : undefined
   const install = useCollectionInstall({ ...gateContext, onSaveVars, onInstallSelected: migrateAdapter ?? onInstallSelected, scopeFor })
   const gated = splitByBatchGate(t, split.missing, gateContext)
   const blockedMembers = new Map(gated.blocked.map((row) => [row.plugin.id, row.block]))

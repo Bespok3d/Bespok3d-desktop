@@ -2,7 +2,26 @@
 
 ---
 
-## 0.7.7-beta - unreleased
+## 0.7.8-beta - unreleased
+
+### Plugins from other people carry their own badge
+
+The Bespok3d list also holds plugins other people wrote. Before, they showed the Bespok3d badge.
+Now each one shows "Community verified" when its author's own signing key is found on the account
+that ships it, and "Unsigned" when it is not.
+
+### A plugin split in several keeps your settings
+
+When a plugin becomes several smaller plugins, the new ones now start with the values you had set
+on the old one. Before, they started with their defaults. If the app cannot read the old values,
+it stops before removing anything.
+
+### The store shows what an update changes
+
+A card with an update waiting shows the version on the printer and the one it becomes, like
+"v0.1.2 → v0.1.3".
+
+## 0.7.7-beta - 2026-11-30
 
 ### Settings open with the usual shortcut
 

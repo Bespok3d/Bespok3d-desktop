@@ -7,6 +7,7 @@ import type { BatchProgressState } from './progress'
 import type { BatchResult } from '../../../../main/daemon-client/batch-result'
 import type { PluginMigration, UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
+import { withLeavingPluginSettings } from './migrate-op'
 
 // The slots of useBatchOps one Update All drives. It is a single click for the user, so it is a
 // single busy flag and a single report no matter how many legs it takes on the printer.
@@ -69,7 +70,9 @@ function oneReport(legs: BatchResult[]): BatchResult {
 // plugin changing in place is not in that dance at all: it is sent as an ordinary update, because
 // that is exactly what it is, and it brings the plugins its new shape needs with it.
 async function runEveryLeg(printerId: string, plan: UpdateAllPlan): Promise<BatchResult> {
-  const retiring = plan.migrations.filter((migration) => migration.comingOffThePrinter)
+  const retiring = await Promise.all(plan.migrations
+    .filter((migration) => migration.comingOffThePrinter)
+    .map((migration) => withLeavingPluginSettings(printerId, migration)))
   const changingInPlace = plan.migrations.filter((migration) => !migration.comingOffThePrinter)
   const removal = await removeRetired(printerId, retiring)
   const arrival = await installArriving(printerId, arrivingSpecs(retiring, removal))

@@ -5,6 +5,8 @@ import type { Collection } from '../../data/collections'
 import type { InstalledOnPrinter } from '../../data/channels/updates'
 import { becameCollectionIds, migrationCovers, offeredMigrationTerms, splitMembers } from '../../data/collections'
 import { buildInstallSpecs } from './select/batch-install'
+import { settingsToCarry } from './leaving-settings'
+import type { SettingsToCarry } from './leaving-settings'
 import { buildUpdateSpecs } from './update-all'
 
 // A plugin whose next version is not just a newer build but a change to what sits on the printer. It
@@ -17,6 +19,9 @@ export interface PluginMigration {
   migratingPluginId: string
   comingOffThePrinter: boolean
   arrivingSpecs: PluginUpdateSpec[]
+  // Only a plugin coming off the printer has settings to hand on: the ones the arriving plugins would
+  // otherwise get as defaults, filled from what the leaving plugin runs just before it goes.
+  settingsToCarry?: SettingsToCarry
 }
 
 // Everything one press of Update should do: the plugins with a newer build, and the plugins that are
@@ -29,11 +34,13 @@ export interface UpdateAllPlan {
 
 function takeoverOfCollection(collection: Collection, plugins: Plugin[], collections: Collection[], installedIds: string[], savedVars: Record<string, string>): PluginMigration {
   const stillToInstall = splitMembers(collection, plugins, collections, installedIds).missing
+  const arrivingSpecs = buildInstallSpecs(plugins, stillToInstall.map((member) => member.id), installedIds, savedVars)
 
   return {
     migratingPluginId: collection.id,
     comingOffThePrinter: true,
-    arrivingSpecs: buildInstallSpecs(plugins, stillToInstall.map((member) => member.id), installedIds, savedVars),
+    arrivingSpecs,
+    settingsToCarry: settingsToCarry(plugins, arrivingSpecs, savedVars),
   }
 }
 

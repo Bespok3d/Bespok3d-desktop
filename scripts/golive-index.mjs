@@ -3,6 +3,7 @@
 import { assertEqual } from './release-io.mjs'
 import { servedCatalog, candidateMembership } from './live-index.mjs'
 import { waitUntil } from './golive-github.mjs'
+import { liveVersionOf } from './candidate-version.mjs'
 
 export async function approvedCandidates(plan, services) {
   const catalog = await servedCatalog(plan.candidateIndex.url, services.publicKey, services)
@@ -32,8 +33,8 @@ export async function inspectIndex(plan, completed, services) {
 }
 
 function liveEntry(unit) {
-  const tag = unit.tag ?? `${unit.tagPrefix.replace('{unit}', unit.name)}-v${unit.version.slice(0, -4)}`
-  return { name: unit.name, version: unit.version.slice(0, -4), download_url: `https://github.com/${unit.repository}/releases/download/${tag}/${unit.name}-${unit.version.slice(0, -4)}.b3` }
+  const tag = unit.tag ?? `${unit.tagPrefix.replace('{unit}', unit.name)}-v${liveVersionOf(unit.version)}`
+  return { name: unit.name, version: liveVersionOf(unit.version), download_url: `https://github.com/${unit.repository}/releases/download/${tag}/${unit.name}-${liveVersionOf(unit.version)}.b3` }
 }
 
 export async function waitIndex(plan, completed, services) {

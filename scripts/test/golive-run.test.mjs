@@ -9,8 +9,9 @@ function fixture(failAfter, preflightError) {
   const counts = new Map()
   const records = []
   const units = [{ name: 'daemon' }, { name: 'jinni' }, { name: 'selected-plugin' }]
-  const prepared = { app: {}, website: {}, units }
+  const prepared = { app: {}, units }
   var injected = false
+  var recordsAtLastIndexWait = -1
   function apply(name) { effects.add(name); counts.set(name, (counts.get(name) ?? 0) + 1) }
   function inspect(name) { return effects.has(name) ? 'equivalent' : 'absent' }
   const services = {
@@ -21,23 +22,25 @@ function fixture(failAfter, preflightError) {
     pushTag: async function (unit) { apply(`tag:${unit.name}`) },
     waitUnitWorkflow: async function (unit) { assert.ok(effects.has(`tag:${unit.name}`)); effects.add(`workflow:${unit.name}`) },
     inspectUnitAssets: async function (unit) { assert.ok(effects.has(`workflow:${unit.name}`)) },
-    waitIndex: async function (plan, completed) { completed.forEach(function (unit) { effects.add(`index:${unit.name}`) }) },
-    inspectWebsite: async function () { return inspect('website-deployment') },
-    deployWebsite: async function () { apply('website-deployment') },
-    verifyLive: async function () { assert.ok(effects.has('website-deployment')); return { verified: true } },
+    waitIndex: async function (plan, completed) { recordsAtLastIndexWait = records.length; completed.forEach(function (unit) { effects.add(`index:${unit.name}`) }) },
+    verifyLive: async function () {
+      assert.equal(records.at(-1).name, 'unit:selected-plugin')
+      assert.equal(recordsAtLastIndexWait, records.length)
+      return { verified: true }
+    },
     record: function (name, result) { records.push({ name, result }) },
     afterEffect: async function (name) { if (name === failAfter && !injected) { injected = true; throw new Error(`injected after ${name}`) } },
   }
   return { services, counts, effects, records }
 }
 
-const boundaries = ['app-upload', ...['daemon', 'jinni', 'selected-plugin'].flatMap(function (name) { return [`tag:${name}`, `workflow:${name}`, `index:${name}`] }), 'index-assembly', 'website-deployment']
+const boundaries = ['app-upload', ...['daemon', 'jinni', 'selected-plugin'].flatMap(function (name) { return [`tag:${name}`, `workflow:${name}`, `index:${name}`] }), 'index-assembly']
 boundaries.forEach(function (boundary) {
   test(`resume after ${boundary} observes the effect without duplicate publication`, async function () {
     const state = fixture(boundary)
     await assert.rejects(runGolive({}, state.services), /injected/)
     await runGolive({}, state.services)
-    assert.deepEqual([...state.counts.values()], [1, 1, 1, 1, 1])
+    assert.deepEqual([...state.counts.values()], [1, 1, 1, 1])
     assert.equal(state.records.at(-1).name, 'served-verification')
   })
 })
