@@ -6,7 +6,7 @@
 import type { Plugin, PluginConfigField } from '../types'
 import type { PortProblem } from './allocator'
 import { assignPort, portConflict, takePort, PRIMARY_PORT } from './allocator'
-export { assignPort, PRIMARY_PORT } from './allocator'
+export { assignPort } from './allocator'
 export type { PortProblem } from './allocator'
 
 // Why a UI plugin's pending http-port value cannot be used (reserved or out of range), or null

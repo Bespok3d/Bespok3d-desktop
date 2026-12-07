@@ -23,7 +23,7 @@ import type { TrustAnchor } from './trust-anchors'
 import { PackageRefusedError } from './package-refused'
 import { packageArchive } from './payload-entries'
 
-export { PackageRefusedError, PACKAGE_REFUSED_PREFIX } from './package-refused'
+export { PackageRefusedError } from './package-refused'
 
 interface SignedManifest {
   // The exact zip-member bytes, never a re-serialized copy of the parsed object: the signature covers

@@ -1,10 +1,11 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/main/index.ts",
     "src/main/env.d.ts",
     "src/preload/index.ts",
     "src/preload/adapter-sandbox.ts",
+    "src/main/adapter-loader/index.ts",
     "src/main/adapter-sandbox/escape-harness/harness-main.ts",
     "src/main/adapter-sandbox/escape-harness/fixture-client.ts",
     "src/renderer/src/main.tsx",

@@ -7,11 +7,9 @@ export { makeAgent, DaemonHttpError, DEFAULT_DAEMON_TIMEOUT_MS, LONG_OP_TIMEOUT_
 export type { UploadProgressFn } from './transport'
 
 export { fetchDaemonStatus, fetchCapabilities, fetchSelfCheck, fetchPluginConfig } from './status-endpoints'
-export type { SymlinkIssue, PluginDrift, SelfCheckResult } from './status-endpoints'
-export { fetchDaemonLicense } from './license-client'
+export type { SelfCheckResult } from './status-endpoints'
 export { askPrinterToReach } from './web-reach'
 export type { PrinterReach } from './web-reach'
-export type { DaemonLicenseProbe } from './license-client'
 
 export {
   installPlugin,
@@ -33,4 +31,4 @@ export { fetchFileHashesOrNone, restoreFiles } from './plugin-files-client'
 export type { PrinterFileHashes } from './plugin-files-client'
 
 export { requestAccess, fetchAccessClients, grantAccess, revokeAccess, isAccessGranted } from './access-client'
-export type { AccessClient, PendingClient, AccessClients, AccessRequestInput } from './access-client'
+export type { AccessClients } from './access-client'
