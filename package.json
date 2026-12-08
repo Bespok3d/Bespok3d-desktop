@@ -58,7 +58,7 @@
     "@electron-toolkit/tsconfig": "^2.0.0",
     "@eslint/js": "^10.0.1",
     "@ladle/react": "^5.1.1",
-    "@playwright/test": "^1.60.0",
+    "@playwright/test": "^1.65.2",
     "@stryker-mutator/core": "^9.6.1",
     "@stryker-mutator/vitest-runner": "^9.6.1",
     "@testing-library/jest-dom": "^6.9.1",
