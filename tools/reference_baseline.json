@@ -1,7 +1,7 @@
 {
   "_comment": "The reference baseline for the cleanup ratchet (tools/ratchet.mjs, wired into scripts/check.sh). It records the accepted level of every health metric and is the tool's memory. The ratchet enforces three anti-tamper rules against it: (1) every metric current==baseline, current>baseline FAILs as a regression, current<baseline FAILs asking you to tighten the number here (the ratchet click - an improvement is only banked once it is an explicit, reviewed edit to this file); (2) no working-tree value may be HIGHER than git HEAD's copy of this file (a session cannot raise a baseline to swallow a regression, because it cannot commit - code review is the root of trust); (3) the pinned tool versions must match what is installed. Lower a number ONLY when you genuinely drove it down. Raising a number requires explicit maintainer sign-off. See tools/README.md.",
   "tools": {
-    "jscpd": "5.0.9"
+    "jscpd": "5.4.3"
   },
   "jscpd": {
     "path": "src",
