@@ -7,7 +7,7 @@ import { Button } from '../common/Button'
 import { RebootProgress } from '../common/feedback/RebootProgress'
 import { IconCheck, IconRefresh, IconAlert, IconCheckCircle, IconChevron } from '../../design-system/icons'
 import { useI18n } from '../../i18n/context'
-import type { SshCredentials } from '../../hooks/enrollment'
+import type { PrinterLogin } from '../../hooks/enrollment'
 import type { EnrollMode } from './index'
 import type { FailureEscalation } from './failure-escalation'
 import { failureInUserWords } from '../../utils/knownFailures'
@@ -43,7 +43,7 @@ interface EnrollmentProgressProps {
   phase: 'enrolling' | 'success' | 'failed' | 'cancelled'
   onCancelOp: () => void
   onClose: () => void
-  credentials?: SshCredentials
+  credentials?: PrinterLogin
   onDone: () => void
   onRetry: (stepId: string) => void
   onStartOver: () => void

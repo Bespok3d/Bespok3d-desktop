@@ -3,12 +3,13 @@
 // Runs the built escape harness in the real Electron binary and returns its report. The harness
 // writes the report to a file, so Electron's own console output can never be mistaken for it.
 import { execFile } from 'child_process'
-import { readFileSync, writeFileSync } from 'fs'
+import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { createRequire } from 'module'
 import { join } from 'path'
 import { promisify } from 'util'
 
 import type { HarnessBundles } from './build-harness'
+import { harnessRunLimitMs } from './run-limits'
 import type { HarnessConfig, HarnessMode, ScenarioReport } from './scenarios'
 
 export interface HarnessReport {
@@ -19,7 +20,7 @@ export interface HarnessReport {
 }
 
 const runFile = promisify(execFile)
-export const HARNESS_RUN_LIMIT_MS = 180_000
+const MS_PER_SECOND = 1000
 // Requiring the electron package from Node gives the path of its binary.
 const ELECTRON_BINARY = createRequire(import.meta.url)('electron') as string
 // The two ways a user can switch the OS sandbox off: a command line switch or an environment variable.
@@ -48,21 +49,37 @@ function fatalOf(reportPath: string): string | null {
   }
 }
 
-function harnessFailure(mode: HarnessMode, reportPath: string, runError: unknown): Error {
-  const processMessage = runError instanceof Error ? runError.message : String(runError)
+function processFailure(runError: unknown, runLimitMs: number): string {
+  if (runError instanceof Error && runError.name === 'AbortError') return `Electron ran past its ${runLimitMs / MS_PER_SECOND} s run limit and was stopped`
 
-  return new Error(`The escape harness failed in ${mode} mode: ${fatalOf(reportPath) ?? processMessage}`, { cause: runError })
+  return runError instanceof Error ? runError.message : String(runError)
 }
 
-export async function runHarness(bundles: HarnessBundles, workDir: string, mode: HarnessMode): Promise<HarnessReport> {
+function harnessFailure(mode: HarnessMode, reportPath: string, runError: unknown, runLimitMs: number): Error {
+  const failure = fatalOf(reportPath) ?? processFailure(runError, runLimitMs)
+
+  return new Error(`The escape harness failed in ${mode} mode: ${failure}`, { cause: runError })
+}
+
+function readReport(mode: HarnessMode, reportPath: string): HarnessReport {
+  if (!existsSync(reportPath)) throw new Error(`The escape harness failed in ${mode} mode: Electron quit without writing its report`)
+
+  return JSON.parse(readFileSync(reportPath, 'utf8')) as HarnessReport
+}
+
+// The run is stopped through an abort signal, not execFile's timeout: Electron quits on the timeout's
+// SIGTERM with exit code 0, so a stopped run looked like a finished one with no report. SIGKILL,
+// because an abort does not wait for the exit and a busy main thread would never act on SIGTERM.
+export async function runHarness(bundles: HarnessBundles, workDir: string, mode: HarnessMode, runLimitMs = harnessRunLimitMs(mode)): Promise<HarnessReport> {
   const configPath = join(workDir, `${mode}-config.json`)
   const reportPath = join(workDir, `${mode}-report.json`)
   const config: HarnessConfig = { mode, reportPath, ...bundles }
   writeFileSync(configPath, JSON.stringify(config))
   await runFile(ELECTRON_BINARY, [...MODE_SWITCHES[mode], bundles.mainPath], {
     env: electronEnvironment(mode, configPath),
-    timeout: HARNESS_RUN_LIMIT_MS,
-  }).catch((runError: unknown) => { throw harnessFailure(mode, reportPath, runError) })
+    signal: AbortSignal.timeout(runLimitMs),
+    killSignal: 'SIGKILL',
+  }).catch((runError: unknown) => { throw harnessFailure(mode, reportPath, runError, runLimitMs) })
 
-  return JSON.parse(readFileSync(reportPath, 'utf8')) as HarnessReport
+  return readReport(mode, reportPath)
 }

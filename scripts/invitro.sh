@@ -18,6 +18,9 @@ if [ "${B3D_DEVICE_TARGET:-}" != "real-u1" ]; then
 
     echo "Building the fake-printer base image..."
     docker build -t bespok3d/fake-printer-base:latest "$APP_DIR/tests/invitro"
+
+    echo "Building the login and escalation host image..."
+    docker build -t bespok3d/escalation-host:latest "$APP_DIR/tests/invitro/escalation-host"
 else
     echo "Running against the real printer at ${B3D_HIL_HOST:?set B3D_HIL_HOST to the printer ip}..."
 fi

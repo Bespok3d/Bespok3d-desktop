@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { ipcMain, shell, type BrowserWindow } from 'electron'
+import { dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { checkSsh, enrollPrinter } from './enrollment'
+import type { PrinterLogin } from './printers/ssh-login'
 import { requestCancel } from './ops/cancel-requests'
 import { getAdapter, listAdapters } from './adapter-loader'
 import { serializeAdapter } from './adapter-loader/serialize'
@@ -80,6 +81,13 @@ function registerKeyHandlers(): void {
     importKeyFromProfile(fingerprint, profile, publicKey))
 }
 
+// A private key lives in ~/.ssh, a hidden folder the picker would not show on its own.
+async function pickKeyFile(): Promise<string | null> {
+  const picked = await dialog.showOpenDialog({ properties: ['openFile', 'showHiddenFiles'] })
+
+  return picked.canceled ? null : picked.filePaths[0] ?? null
+}
+
 function registerPrinterHandlers(getMainWindow: () => BrowserWindow): void {
   ipcMain.handle('printers:load', () => loadPublicPrinters())
   ipcMain.handle('printers:save', (_ev, record: PublicPrinterRecord) => savePrinter(withoutAccessFact(record)))
@@ -105,15 +113,14 @@ function registerPrinterHandlers(getMainWindow: () => BrowserWindow): void {
   ipcMain.handle('printers:unwatchPrintState', (_ev, printerId: string) => unwatchPrintState(printerId))
   ipcMain.handle('printers:adapter:get', (_ev, id: string) => serializeAdapter(getAdapter(id)))
   ipcMain.handle('printers:adapters:list', () => listAdapters().map((def) => serializeAdapter(def)))
-  ipcMain.handle('printers:checkSsh', (_ev, ip: string, user: string, password: string, port: number) =>
-    checkSsh(ip, { user, password, port })
-  )
+  ipcMain.handle('printers:checkSsh', (_ev, ip: string, login: PrinterLogin) => checkSsh(ip, login))
+  ipcMain.handle('printers:pickKeyFile', () => pickKeyFile())
   ipcMain.handle('printers:cancelOp', (_ev, printerId: string) => requestCancel(printerId))
   ipcMain.handle(
     'printers:enroll',
-    async (_ev, printerId: string, ip: string, adapterId: string, user: string, password: string, port: number, retryFromStepId?: string, forced?: boolean) => {
+    async (_ev, printerId: string, ip: string, adapterId: string, login: PrinterLogin, retryFromStepId?: string, forced?: boolean) => {
       const result = await runEnrollmentAlone(printerId, () =>
-        enrollPrinter(getMainWindow(), printerId, ip, adapterId, { user, password, port }, retryFromStepId, forced))
+        enrollPrinter(getMainWindow(), printerId, ip, adapterId, login, retryFromStepId, forced))
       // Record the true daemon version (and installed list / drift) right away instead of waiting for
       // the first status ping. Reuses the bounded status fetch; a no-op if the daemon is unreachable.
       await checkDaemonRecord(printerId).catch(() => undefined)

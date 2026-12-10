@@ -157,7 +157,7 @@ function mockPrinters(channels: Channels, override: Partial<B3d['printers']> = {
     watchActiveWatch: voidFn(), unwatchActiveWatch: voidFn(), onActiveWatch: sub(channels.activeWatch),
     activeWatchSetting: resolved(null), saveActiveWatchSetting: resolved({ enabled: true, files: [], remedies: {} }),
     deactivate: voidFn(), reactivate: resolved({ ok: true, results: [] }), uninstall: voidFn(), reboot: voidFn(), repair: voidFn(),
-    updateDaemon: voidFn(), updateJinni: voidFn(), resetAccess: voidFn(),
+    updateDaemon: voidFn(), updateJinni: voidFn(), resetAccess: voidFn(), pickKeyFile: resolved(null),
     ...override,
   }
 }

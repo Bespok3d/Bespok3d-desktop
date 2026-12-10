@@ -7,6 +7,9 @@ import { setup } from '../../../test/harness'
 import { makeAdapterInfo, makePrinter } from '../../../test/fixtures'
 import { AccessPane } from './AccessPane'
 
+const FACTORY_LOGIN = { user: 'root', password: '', port: 22 }
+const THEIR_LOGIN = { user: 'root', password: 'their-secret', port: 22, access: { loginKind: 'password', escalation: 'none' } }
+
 function clients() {
   return vi.fn().mockResolvedValue({
     clients: [{ identity: 'fpr-other', role: 'admin', label: 'Other PC' }],
@@ -58,7 +61,7 @@ describe('AccessPane reset', () => {
   it('re-keys the printer to this computer on reset', async () => {
     var { user, b3d } = renderPane({ access: { clients: clients() } })
     await user.click(await screen.findByRole('button', { name: 'Reset access' }))
-    await waitFor(() => expect(b3d.printers.resetAccess).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'root', '', 22))
+    await waitFor(() => expect(b3d.printers.resetAccess).toHaveBeenCalledWith('printer-1', '192.0.2.1', FACTORY_LOGIN))
   })
 
   it('surfaces a reset failure instead of swallowing it', async () => {
@@ -85,7 +88,19 @@ describe('AccessPane reset', () => {
     resetButtons = screen.getAllByRole('button', { name: 'Reset access' })
     await user.click(resetButtons[resetButtons.length - 1])
     expect(b3d.printers.resetAccess).toHaveBeenCalledTimes(1)
-    expect(b3d.printers.resetAccess).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'root', 'their-secret', 22)
+    expect(b3d.printers.resetAccess).toHaveBeenCalledWith('printer-1', '192.0.2.1', THEIR_LOGIN)
+  })
+
+  it('asks for their own login the way the printer logs in, saved at enrollment', async () => {
+    var keyWithSudo = { loginKind: 'key', keyPath: '/keys/printer', escalation: 'sudo' } as const
+    var { user } = setup(
+      <AccessPane printers={[makePrinter({ status: 'managed', customSshCredentials: true, sshAccess: keyWithSudo })]} />,
+      { b3d: { access: { clients: clients() } } },
+    )
+    await user.click(await screen.findByRole('button', { name: 'Reset access' }))
+    expect(await screen.findByLabelText('Private key file')).toHaveValue('/keys/printer')
+    expect(screen.getByLabelText('Password for sudo (if it asks)')).toBeInTheDocument()
+    expect(screen.queryByLabelText('SSH password')).not.toBeInTheDocument()
   })
 
   it('answers a refused reset login in user words', async () => {

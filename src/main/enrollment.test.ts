@@ -62,6 +62,11 @@ const fakePrinterRecord = {
 
 const fakeWin = { webContents: { send: vi.fn() } } as unknown as BrowserWindow
 const CREDS = { user: 'root', password: 'pw', port: 22 }
+const KEY_ACCESS = { loginKind: 'key' as const, keyPath: '/fixture/id_ed25519', escalation: 'su' as const }
+const KEY_LOGIN = {
+  user: 'fixture-user', password: 'fixture-user-password', port: 2222,
+  access: KEY_ACCESS, keyPassphrase: 'fixture-passphrase', rootPassword: 'fixture-root-password',
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -81,6 +86,11 @@ describe('checkSsh', () => {
     expect(result.ok).toBe(false)
     expect(result.error).toContain('Connection refused')
   })
+
+  it('logs in with the whole login, so a key login is tried with its key', async () => {
+    await checkSsh('192.168.1.1', KEY_LOGIN)
+    expect(mockConnect).toHaveBeenCalledWith({ ...KEY_LOGIN, host: '192.168.1.1' })
+  })
 })
 
 describe('enrollPrinter saves the login port', () => {
@@ -98,6 +108,48 @@ describe('enrollPrinter saves the login port', () => {
     await enrollPrinter(fakeWin, 'p1', '192.168.1.100', 'test', { ...CREDS, port: 22 })
 
     expect(enrolledPatch({ customSshCredentials: false, sshPort: 2222 })).toMatchObject({ sshPort: 2222 })
+  })
+})
+
+describe('enrollPrinter saves how the printer is logged in to', () => {
+  it('saves the login kind, key file and way to root of the owner\'s own login', async () => {
+    mockGetAdapter.mockReturnValue(mockAdapter([mockStep('step-a')]))
+
+    await enrollPrinter(fakeWin, 'p1', '192.168.1.100', 'test', KEY_LOGIN)
+
+    expect(enrolledPatch({ customSshCredentials: true })).toMatchObject({ sshAccess: KEY_ACCESS })
+  })
+
+  it('keeps the saved own-login access when the factory login enrolls', async () => {
+    mockGetAdapter.mockReturnValue(mockAdapter([mockStep('step-a')]))
+
+    await enrollPrinter(fakeWin, 'p1', '192.168.1.100', 'test', CREDS)
+
+    expect(enrolledPatch({ customSshCredentials: false, sshAccess: KEY_ACCESS })).toMatchObject({ sshAccess: KEY_ACCESS })
+    expect(enrolledPatch({ customSshCredentials: false })).toMatchObject({ sshAccess: undefined })
+  })
+})
+
+describe('enrollPrinter keeps the login secrets away from the adapter', () => {
+  it('tells the adapter only the user and port, never the password sudo asks for', async () => {
+    const step = mockStep('step-a')
+    mockGetAdapter.mockReturnValue(mockAdapter([step]))
+
+    await enrollPrinter(fakeWin, 'p1', '192.168.1.100', 'test', KEY_LOGIN)
+
+    const adapterContext = vi.mocked(step.run).mock.calls[0][1]
+    expect(adapterContext.credentials).toStrictEqual({ user: 'fixture-user', password: '', port: 2222 })
+    expect(JSON.stringify(adapterContext)).not.toMatch(/fixture-user-password|fixture-passphrase|fixture-root-password|id_ed25519/)
+  })
+
+  it('opens the enrollment session with the whole login, at the address the adapter last moved to', async () => {
+    const movingStep = mockStep('step-a', vi.fn(async (_ssh, ctx) => { ctx.ip = '192.168.1.200' }))
+    mockGetAdapter.mockReturnValue(mockAdapter([movingStep]))
+
+    await enrollPrinter(fakeWin, 'p1', '192.168.1.100', 'test', KEY_LOGIN)
+
+    const sessionLogin = mockCreatePersistentSession.mock.calls[0][0]
+    expect(sessionLogin()).toStrictEqual({ ...KEY_LOGIN, host: '192.168.1.200' })
   })
 })
 

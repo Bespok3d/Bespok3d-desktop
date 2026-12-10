@@ -20,10 +20,10 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: Bespok3d-desktop
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Bespok3d/lib_bespok3d
           # Pinned to a commit, not a branch: the shared-tooling checkout must be immutable or whoever
@@ -31,9 +31,9 @@ jobs:
           # detectors move. The workflow-pinning guard fails the gate on any non-40-hex ref here.
           ref: 37b692c178deea3795a594ece4992601f53b1149
           path: lib_bespok3d
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
 
       # check.sh runs the per-file licence check through `reuse`, which is not on the runner image.
       # Without it the check reports itself as skipped, so a file naming a licence whose text is
@@ -42,6 +42,11 @@ jobs:
       # charset-normalizer extra is not optional: reuse aborts on start without an encoding backend.
       - name: Install the REUSE licence linter
         run: pipx install 'reuse[charset-normalizer]'
+
+      # The SSH login-shell tests run every root command through each shell a printer user may log
+      # in with, and skip a shell that is not installed. The runner image ships only sh, dash and bash.
+      - name: Install the login shells the SSH tests cover
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends csh tcsh ksh zsh fish
 
       - name: Run the gate
         working-directory: Bespok3d-desktop

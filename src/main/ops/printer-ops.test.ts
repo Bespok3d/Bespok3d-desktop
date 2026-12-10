@@ -30,6 +30,8 @@ import { bespok3dRemovalCommand, registerPrinterOperationHandlers } from './prin
 import { recoverPackages } from '../daemon-client/client'
 import { restoreChangedFiles } from '../store/restore-changed-files'
 import { runSshOp } from './op-runner'
+import { runRepair } from './daemon-ops'
+import { ROOT_PASSWORD_LOGIN, KEY_LOGIN_WITH_SU } from '../printers/ssh-login.test.helpers'
 import { writeBespok3dIncludes } from '@adapters/snapmaker-u1/client/snapmaker-u1'
 
 describe('bespok3dRemovalCommand', () => {
@@ -56,11 +58,15 @@ async function runOpStepsOn(printer: SshSession, buildSteps: (ssh: SshSession) =
   await buildSteps(printer).reduce((previous, step) => previous.then(() => step.run(vi.fn())), Promise.resolve())
 }
 
-function reactivateHandler(): (...args: unknown[]) => Promise<unknown> {
+function operationHandler(operationChannel: string): (...args: unknown[]) => Promise<unknown> {
   registerPrinterOperationHandlers(() => REACTIVATING_WINDOW)
-  const registered = vi.mocked(ipcMain.handle).mock.calls.find(([channel]) => channel === 'printer:reactivate')
+  const registered = vi.mocked(ipcMain.handle).mock.calls.find(([channel]) => channel === operationChannel)
 
   return registered?.[1] as (...args: unknown[]) => Promise<unknown>
+}
+
+function reactivateHandler(): (...args: unknown[]) => Promise<unknown> {
+  return operationHandler('printer:reactivate')
 }
 
 describe('restarting the plugins', () => {
@@ -72,7 +78,7 @@ describe('restarting the plugins', () => {
     vi.mocked(recoverPackages).mockResolvedValue(reapplied)
     vi.mocked(runSshOp).mockImplementation((_win, _printerId, _credentials, buildSteps) => runOpStepsOn(PRINTER_ON_THE_BENCH, buildSteps))
 
-    const answer = await reactivateHandler()({}, 'printer-1', '192.0.2.10', 'root', 'example', 22)
+    const answer = await reactivateHandler()({}, 'printer-1', '192.0.2.10', ROOT_PASSWORD_LOGIN)
 
     expect(answer).toEqual(reapplied)
     expect(vi.mocked(restoreChangedFiles).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(recoverPackages).mock.invocationCallOrder[0])
@@ -83,8 +89,25 @@ describe('restarting the plugins', () => {
     vi.mocked(recoverPackages).mockResolvedValue({ ok: true, results: [] })
     vi.mocked(runSshOp).mockImplementation((_win, _printerId, _credentials, buildSteps) => runOpStepsOn(PRINTER_ON_THE_BENCH, buildSteps))
 
-    await reactivateHandler()({}, 'printer-1', '192.0.2.10', 'root', 'example', 22)
+    await reactivateHandler()({}, 'printer-1', '192.0.2.10', ROOT_PASSWORD_LOGIN)
 
     expect(vi.mocked(writeBespok3dIncludes)).toHaveBeenCalledWith(PRINTER_ON_THE_BENCH)
+  })
+})
+
+describe('the login a printer operation uses', () => {
+  it('opens the session with the whole login the renderer sent', async () => {
+    vi.mocked(recoverPackages).mockResolvedValue({ ok: true, results: [] })
+    vi.mocked(runSshOp).mockImplementation((_win, _printerId, _credentials, buildSteps) => runOpStepsOn(PRINTER_ON_THE_BENCH, buildSteps))
+
+    await reactivateHandler()({}, 'printer-1', '192.0.2.10', KEY_LOGIN_WITH_SU)
+
+    expect(runSshOp).toHaveBeenLastCalledWith(REACTIVATING_WINDOW, 'printer-1', { ...KEY_LOGIN_WITH_SU, host: '192.0.2.10' }, expect.any(Function))
+  })
+
+  it('hands a repair the login and the force choice as they came', async () => {
+    await operationHandler('printer:repair')({}, 'printer-1', '192.0.2.10', KEY_LOGIN_WITH_SU, true)
+
+    expect(runRepair).toHaveBeenCalledWith(REACTIVATING_WINDOW, 'printer-1', '192.0.2.10', KEY_LOGIN_WITH_SU, true)
   })
 })

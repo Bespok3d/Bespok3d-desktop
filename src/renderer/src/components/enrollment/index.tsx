@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect, useRef } from 'react'
 import type { Printer } from '../../data/types'
-import { readPrinterLogin, usesTheirOwnLogin, type PrinterLogin } from '../../data/printers/login'
+import { readPrinterLogin, usesTheirOwnLogin, type PrinterLoginSource } from '../../data/printers/login'
 import { STANDARD_SSH_PORT } from '../../../../main/printers/ports'
 import type { BatchResult } from '../../../../main/daemon-client/batch-result'
 import { useEnrollment } from '../../hooks/enrollment'
-import type { SshCredentials, EnrollState } from '../../hooks/enrollment'
+import type { PrinterLogin, EnrollState } from '../../hooks/enrollment'
 import { useI18n } from '../../i18n/context'
 import { formatDateTime } from '../../utils/datetime'
 import { mainProcessMessage } from '../../utils/errorMessage'
@@ -172,10 +172,10 @@ interface EnrollmentBodyProps {
   printer: Printer
   mode: EnrollMode
   state: EnrollState
-  credentials: SshCredentials
+  credentials: PrinterLogin
   showCredentialsForm: boolean
   awaitingGoAhead: boolean
-  onStart: (creds: SshCredentials) => void
+  onStart: (login: PrinterLogin) => void
   onGoAhead: () => void
   onOwnCredentials: () => void
   onClose: () => void
@@ -207,6 +207,7 @@ function EnrollmentBody(props: EnrollmentBodyProps) {
       printerId={props.printer.id}
       ip={props.printer.ip}
       adapterId={props.printer.adapter}
+      savedAccess={props.printer.sshAccess}
       actionLabel={ACTION_LABELS[props.mode] ?? 'Start enrollment'}
       onStart={props.onStart}
       onCancel={props.onClose}
@@ -260,7 +261,7 @@ function EnrollmentBody(props: EnrollmentBodyProps) {
 export function Enrollment({ printer, mode, fromAdd = false, forced = false, onEnrolled, onClose, onEscalateRecovery, onRebuildPrinter, onExpectedRestart, onOpRecorded, onPluginsLeftOff }: EnrollmentProps) {
   const holdThePluginsLeftOffReport = useReportOnceTheWindowCloses(printer.id, onPluginsLeftOff)
   const { state, startEnrollment, retryFrom, startDeactivate, startReactivate, startUninstall, startReboot, startRepair, startUpdateDaemon, startUpdateJinni, reset, cancelOp, failStart } = useEnrollment(printer, forced, holdThePluginsLeftOffReport)
-  const [credentials, setCredentials] = useState<SshCredentials>({ user: '', password: '', port: STANDARD_SSH_PORT })
+  const [credentials, setCredentials] = useState<PrinterLogin>({ user: '', password: '', port: STANDARD_SSH_PORT })
   const [adapterInfo, setAdapterInfo] = useState<AdapterInfo | null>(null)
   const autoStarted = useRef(false)
 
@@ -273,16 +274,16 @@ export function Enrollment({ printer, mode, fromAdd = false, forced = false, onE
   }
   useEffect(loadAdapterInfo, [])
 
-  const opStarters: Partial<Record<EnrollMode, (creds: SshCredentials) => void>> = { 'update-daemon': startUpdateDaemon, 'update-jinni': startUpdateJinni, repair: startRepair, deactivate: startDeactivate, reactivate: startReactivate, uninstall: startUninstall, reboot: startReboot }
+  const opStarters: Partial<Record<EnrollMode, (login: PrinterLogin) => void>> = { 'update-daemon': startUpdateDaemon, 'update-jinni': startUpdateJinni, repair: startRepair, deactivate: startDeactivate, reactivate: startReactivate, uninstall: startUninstall, reboot: startReboot }
 
-  function handleStart(creds: SshCredentials) {
-    setCredentials(creds)
+  function handleStart(login: PrinterLogin) {
+    setCredentials(login)
     if (onExpectedRestart && isDaemonRestartMode(mode)) onExpectedRestart(printer.id)
     const opStart = opStarters[mode]
-    if (opStart) { opStart(creds);
+    if (opStart) { opStart(login);
 
  return }
-    startEnrollment(creds)
+    startEnrollment(login)
   }
   // Every action here needs the printer's adapter to know how to log in. Without it there is nothing to
   // run, so name the adapter that could not be read instead of leaving a bar that will never move.
@@ -291,7 +292,7 @@ export function Enrollment({ printer, mode, fromAdd = false, forced = false, onE
     failStart(mainProcessMessage(error))
   }
   // A printer with its own login waits on the credentials form instead, so only the factory login starts here.
-  function startWithLogin(login: PrinterLogin) {
+  function startWithLogin(login: PrinterLoginSource) {
     if (login.source === 'adapter-missing') {
       adapterReadFailed(new Error(printer.adapter))
 

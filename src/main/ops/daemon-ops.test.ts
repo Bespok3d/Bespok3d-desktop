@@ -30,6 +30,7 @@ import { runSshOp } from './op-runner'
 import { updatePrinter } from '../printers'
 import { reportedDaemonVersion, assertPairLandedTogether } from '../compat'
 import { offeredJinniBuild } from '../compat/jinni-baseline'
+import { ROOT_PASSWORD_LOGIN, KEY_LOGIN_WITH_SU } from '../printers/ssh-login.test.helpers'
 import type { PrinterRecord } from '../printers'
 
 const PRINTER_BESPOK3D_ROOT = '/opt/bespok3d-example'
@@ -63,7 +64,7 @@ function stepsRunOn(printer: SshSession, deployDaemon: EnrollStep, deployBootScr
 async function repairOn(printer: SshSession, deployDaemon: EnrollStep, forced = false, deployBootScript?: EnrollStep): Promise<void> {
   stepsRunOn(printer, deployDaemon, deployBootScript)
 
-  await runRepair(REPAIRING_WINDOW, 'printer-1', '192.0.2.10', 'root', 'example', 22, forced)
+  await runRepair(REPAIRING_WINDOW, 'printer-1', '192.0.2.10', ROOT_PASSWORD_LOGIN, forced)
 }
 
 beforeEach(() => {
@@ -115,6 +116,25 @@ describe('a daemon repair', () => {
   })
 })
 
+describe('the login a daemon repair uses', () => {
+  it('opens the session with the whole login the owner gave', async () => {
+    stepsRunOn(printerWithDaemonOnDisk('0.13.9'), adapterStep('deploy-daemon'))
+
+    await runRepair(REPAIRING_WINDOW, 'printer-1', '192.0.2.10', KEY_LOGIN_WITH_SU)
+
+    expect(runSshOp).toHaveBeenCalledWith(REPAIRING_WINDOW, 'printer-1', { ...KEY_LOGIN_WITH_SU, host: '192.0.2.10' }, expect.any(Function))
+  })
+
+  it('gives the adapter only the user, password and port', async () => {
+    var deployDaemon = adapterStep('deploy-daemon')
+    stepsRunOn(printerWithDaemonOnDisk('0.13.9'), deployDaemon)
+
+    await runRepair(REPAIRING_WINDOW, 'printer-1', '192.0.2.10', KEY_LOGIN_WITH_SU)
+
+    expect(vi.mocked(deployDaemon.run).mock.calls[0][1].credentials).toStrictEqual({ user: 'pi', password: '', port: 2222 })
+  })
+})
+
 describe('the startup script after a daemon repair', () => {
   it('puts the startup script back from the daemon it left on the printer', async () => {
     var deployDaemon = adapterStep('deploy-daemon')
@@ -143,7 +163,7 @@ describe('a daemon update', () => {
     var printer = printerWithDaemonOnDisk('0.13.9')
     stepsRunOn(printer, deployDaemon, deployBootScript)
 
-    await runUpdateDaemon(REPAIRING_WINDOW, 'printer-1', '192.0.2.10', 'root', 'example', 22)
+    await runUpdateDaemon(REPAIRING_WINDOW, 'printer-1', '192.0.2.10', ROOT_PASSWORD_LOGIN)
 
     expect(deployBootScript.run).toHaveBeenCalledWith(printer, expect.anything())
     expect(vi.mocked(deployBootScript.run).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(deployDaemon.run).mock.invocationCallOrder[0])
@@ -154,13 +174,13 @@ function jinniUpdateOn(printer: SshSession, deployJinni: EnrollStep): Promise<vo
   vi.mocked(getAdapter).mockReturnValue({ ...repairAdapter(adapterStep('deploy-daemon')), opSteps: [deployJinni] } as unknown as AdapterDefinition)
   vi.mocked(runSshOp).mockImplementation((_win, _printerId, _credentials, buildSteps) => runOpStepsOn(printer, buildSteps))
 
-  return runUpdateJinni(REPAIRING_WINDOW, 'printer-1', '192.0.2.10', 'root', 'example', 22)
+  return runUpdateJinni(REPAIRING_WINDOW, 'printer-1', '192.0.2.10', ROOT_PASSWORD_LOGIN)
 }
 
 function daemonUpdateOn(printer: SshSession): Promise<void> {
   stepsRunOn(printer, adapterStep('deploy-daemon'))
 
-  return runUpdateDaemon(REPAIRING_WINDOW, 'printer-1', '192.0.2.10', 'root', 'example', 22)
+  return runUpdateDaemon(REPAIRING_WINDOW, 'printer-1', '192.0.2.10', ROOT_PASSWORD_LOGIN)
 }
 
 function calledBefore(first: ReturnType<typeof vi.fn>, second: ReturnType<typeof vi.fn>): boolean {

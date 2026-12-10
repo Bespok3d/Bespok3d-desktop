@@ -36,7 +36,7 @@ describe.skipIf(!process.env.B3D_BENCH_RESTORE)('the hardware bench after a run 
       host: device.ip, ip: device.ip, status: 'managed', installedIds: [],
       daemonCert: device.daemonCert, daemonToken: device.daemonToken,
     })
-    await runRepair(fakeWindow(), PRINTER_ID, ssh.host, ssh.user, ssh.password, ssh.port)
+    await runRepair(fakeWindow(), PRINTER_ID, ssh.host, { user: ssh.user, password: ssh.password, port: ssh.port })
 
     const after = await fetchDaemonStatus(device)
     expect(after.version).toBe(expectedDaemonVersion())

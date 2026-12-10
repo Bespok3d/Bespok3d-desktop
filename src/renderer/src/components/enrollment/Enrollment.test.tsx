@@ -21,6 +21,9 @@ import { Modal } from '../common/overlay/Modal'
 
 const en = makeT('en')
 
+const FACTORY_LOGIN = { user: 'root', password: '', port: 22 }
+const TYPED_LOGIN = { user: 'root', password: 'secret', port: 22, access: { loginKind: 'password', escalation: 'none' } }
+
 // A wrong call to the app would come after the saved printer is read back, a few promises later, so
 // a check that it never came waits for those first.
 async function letPendingWorkSettle(): Promise<void> {
@@ -65,7 +68,7 @@ describe('Enrollment happy path', () => {
   it('auto-starts with adapter defaults, streams steps, and reports the enrolled printer on Done', async () => {
     var { user, emit, b3d, onEnrolled } = renderEnroll('enroll')
 
-    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', 'root', '', 22, undefined, false))
+    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', FACTORY_LOGIN, undefined, false))
 
     act(() => emit.enrollProgress(makeEnrollEvent({ status: 'running', stepLabel: 'Deploying daemon', stepIndex: 1 })))
     expect(screen.getByText('Deploying daemon')).toBeInTheDocument()
@@ -100,10 +103,19 @@ describe('Enrollment custom SSH credentials', () => {
     await user.type(password, 'secret')
 
     await user.click(screen.getByRole('button', { name: 'Test connection' }))
-    expect(b3d.printers.checkSsh).toHaveBeenCalledWith('192.0.2.1', 'root', 'secret', 22)
+    expect(b3d.printers.checkSsh).toHaveBeenCalledWith('192.0.2.1', TYPED_LOGIN)
 
     await user.click(screen.getByRole('button', { name: 'Start enrollment' }))
-    expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', 'root', 'secret', 22, undefined, false)
+    expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', TYPED_LOGIN, undefined, false)
+  })
+
+  it('logs in the way saved for the printer, without asking for it again', async () => {
+    var keyWithSudo = { loginKind: 'key', keyPath: '/keys/printer', escalation: 'sudo' } as const
+    var { user, b3d } = renderEnroll('enroll', { customSshCredentials: true, sshAccess: keyWithSudo })
+
+    await screen.findByDisplayValue('root')
+    await user.click(screen.getByRole('button', { name: 'Start enrollment' }))
+    expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', expect.objectContaining({ access: keyWithSudo }), undefined, false)
   })
 })
 
@@ -114,12 +126,12 @@ describe('Enrollment launched from the Force menu', () => {
     var printer = makePrinter({ id: 'printer-1', ip: '192.0.2.1', adapter: 'snapmaker-u1', status: 'online' })
     var { b3d } = setup(<Enrollment printer={printer} mode="enroll" forced onEnrolled={vi.fn()} onClose={vi.fn()} onEscalateRecovery={vi.fn()} onExpectedRestart={vi.fn()} />)
 
-    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', 'root', '', 22, undefined, true))
+    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', FACTORY_LOGIN, undefined, true))
 
     const forcedRepair = setup(<Enrollment printer={printer} mode="repair" forced onEnrolled={vi.fn()} onClose={vi.fn()} onEscalateRecovery={vi.fn()} onExpectedRestart={vi.fn()} />)
     await forcedRepair.user.click(screen.getByRole('button', { name: 'Repair daemon' }))
 
-    await waitFor(() => expect(forcedRepair.b3d.printers.repair).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'root', '', 22, true))
+    await waitFor(() => expect(forcedRepair.b3d.printers.repair).toHaveBeenCalledWith('printer-1', '192.0.2.1', FACTORY_LOGIN, true))
   })
 })
 
@@ -134,7 +146,7 @@ describe('Enrollment failure handling', () => {
     await user.click(screen.getByRole('button', { name: 'More' }))
     await user.click(screen.getByRole('button', { name: 'Start from step' }))
 
-    expect(b3d.printers.enroll).toHaveBeenLastCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', 'root', '', 22, 'deploy-daemon', false)
+    expect(b3d.printers.enroll).toHaveBeenLastCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', FACTORY_LOGIN, 'deploy-daemon', false)
   })
 
   // The op rejects a moment after the step it stopped on fails. That rejection used to clear the
@@ -219,7 +231,7 @@ describe('Enrollment recovery escalation actually starts recovery', () => {
     act(() => emit.enrollProgress(makeEnrollEvent({ status: 'failed', stepId: 'check-write-layer', stepLabel: 'Checking the write layer', error: 'write layer reset', stepIndex: 0 })))
 
     await user.click(screen.getByRole('button', { name: 'Run Recovery' }))
-    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', 'root', '', 22, undefined, false))
+    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', FACTORY_LOGIN, undefined, false))
   })
 })
 
@@ -230,7 +242,7 @@ describe('Enrollment asks before it touches the printer', () => {
     expect(b3d.printers.updateDaemon).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Update' }))
 
-    await waitFor(() => expect(b3d.printers.updateDaemon).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'root', '', 22))
+    await waitFor(() => expect(b3d.printers.updateDaemon).toHaveBeenCalledWith('printer-1', '192.0.2.1', FACTORY_LOGIN))
     expect(onExpectedRestart).toHaveBeenCalledWith('printer-1')
   })
 
@@ -250,7 +262,7 @@ describe('Enrollment asks before it touches the printer', () => {
     expect(b3d.printers.deactivate).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Deactivate' }))
-    await waitFor(() => expect(b3d.printers.deactivate).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'root', 'secret', 22))
+    await waitFor(() => expect(b3d.printers.deactivate).toHaveBeenCalledWith('printer-1', '192.0.2.1', TYPED_LOGIN))
   })
 })
 
@@ -263,7 +275,7 @@ describe('Enrollment lifecycle dispatch', () => {
     ['reboot', 'reboot'],
   ] as Array<[EnrollMode, keyof Window['b3d']['printers']]>)('routes %s mode to printers.%s', async (mode, method) => {
     var { b3d } = await renderAndSayGo(mode)
-    await waitFor(() => expect(b3d.printers[method]).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'root', '', 22))
+    await waitFor(() => expect(b3d.printers[method]).toHaveBeenCalledWith('printer-1', '192.0.2.1', FACTORY_LOGIN))
   })
 })
 
@@ -284,7 +296,7 @@ describe('Enrollment reboots the printer after the ops that need it', () => {
 
     act(() => emit.enrollProgress(makeEnrollEvent({ status: 'done', stepLabel: 'Removing boot hook', stepIndex: 1, totalSteps: 2 })))
 
-    await waitFor(() => expect(b3d.printers.reboot).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'root', '', 22))
+    await waitFor(() => expect(b3d.printers.reboot).toHaveBeenCalledWith('printer-1', '192.0.2.1', FACTORY_LOGIN))
     expect(onExpectedRestart).toHaveBeenCalledWith('printer-1')
     expect(screen.queryByText('Bespok3d deactivated')).not.toBeInTheDocument()
   })
@@ -303,7 +315,7 @@ describe('Enrollment reboots the printer after the ops that need it', () => {
 
     act(() => emit.enrollProgress(makeEnrollEvent({ status: 'done', stepLabel: 'Removing bespok3d from the printer', stepIndex: 1, totalSteps: 2 })))
 
-    await waitFor(() => expect(b3d.printers.reboot).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'root', '', 22))
+    await waitFor(() => expect(b3d.printers.reboot).toHaveBeenCalledWith('printer-1', '192.0.2.1', FACTORY_LOGIN))
     expect(screen.getByText('Bespok3d removed')).toBeInTheDocument()
     expect(screen.getByText('Your printer is rebooting.')).toBeInTheDocument()
   })
@@ -328,7 +340,7 @@ describe('Enrollment reboots the printer after the ops that need it', () => {
 
     await rendered.user.click(screen.getByRole('button', { name: 'Start over' }))
 
-    expect(rendered.b3d.printers.reboot).toHaveBeenLastCalledWith('printer-1', '192.0.2.1', 'root', 'secret', 22)
+    expect(rendered.b3d.printers.reboot).toHaveBeenLastCalledWith('printer-1', '192.0.2.1', TYPED_LOGIN)
     expect(rendered.b3d.printers.reboot).toHaveBeenCalledTimes(2)
   })
 
@@ -658,7 +670,7 @@ describe('Enrollment after a step fails', () => {
     await user.click(screen.getByRole('button', { name: 'Start over' }))
 
     expect(b3d.printers.enroll).toHaveBeenCalledTimes(2)
-    expect(b3d.printers.enroll).toHaveBeenLastCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', 'root', '', 22, undefined, false)
+    expect(b3d.printers.enroll).toHaveBeenLastCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', FACTORY_LOGIN, undefined, false)
   })
 
   // The login the app tried was refused. Sending it again would only be refused again, so Start over goes

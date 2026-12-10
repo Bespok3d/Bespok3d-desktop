@@ -5,6 +5,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import { setup } from '../../test/harness'
 import { makeAdapterInfo } from '../../test/fixtures'
+import type { PrinterAccess } from '../../../../main/printers/ssh-login'
 import { CredentialsForm } from './CredentialsForm'
 
 function formFor(adapterId: string) {
@@ -13,6 +14,13 @@ function formFor(adapterId: string) {
 
 function renderForm(printers = {}) {
   return setup(formFor('snapmaker-u1'), { b3d: { printers } })
+}
+
+function renderAccessForm(printers = {}, savedAccess?: PrinterAccess) {
+  var onStart = vi.fn()
+  var form = <CredentialsForm printerId="printer-1" ip="192.0.2.23" adapterId="snapmaker-u1" savedAccess={savedAccess} onStart={onStart} onCancel={vi.fn()} />
+
+  return { ...setup(form, { b3d: { printers } }), onStart }
 }
 
 function adapterDefaultsArriveLater() {
@@ -154,5 +162,108 @@ describe('CredentialsForm test connection', () => {
     await act(async () => answers[1]({ ok: true }))
     await act(async () => answers[0]({ ok: false }))
     expect(screen.getByText('Connected')).toBeInTheDocument()
+  })
+})
+
+describe('CredentialsForm login kind and root method', () => {
+  it('shows the password field only for a password login, and the key file fields only for a key login', async () => {
+    var { user } = renderAccessForm()
+    expect(screen.getByLabelText('SSH password')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Private key file')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Key file' }))
+    expect(screen.queryByLabelText('SSH password')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Private key file')).toBeInTheDocument()
+    expect(screen.getByLabelText('Key passphrase (if it has one)')).toHaveAttribute('type', 'password')
+  })
+
+  it('asks for the sudo password only on a key login, and for the root password only with su -', async () => {
+    var { user } = renderAccessForm()
+    await user.click(screen.getByRole('button', { name: 'sudo' }))
+    expect(screen.queryByLabelText('Password for sudo (if it asks)')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Already root' }))
+    await user.click(screen.getByRole('button', { name: 'Key file' }))
+    expect(screen.queryByLabelText('Password for sudo (if it asks)')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'sudo' }))
+    expect(screen.getByLabelText('Password for sudo (if it asks)')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Root password')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'su -' }))
+    expect(screen.queryByLabelText('Password for sudo (if it asks)')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Root password')).toHaveAttribute('type', 'password')
+  })
+
+  it('starts a key login without a password, and su - only once the root password is there', async () => {
+    var { user } = renderAccessForm()
+    expect(await screen.findByDisplayValue('root')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Key file' }))
+    expect(screen.getByRole('button', { name: 'Start enrollment' })).toBeDisabled()
+
+    await user.type(screen.getByLabelText('Private key file'), '/keys/printer')
+    expect(screen.getByRole('button', { name: 'Start enrollment' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'su -' }))
+    expect(screen.getByRole('button', { name: 'Start enrollment' })).toBeDisabled()
+    await user.type(screen.getByLabelText('Root password'), 'root-secret')
+    expect(screen.getByRole('button', { name: 'Start enrollment' })).toBeEnabled()
+  })
+
+  it('prefills the login kind, key file and root method saved for this printer, never a secret', () => {
+    renderAccessForm({}, { loginKind: 'key', keyPath: '/keys/saved', escalation: 'su' })
+    expect(screen.getByRole('button', { name: 'Key file' })).toHaveClass('active')
+    expect(screen.getByRole('button', { name: 'su -' })).toHaveClass('active')
+    expect(screen.getByLabelText('Private key file')).toHaveValue('/keys/saved')
+    expect(screen.getByLabelText('Key passphrase (if it has one)')).toHaveValue('')
+    expect(screen.getByLabelText('Root password')).toHaveValue('')
+  })
+
+  it('fills the key file the user picked, and keeps it when the picker is closed', async () => {
+    var picker = { answer: (_pickedPath: string | null) => {} }
+    var pickKeyFile = vi.fn(() => new Promise((resolve) => { picker.answer = resolve }))
+    var { user } = renderAccessForm({ pickKeyFile })
+    await user.click(screen.getByRole('button', { name: 'Key file' }))
+
+    await user.click(screen.getByRole('button', { name: 'Browse…' }))
+    await act(async () => picker.answer('/keys/picked'))
+    expect(screen.getByLabelText('Private key file')).toHaveValue('/keys/picked')
+
+    await user.click(screen.getByRole('button', { name: 'Browse…' }))
+    await act(async () => picker.answer(null))
+    expect(screen.getByLabelText('Private key file')).toHaveValue('/keys/picked')
+  })
+})
+
+describe('CredentialsForm login sent to the printer', () => {
+  it('tests a key login with its access and its secrets', async () => {
+    var checkSsh = vi.fn().mockResolvedValue({ ok: true })
+    var { user } = renderAccessForm({ checkSsh })
+    expect(await screen.findByDisplayValue('root')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Key file' }))
+    await user.type(screen.getByLabelText('Private key file'), '/keys/printer')
+    await user.type(screen.getByLabelText('Key passphrase (if it has one)'), 'key-secret')
+    await user.click(screen.getByRole('button', { name: 'sudo' }))
+    await user.type(screen.getByLabelText('Password for sudo (if it asks)'), 'sudo-secret')
+    await user.click(screen.getByRole('button', { name: 'Test connection' }))
+
+    expect(checkSsh).toHaveBeenCalledWith('192.0.2.23', {
+      user: 'root', password: 'sudo-secret', port: 22, keyPassphrase: 'key-secret',
+      access: { loginKind: 'key', keyPath: '/keys/printer', escalation: 'sudo' },
+    })
+  })
+
+  it('starts a password login with su - carrying its access and the root password', async () => {
+    var { user, onStart } = renderAccessForm()
+    expect(await screen.findByDisplayValue('root')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('SSH password'), 'login-secret')
+    await user.click(screen.getByRole('button', { name: 'su -' }))
+    await user.type(screen.getByLabelText('Root password'), 'root-secret')
+    await user.click(screen.getByRole('button', { name: 'Start enrollment' }))
+
+    expect(onStart).toHaveBeenCalledWith({
+      user: 'root', password: 'login-secret', port: 22, rootPassword: 'root-secret',
+      access: { loginKind: 'password', escalation: 'su' },
+    })
   })
 })

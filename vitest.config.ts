@@ -33,7 +33,7 @@ export default defineConfig({
       all: true,
       include: ['src/**/*.{ts,tsx}'],
       // The cage targets behaviour; static and bootstrap code is not meaningful to cover.
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.stories.tsx', 'src/renderer/src/test/**', 'src/**/*.d.ts', 'src/renderer/src/main.tsx', 'src/renderer/src/design-system/icons/**'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.test.helpers.ts', 'src/**/*.stories.tsx', 'src/renderer/src/test/**', 'src/**/*.d.ts', 'src/renderer/src/main.tsx', 'src/renderer/src/design-system/icons/**'],
       reporter: ['text', 'json-summary', 'html'],
     },
     // @electron-toolkit/utils reads electron's own exports at import time. Left external it loads

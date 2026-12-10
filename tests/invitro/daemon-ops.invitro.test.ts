@@ -6,6 +6,7 @@ import '@adapters/snapmaker-u1/client/snapmaker-u1'
 import { runUpdateDaemon, runRepair } from '../../src/main/ops/daemon-ops'
 import { savePrinter, loadPrinters, updatePrinter } from '../../src/main/printers'
 import type { PrinterRecord } from '../../src/main/printers'
+import type { PrinterLogin } from '../../src/main/printers/ssh-login'
 import type { EnrollProgressEvent } from '../../src/main/enrollment'
 import { fetchCapabilities, fetchDaemonStatus, installPlugin, uninstallPlugin } from '../../src/main/daemon-client/client'
 import { expectedDaemonVersion } from '../../src/main/daemon-client/expected-version'
@@ -78,14 +79,12 @@ function seedManagedPrinter(): void {
 // Both maintenance ops open their OWN SSH session, so what a test hands them is the device's real
 // credentials. Taking them off the target is what keeps the suite device-agnostic: Docker's published
 // port here, the bot's port 22 when the suite is pointed at hardware.
-type DaemonMaintenanceOp = (
-  win: BrowserWindow, printerId: string, ip: string, user: string, password: string, port: number,
-) => Promise<void>
+type DaemonMaintenanceOp = (win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin) => Promise<void>
 
 function runDaemonOp(maintenance: DaemonMaintenanceOp, win: BrowserWindow): Promise<void> {
   const ssh = target().sshCredentials()
 
-  return maintenance(win, PRINTER_ID, ssh.host, ssh.user, ssh.password, ssh.port)
+  return maintenance(win, PRINTER_ID, ssh.host, { user: ssh.user, password: ssh.password, port: ssh.port })
 }
 
 beforeAll(async () => {

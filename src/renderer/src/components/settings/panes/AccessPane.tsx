@@ -10,7 +10,7 @@ import { mainProcessMessage } from '../../../utils/errorMessage'
 import { failureInUserWords } from '../../../utils/knownFailures'
 import { useI18n } from '../../../i18n/context'
 import type { Printer } from '../../../data/types'
-import type { SshCredentials } from '../../../hooks/enrollment'
+import type { PrinterLogin } from '../../../hooks/enrollment'
 import { useResetAccess } from './useResetAccess'
 
 interface ClientInfo { identity: string; role: string; label: string }
@@ -50,7 +50,7 @@ function PendingRow({ pending, onGrant }: { pending: PendingInfo; onGrant: () =>
 }
 
 // The app never stores a login the user gave, so a printer with its own SSH login is asked for it every reset.
-function TheirLoginModal({ printer, onLogin, onCancel }: { printer: Printer; onLogin: (login: SshCredentials) => void; onCancel: () => void }) {
+function TheirLoginModal({ printer, onLogin, onCancel }: { printer: Printer; onLogin: (login: PrinterLogin) => void; onCancel: () => void }) {
   const { t } = useI18n()
 
   return (
@@ -60,7 +60,7 @@ function TheirLoginModal({ printer, onLogin, onCancel }: { printer: Printer; onL
         <p>{printer.nick || printer.model}</p>
       </div>
       <CredentialsForm printerId={printer.id} ip={printer.ip} adapterId={printer.adapter} actionLabel={t('access.reset')}
-        onStart={onLogin} onCancel={onCancel} />
+        savedAccess={printer.sshAccess} onStart={onLogin} onCancel={onCancel} />
     </Modal>
   )
 }

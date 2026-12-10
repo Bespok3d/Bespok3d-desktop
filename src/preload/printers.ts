@@ -10,6 +10,7 @@ import type { ActiveWatchEvent } from '../main/daemon-client/feeds/active-watch'
 import type { ActiveWatchSetting } from '../main/daemon-client/active-watch-client'
 import type { CheckDaemonResult } from '../main/daemon-client/status'
 import type { BatchResult } from '../main/daemon-client/batch-result'
+import type { PrinterLogin } from '../main/printers/ssh-login'
 
 export const printersApi = {
   load: (): Promise<PublicPrinterRecord[]> => ipcRenderer.invoke('printers:load'),
@@ -26,30 +27,32 @@ export const printersApi = {
     ipcRenderer.invoke('printers:adapter:get', id),
   adaptersList: (): Promise<AdapterInfo[]> =>
     ipcRenderer.invoke('printers:adapters:list'),
-  checkSsh: (ip: string, user: string, password: string, port: number): Promise<SshCheckResult> =>
-    ipcRenderer.invoke('printers:checkSsh', ip, user, password, port),
+  checkSsh: (ip: string, login: PrinterLogin): Promise<SshCheckResult> =>
+    ipcRenderer.invoke('printers:checkSsh', ip, login),
+  // null: the user closed the file picker without choosing a key.
+  pickKeyFile: (): Promise<string | null> => ipcRenderer.invoke('printers:pickKeyFile'),
   // forced: launched from the Force menu, so a printer's newer daemon is not kept. See compat/installed-daemon.
-  enroll: (printerId: string, ip: string, adapterId: string, user: string, password: string, port: number, retryFromStepId?: string, forced?: boolean): Promise<void> =>
-    ipcRenderer.invoke('printers:enroll', printerId, ip, adapterId, user, password, port, retryFromStepId, forced),
+  enroll: (printerId: string, ip: string, adapterId: string, login: PrinterLogin, retryFromStepId?: string, forced?: boolean): Promise<void> =>
+    ipcRenderer.invoke('printers:enroll', printerId, ip, adapterId, login, retryFromStepId, forced),
   // Stop the operation running on this printer at the next step boundary.
   cancelOp: (printerId: string): Promise<void> => ipcRenderer.invoke('printers:cancelOp', printerId),
-  deactivate: (printerId: string, ip: string, user: string, password: string, port: number): Promise<void> =>
-    ipcRenderer.invoke('printer:deactivate', printerId, ip, user, password, port),
+  deactivate: (printerId: string, ip: string, login: PrinterLogin): Promise<void> =>
+    ipcRenderer.invoke('printer:deactivate', printerId, ip, login),
   // Answers what re-applying the plugins did to each one, so a plugin left switched off can be reported.
-  reactivate: (printerId: string, ip: string, user: string, password: string, port: number): Promise<BatchResult> =>
-    ipcRenderer.invoke('printer:reactivate', printerId, ip, user, password, port),
-  uninstall: (printerId: string, ip: string, user: string, password: string, port: number): Promise<void> =>
-    ipcRenderer.invoke('printer:uninstall', printerId, ip, user, password, port),
-  reboot: (printerId: string, ip: string, user: string, password: string, port: number): Promise<void> =>
-    ipcRenderer.invoke('printer:reboot', printerId, ip, user, password, port),
-  repair: (printerId: string, ip: string, user: string, password: string, port: number, forced?: boolean): Promise<void> =>
-    ipcRenderer.invoke('printer:repair', printerId, ip, user, password, port, forced),
-  updateDaemon: (printerId: string, ip: string, user: string, password: string, port: number): Promise<void> =>
-    ipcRenderer.invoke('printer:update-daemon', printerId, ip, user, password, port),
-  updateJinni: (printerId: string, ip: string, user: string, password: string, port: number): Promise<void> =>
-    ipcRenderer.invoke('printer:update-jinni', printerId, ip, user, password, port),
-  resetAccess: (printerId: string, ip: string, user: string, password: string, port: number): Promise<void> =>
-    ipcRenderer.invoke('printer:reset-access', printerId, ip, user, password, port),
+  reactivate: (printerId: string, ip: string, login: PrinterLogin): Promise<BatchResult> =>
+    ipcRenderer.invoke('printer:reactivate', printerId, ip, login),
+  uninstall: (printerId: string, ip: string, login: PrinterLogin): Promise<void> =>
+    ipcRenderer.invoke('printer:uninstall', printerId, ip, login),
+  reboot: (printerId: string, ip: string, login: PrinterLogin): Promise<void> =>
+    ipcRenderer.invoke('printer:reboot', printerId, ip, login),
+  repair: (printerId: string, ip: string, login: PrinterLogin, forced?: boolean): Promise<void> =>
+    ipcRenderer.invoke('printer:repair', printerId, ip, login, forced),
+  updateDaemon: (printerId: string, ip: string, login: PrinterLogin): Promise<void> =>
+    ipcRenderer.invoke('printer:update-daemon', printerId, ip, login),
+  updateJinni: (printerId: string, ip: string, login: PrinterLogin): Promise<void> =>
+    ipcRenderer.invoke('printer:update-jinni', printerId, ip, login),
+  resetAccess: (printerId: string, ip: string, login: PrinterLogin): Promise<void> =>
+    ipcRenderer.invoke('printer:reset-access', printerId, ip, login),
   onEnrollProgress: (callback: (event: EnrollProgressEvent) => void): (() => void) =>
     subscribe('printers:enroll:progress', callback),
   watchPrintState: (printerId: string): Promise<void> =>

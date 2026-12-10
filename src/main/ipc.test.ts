@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { BrowserWindow } from 'electron'
+import { dialog, type BrowserWindow } from 'electron'
 
 type IpcListener = (...args: unknown[]) => unknown
 
@@ -27,6 +27,7 @@ const hoisted = vi.hoisted(() => ({
 vi.mock('electron', () => ({
   ipcMain: { handle: fakeHandle, on: fakeOn },
   shell: { openExternal: vi.fn() },
+  dialog: { showOpenDialog: vi.fn() },
   app: { getPath: () => hoisted.userDataDir },
 }))
 vi.mock('@electron-toolkit/utils', () => ({ is: { dev: false } }))
@@ -71,7 +72,7 @@ vi.mock('./dev-tools/patch-apply', () => ({ applyPatch: vi.fn() }))
 
 import { registerIpc } from './ipc'
 import { fetchCapabilities, reconfigurePlugin, recoverAfterReboot, fetchAccessClients, grantAccess, revokeAccess } from './daemon-client/client'
-import { enrollPrinter } from './enrollment'
+import { checkSsh, enrollPrinter } from './enrollment'
 import { savePrinter, updatePrinter, loadPrinters } from './printers'
 import { checkDaemonRecord } from './daemon-client/status'
 import { getAdapter } from './adapter-loader'
@@ -80,6 +81,13 @@ import { startMdnsScan } from './mdns'
 import { ENROLLMENT_ALREADY_RUNNING, RESET_ACCESS_ALREADY_RUNNING } from './ops/reset-access-busy'
 
 const mockStartMdnsScan = vi.mocked(startMdnsScan)
+
+const KEY_LOGIN = {
+  user: 'fixture-user', password: 'fixture-sudo-password', port: 2222,
+  access: { loginKind: 'key', keyPath: '/fixture/id_ed25519', escalation: 'sudo' },
+  keyPassphrase: 'fixture-passphrase',
+}
+const ROOT_LOGIN = { user: 'root', password: 'pw', port: 22 }
 
 const firstWindow = { id: 'first' } as unknown as BrowserWindow
 const respawnedWindow = { id: 'respawned' } as unknown as BrowserWindow
@@ -135,7 +143,7 @@ describe('enroll handler refreshes daemon status', () => {
     registerIpc(() => firstWindow)
     const enroll = registeredHandlers.get('printers:enroll')
     if (!enroll) throw new Error('printers:enroll handler not registered')
-    await enroll({}, 'printer-1', '192.0.2.5', 'snapmaker-u1', 'lava', 'pw', 22)
+    await enroll({}, 'printer-1', '192.0.2.5', 'snapmaker-u1', ROOT_LOGIN)
 
     expect(checkDaemonRecord).toHaveBeenCalledWith('printer-1')
   })
@@ -288,11 +296,11 @@ function heldEnrollment() {
 }
 
 function enrollOnPrinter(retryFromStepId?: string) {
-  return registeredHandlers.get('printers:enroll')?.({}, 'printer-1', '192.0.2.23', 'snapmaker-u1', 'lava', 'pw', 22, retryFromStepId)
+  return registeredHandlers.get('printers:enroll')?.({}, 'printer-1', '192.0.2.23', 'snapmaker-u1', ROOT_LOGIN, retryFromStepId)
 }
 
 function resetOnPrinter() {
-  return registeredHandlers.get('printer:reset-access')?.({}, 'printer-1', '192.0.2.23', 'root', 'pw', 22)
+  return registeredHandlers.get('printer:reset-access')?.({}, 'printer-1', '192.0.2.23', ROOT_LOGIN)
 }
 
 function registerWithNoTokenWriteRunning() {
@@ -350,5 +358,38 @@ describe('enrollment retries and reset of access on one printer', () => {
     await enrollOnPrinter()
 
     await expect(resetOnPrinter()).rejects.toThrow('fixture login refused')
+  })
+})
+
+// The login form sends one login object; a handler that rebuilt it from a few fields would drop the
+// key, the passphrase or the way to become root, and the printer would be reached the old way.
+describe('the login reaches main as the renderer sent it', () => {
+  beforeEach(registerWithTheManagedPrinterSaved)
+
+  it('printers:checkSsh hands the whole login to checkSsh', async () => {
+    vi.mocked(checkSsh).mockResolvedValue({ ok: true })
+    await handlerFor('printers:checkSsh')({}, '192.0.2.5', KEY_LOGIN)
+    expect(checkSsh).toHaveBeenCalledWith('192.0.2.5', KEY_LOGIN)
+  })
+
+  it('printers:enroll hands the whole login to enrollPrinter', async () => {
+    vi.mocked(enrollPrinter).mockResolvedValue(undefined)
+    await handlerFor('printers:enroll')({}, 'printer-1', '192.0.2.5', 'snapmaker-u1', KEY_LOGIN, 'step-1', true)
+    expect(enrollPrinter).toHaveBeenCalledWith(progressWindow, 'printer-1', '192.0.2.5', 'snapmaker-u1', KEY_LOGIN, 'step-1', true)
+  })
+})
+
+describe('printers:pickKeyFile', () => {
+  beforeEach(registerWithTheManagedPrinterSaved)
+
+  it('answers null when the user closes the picker', async () => {
+    vi.mocked(dialog.showOpenDialog).mockResolvedValue({ canceled: true, filePaths: [] })
+    expect(await handlerFor('printers:pickKeyFile')({})).toBeNull()
+  })
+
+  it('answers the chosen file, offering hidden files so ~/.ssh shows', async () => {
+    vi.mocked(dialog.showOpenDialog).mockResolvedValue({ canceled: false, filePaths: ['/fixture/.ssh/id_ed25519'] })
+    expect(await handlerFor('printers:pickKeyFile')({})).toBe('/fixture/.ssh/id_ed25519')
+    expect(dialog.showOpenDialog).toHaveBeenCalledWith({ properties: ['openFile', 'showHiddenFiles'] })
   })
 })

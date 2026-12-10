@@ -12,6 +12,7 @@ import { getAdapter } from '../adapter-loader'
 import { bespok3dRootOn } from '../adapter-loader/bespok3d-root'
 import { connect, shellQuote } from '../ssh'
 import { DAEMON_PORT } from '../printers/ports'
+import type { PrinterLogin } from '../printers/ssh-login'
 import { runRequestAlone, runResetAlone } from './token-write-lock'
 
 // This computer's identity for a printer's ACL: the GPG fingerprint when PGP is on, else a stable
@@ -47,7 +48,7 @@ async function runAccessStatus(printerId: string, daemonPort: number): Promise<'
 
 // Re-seed the ACL to a single admin = this computer, bypassing the daemon over SSH so it works even
 // when the ACL is broken. Recovers a printer whose access list locked everyone out.
-async function runResetAccess(printerId: string, ip: string, user: string, password: string, port: number): Promise<void> {
+async function runResetAccess(printerId: string, ip: string, login: PrinterLogin): Promise<void> {
   const record = recordOrThrow(printerId)
   const { identity } = clientIdentity()
   const token = randomBytes(32).toString('hex')
@@ -56,7 +57,7 @@ async function runResetAccess(printerId: string, ip: string, user: string, passw
     tokens: [token], token_identity: { [token]: identity },
   }
   const bespok3d = bespok3dRootOn(getAdapter(record.adapter))
-  const ssh = await connect({ host: ip, port, user, password })
+  const ssh = await connect({ ...login, host: ip })
   try {
     await ssh.exec(`mkdir -p ${shellQuote(`${bespok3d}/auth`)}`)
     await ssh.putContent(`${bespok3d}/auth/acl.json`, JSON.stringify(acl, null, 2))
@@ -76,7 +77,7 @@ export function registerAccessHandlers(daemonPort = DAEMON_PORT): void {
   ipcMain.handle('access:clients', (_ev, printerId: string) => fetchAccessClients(recordOrThrow(printerId)))
   ipcMain.handle('access:grant', (_ev, printerId: string, identity: string) => grantAccess(recordOrThrow(printerId), identity))
   ipcMain.handle('access:revoke', (_ev, printerId: string, identity: string) => revokeAccess(recordOrThrow(printerId), identity))
-  ipcMain.handle('printer:reset-access', (_ev, printerId: string, ip: string, user: string, password: string, port: number) =>
-    runResetAlone(printerId, () => runResetAccess(printerId, ip, user, password, port)),
+  ipcMain.handle('printer:reset-access', (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+    runResetAlone(printerId, () => runResetAccess(printerId, ip, login)),
   )
 }

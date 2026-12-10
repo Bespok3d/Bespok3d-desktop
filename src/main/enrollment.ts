@@ -6,12 +6,14 @@ import type { BrowserWindow } from 'electron'
 import { connect, createPersistentSession } from './ssh'
 import type { SshSession } from './ssh'
 import { getAdapter } from './adapter-loader'
-import type { SshCredentials, EnrollContext, EnrollStep } from './adapter-loader'
+import type { EnrollContext, EnrollStep } from './adapter-loader'
 import { listKeys } from './keys'
 import { loadSettings, clientId } from './settings'
 import { updatePrinter } from './printers'
 import { keepingNewerInstalledDaemon } from './compat'
 import { stepFractionCarry } from './step-progress'
+import type { PrinterLogin } from './printers/ssh-login'
+import { adapterLoginOf } from './printers/adapter-login'
 import { cancelWasRequested, clearCancelRequest } from './ops/cancel-requests'
 import { reportEvent } from './analytics'
 import { reportErrorEvent } from './analytics/errors'
@@ -144,10 +146,10 @@ async function runStep(
 
 export async function checkSsh(
   ip: string,
-  credentials: SshCredentials
+  login: PrinterLogin
 ): Promise<SshCheckResult> {
   try {
-    const session = await connect({ host: ip, port: credentials.port, user: credentials.user, password: credentials.password })
+    const session = await connect({ ...login, host: ip })
     await session.exec('echo ok')
     session.close()
 
@@ -161,7 +163,8 @@ function markEnrolled(
   printerId: string,
   adapterId: string,
   completed: CompletedStep[],
-  ctx: EnrollContext
+  ctx: EnrollContext,
+  login: PrinterLogin,
 ): void {
   // Merge the enrollment result onto the freshly read record (no-op if the printer was removed
   // mid-enroll): a status ping that landed during the multi-step enrollment touched other fields, so a
@@ -174,7 +177,8 @@ function markEnrolled(
       daemonToken: ctx.daemonToken,
       daemonCert: ctx.daemonCert,
       accessIdentity: ctx.clientFingerprint || ctx.clientId,
-      sshPort: current.customSshCredentials ? ctx.credentials.port : current.sshPort,
+      sshPort: current.customSshCredentials ? login.port : current.sshPort,
+      sshAccess: current.customSshCredentials ? login.access : current.sshAccess,
       daemonUpdatedAt: originalEnrolledAt ? new Date().toISOString() : undefined,
       enrollmentLog: {
         enrolledAt: originalEnrolledAt ?? new Date().toISOString(),
@@ -188,7 +192,7 @@ function markEnrolled(
 function makeContext(
   printerId: string,
   ip: string,
-  credentials: SshCredentials,
+  login: PrinterLogin,
   runtimeUser: string,
 ): EnrollContext {
   const pgpEnabled = loadSettings().pgpEnabled
@@ -199,7 +203,7 @@ function makeContext(
     : undefined
 
   return {
-    printerId, ip, credentials, runtimeUser,
+    printerId, ip, credentials: adapterLoginOf(login), runtimeUser,
     daemonToken: randomBytes(32).toString('hex'),
     clientId: clientId(),
     clientLabel: hostname(),
@@ -212,14 +216,10 @@ function makeContext(
 }
 
 // One SSH session for the whole enrollment, reconnecting itself across the steps that reboot the
-// printer.
-function openEnrollSession(ctx: EnrollContext, credentials: SshCredentials): SshSession {
-  return createPersistentSession(() => ({
-    host: ctx.ip,
-    port: credentials.port,
-    user: credentials.user,
-    password: credentials.password,
-  }))
+// printer. The adapter moves ctx.ip when the printer comes back on a new address, so it is read at
+// each reconnect.
+function openEnrollSession(ctx: EnrollContext, login: PrinterLogin): SshSession {
+  return createPersistentSession(() => ({ ...login, host: ctx.ip }))
 }
 
 export async function enrollPrinter(
@@ -227,7 +227,7 @@ export async function enrollPrinter(
   printerId: string,
   ip: string,
   adapterId: string,
-  credentials: SshCredentials,
+  login: PrinterLogin,
   retryFromStepId?: string,
   forced = false
 ): Promise<void> {
@@ -241,9 +241,9 @@ export async function enrollPrinter(
     ? Math.max(0, steps.findIndex((step) => step.id === retryFromStepId))
     : 0
 
-  const ctx = makeContext(printerId, ip, credentials, adapter.defaults.runtimeUser)
+  const ctx = makeContext(printerId, ip, login, adapter.defaults.runtimeUser)
 
-  const session = openEnrollSession(ctx, credentials)
+  const session = openEnrollSession(ctx, login)
 
   const totalSteps = steps.length
 
@@ -267,7 +267,7 @@ export async function enrollPrinter(
   session.close()
   if (result.failed || result.cancelled) return
 
-  markEnrolled(printerId, adapterId, result.completed, ctx)
+  markEnrolled(printerId, adapterId, result.completed, ctx, login)
   // Every step ran and the printer is enrolled. An enrollment the user abandoned, or one a step
   // refused, is not an enrollment and is counted as nothing.
   reportEvent('printer_enrolled', {})

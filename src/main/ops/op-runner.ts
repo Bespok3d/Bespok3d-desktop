@@ -5,7 +5,7 @@ import type { EnrollProgressEvent, CompletedStep } from '../enrollment'
 import { connect } from '../ssh'
 import { stepFractionCarry } from '../step-progress'
 import { cancelWasRequested, clearCancelRequest } from './cancel-requests'
-import type { SshSession } from '../ssh'
+import type { SshConnectOptions, SshSession } from '../ssh'
 
 export interface OpStep {
   id: string
@@ -85,7 +85,7 @@ export async function execOpSteps(win: BrowserWindow, printerId: string, steps: 
 export async function runSshOp(
   win: BrowserWindow,
   printerId: string,
-  credentials: { host: string; port: number; user: string; password: string },
+  credentials: SshConnectOptions,
   buildSteps: (ssh: SshSession) => OpStep[],
 ): Promise<void> {
   const ssh = await connect(credentials)

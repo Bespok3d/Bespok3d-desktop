@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Printer } from '../../data/types'
-import { readPrinterLogin, type PrinterLogin } from '../../data/printers/login'
+import { readPrinterLogin, type PrinterLoginSource } from '../../data/printers/login'
 
 // Putting every plugin back leaves the printer running services that were restarted one after another,
 // and the touchscreen is known to come back dead from that without saying so. Nothing on the printer
@@ -61,7 +61,7 @@ function restartDidNotHappen(printerId: string, askForTheirLogin: (printerId: st
 
 function rebootOnFactoryLogin(
   printer: Printer,
-  login: PrinterLogin,
+  login: PrinterLoginSource,
   markExpectedRestart: (printerId: string) => void,
   askForTheirLogin: (printerId: string) => void,
 ): Promise<boolean> {
@@ -70,8 +70,7 @@ function rebootOnFactoryLogin(
 
     return Promise.resolve(false)
   }
-  const { user, password, port } = login.credentials
   markExpectedRestart(printer.id)
 
-  return window.b3d.printers.reboot(printer.id, printer.ip, user, password, port).then(() => true)
+  return window.b3d.printers.reboot(printer.id, printer.ip, login.credentials).then(() => true)
 }

@@ -24,6 +24,7 @@ import { updatePrinter } from '../printers'
 import { requestAccess, isAccessGranted } from '../daemon-client/client'
 import { connect } from '../ssh'
 import { RESET_ACCESS_ALREADY_RUNNING } from './reset-access-busy'
+import { KEY_LOGIN_WITH_SU } from '../printers/ssh-login.test.helpers'
 
 function accessHandler(name: string) {
   const handler = handlers.get(name)
@@ -80,7 +81,7 @@ function tokenWrittenTo(printerSession: ReturnType<typeof fakePrinterSession>): 
 }
 
 function resetOnPrinter() {
-  return accessHandler('printer:reset-access')({}, 'fixture-printer', '192.0.2.23', 'root', 'their-secret', 22)
+  return accessHandler('printer:reset-access')({}, 'fixture-printer', '192.0.2.23', KEY_LOGIN_WITH_SU)
 }
 
 function heldDaemonAnswers(): Array<(answer: unknown) => void> {
@@ -107,6 +108,15 @@ function startFromCleanFixtures() {
 
 describe('reset access', () => {
   beforeEach(startFromCleanFixtures)
+
+  it('logs in with the whole login the renderer sent', async () => {
+    vi.mocked(connect).mockResolvedValue(fakePrinterSession() as never)
+    registerAccessHandlers()
+
+    await resetOnPrinter()
+
+    expect(connect).toHaveBeenCalledWith({ ...KEY_LOGIN_WITH_SU, host: '192.0.2.23' })
+  })
 
   it('refuses a second reset while the first runs, so the stored token is the one the printer kept', async () => {
     const printerSession = fakePrinterSession()

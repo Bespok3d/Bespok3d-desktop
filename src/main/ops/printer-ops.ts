@@ -6,6 +6,7 @@ import { getAdapter } from '../adapter-loader'
 import { bespok3dRootOn } from '../adapter-loader/bespok3d-root'
 import { patchS90lmd, writeBespok3dIncludes } from '@adapters/snapmaker-u1/client/snapmaker-u1'
 import type { SshSession } from '../ssh'
+import type { PrinterLogin } from '../printers/ssh-login'
 import { runSshOp } from './op-runner'
 import { waitForDaemon, tailDaemonLog } from './daemon-log'
 import { getManagedRecord, recordOrThrow } from '../daemon-client/status'
@@ -16,9 +17,9 @@ import { runRepair, runUpdateDaemon, runUpdateJinni } from './daemon-ops'
 import { waitForThePrinterToComeBack } from './reboot-wait'
 import { restoreChangedFiles } from '../store/restore-changed-files'
 
-async function runDeactivate(win: BrowserWindow, printerId: string, ip: string, user: string, password: string, port: number): Promise<void> {
+async function runDeactivate(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin): Promise<void> {
   const record = getManagedRecord(printerId)
-  await runSshOp(win, printerId, { host: ip, port, user, password }, (ssh) => [
+  await runSshOp(win, printerId, { ...login, host: ip }, (ssh) => [
     {
       id: 'stop-plugins',
       label: 'Stopping plugin services',
@@ -52,12 +53,12 @@ async function reapplyPlugins(record: PrinterRecord): Promise<BatchResult> {
 
 // Answers what re-applying the plugins did to each one. A plugin the printer could not put back is
 // switched off, and the step itself still passes, so this answer is the only place the user learns of it.
-async function runReactivate(win: BrowserWindow, printerId: string, ip: string, user: string, password: string, port: number): Promise<BatchResult> {
+async function runReactivate(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin): Promise<BatchResult> {
   var reapplied: BatchResult = { ok: true, results: [] }
   const record = recordOrThrow(printerId)
   const adapter = getAdapter(record.adapter)
   const bespok3d = bespok3dRootOn(adapter)
-  await runSshOp(win, printerId, { host: ip, port, user, password }, (ssh) => [
+  await runSshOp(win, printerId, { ...login, host: ip }, (ssh) => [
     { id: 'remove-marker', label: 'Removing deactivated marker', detail: 'Clears the deactivated flag from the printer workspace', run: async () => { await ssh.exec(`rm -f ${bespok3d}/etc/deactivated`) } },
     { id: 'restore-includes', label: 'Restoring plugin includes', detail: 'Re-adds Klipper and Moonraker include lines above the SAVE_CONFIG boundary', run: () => writeBespok3dIncludes(ssh) },
     { id: 'restore-boot-hook', label: 'Restoring boot hook', detail: 'Re-patches S90lmd to invoke S99bespok3d at boot', run: () => reactivateBootHook(ssh) },
@@ -86,9 +87,9 @@ export function bespok3dRemovalCommand(): string {
   )
 }
 
-async function runUninstall(win: BrowserWindow, printerId: string, ip: string, user: string, password: string, port: number): Promise<void> {
+async function runUninstall(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin): Promise<void> {
   const record = getManagedRecord(printerId)
-  await runSshOp(win, printerId, { host: ip, port, user, password }, (ssh) => [
+  await runSshOp(win, printerId, { ...login, host: ip }, (ssh) => [
     {
       id: 'teardown-daemon',
       label: 'Uninstalling plugins',
@@ -118,15 +119,15 @@ async function askForThePowerCycle(ssh: SshSession): Promise<void> {
 // Some states clear only on a power cycle, and stopping, restarting or removing bespok3d leaves the
 // printer running something other than what is now on disk. The step only reports done once the printer
 // is answering again, so the screen never says it is back while it is still down.
-async function runReboot(win: BrowserWindow, printerId: string, ip: string, user: string, password: string, port: number): Promise<void> {
-  await runSshOp(win, printerId, { host: ip, port, user, password }, (ssh) => [
+async function runReboot(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin): Promise<void> {
+  await runSshOp(win, printerId, { ...login, host: ip }, (ssh) => [
     {
       id: 'reboot-and-reconnect',
       label: 'Rebooting your printer',
       detail: 'Asks the printer to power cycle, then waits for it to come back and rejoin the network',
       run: async () => {
         await askForThePowerCycle(ssh)
-        await waitForThePrinterToComeBack(ip, port)
+        await waitForThePrinterToComeBack(ip, login.port)
       },
     },
   ])
@@ -141,25 +142,25 @@ async function opAddress(printerId: string, hintIp: string): Promise<string> {
 }
 
 export function registerPrinterOperationHandlers(getMainWindow: () => BrowserWindow): void {
-  ipcMain.handle('printer:update-daemon', async (_ev, printerId: string, ip: string, user: string, password: string, port: number) =>
-    runUpdateDaemon(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port)
+  ipcMain.handle('printer:update-daemon', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+    runUpdateDaemon(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:update-jinni', async (_ev, printerId: string, ip: string, user: string, password: string, port: number) =>
-    runUpdateJinni(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port)
+  ipcMain.handle('printer:update-jinni', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+    runUpdateJinni(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:deactivate', async (_ev, printerId: string, ip: string, user: string, password: string, port: number) =>
-    runDeactivate(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port)
+  ipcMain.handle('printer:deactivate', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+    runDeactivate(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:reactivate', async (_ev, printerId: string, ip: string, user: string, password: string, port: number) =>
-    runReactivate(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port)
+  ipcMain.handle('printer:reactivate', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+    runReactivate(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:uninstall', async (_ev, printerId: string, ip: string, user: string, password: string, port: number) =>
-    runUninstall(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port)
+  ipcMain.handle('printer:uninstall', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+    runUninstall(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:reboot', async (_ev, printerId: string, ip: string, user: string, password: string, port: number) =>
-    runReboot(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port)
+  ipcMain.handle('printer:reboot', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+    runReboot(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:repair', async (_ev, printerId: string, ip: string, user: string, password: string, port: number, forced?: boolean) =>
-    runRepair(getMainWindow(), printerId, await opAddress(printerId, ip), user, password, port, forced)
+  ipcMain.handle('printer:repair', async (_ev, printerId: string, ip: string, login: PrinterLogin, forced?: boolean) =>
+    runRepair(getMainWindow(), printerId, await opAddress(printerId, ip), login, forced)
   )
 }

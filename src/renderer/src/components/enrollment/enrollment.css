@@ -35,10 +35,15 @@
   gap: 5px;
 }
 
-.enroll-field label {
+.enroll-field label,
+.enroll-field-heading {
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--ink-2);
+}
+
+.enroll-field > .segmented {
+  align-self: flex-start;
 }
 
 .enroll-field input {
