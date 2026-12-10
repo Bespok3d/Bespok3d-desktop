@@ -4,7 +4,6 @@ import { createHash, randomBytes } from 'crypto'
 import { Readable } from 'stream'
 import { format } from 'util'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { connect as connectLikeAnAdapter } from '@adapter-sdk'
 import { connect, shellQuote } from '../../src/main/ssh'
 import type { SshConnectOptions, SshSession } from '../../src/main/ssh'
 import type { RootEscalation } from '../../src/main/printers/ssh-login'
@@ -307,18 +306,6 @@ describe.skipIf(process.env.B3D_DEVICE_TARGET === 'real-u1')('login x escalation
       expect(refused.succeeded).toBe(false)
       expect(failureMessage(refused)).toMatch(/^su - did not finish the command/)
       expect(await guardFiles(SU_ACCOUNT.user)).toEqual([])
-    })
-  })
-
-  describe('the U1 call shape', () => {
-    it('still logs in as root with a password and runs commands', async () => {
-      const session = await connectLikeAnAdapter({ host: HOST, port: PORT, user: 'root', password: passwordByUser.root })
-      try {
-        expect((await session.exec('id -u')).trim()).toBe('0')
-        expect(await session.execWithInput('cat', inputOf(Buffer.from(TEXT_SAMPLE)))).toBe(TEXT_SAMPLE)
-      } finally {
-        session.close()
-      }
     })
   })
 

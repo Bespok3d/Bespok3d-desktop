@@ -22,7 +22,7 @@ vi.mock('../printers', () => ({
 vi.mock('../daemon-client/status', () => ({ recordOrThrow: vi.fn(() => fixture.printer) }))
 vi.mock('../keys', () => ({ listKeys: vi.fn(() => []) }))
 vi.mock('../settings', () => ({ loadSettings: vi.fn(() => ({ pgpEnabled: false })), clientId: vi.fn(() => 'fixture-new-client-identity') }))
-vi.mock('../adapter-loader', () => ({ getAdapter: vi.fn() }))
+vi.mock('../adapters/catalogue', () => ({ getAdapter: vi.fn(() => ({ workspaceRoot: '/opt/acme/b3d' })) }))
 vi.mock('../ssh', () => ({ connect: vi.fn(), shellQuote: vi.fn((value: string) => value) }))
 
 import { fetchDaemonLicense } from '../daemon-client/license-client'

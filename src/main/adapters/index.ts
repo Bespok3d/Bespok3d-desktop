@@ -13,6 +13,7 @@ import { fetchGitHostRegistry } from '../registry/resolve/fetch'
 import { OFFICIAL_LIST_PUBLIC_KEY } from '../registry/resolve/verify'
 import { openAdapterPackage } from './adapter-package'
 import type { OpenedAdapter } from './adapter-package'
+import { rememberAdapter } from './catalogue'
 import { readLastChosen, readStoredCopy, saveDownloadedCopy, storedVersions, writeLastChosen } from './adapter-store'
 import { bundledAdapter } from './bundled-adapters'
 import type { BundledAdapter } from './bundled-adapters'
@@ -42,8 +43,25 @@ export async function openChosenAdapter(adapterId: string, deps: AdapterLoadDeps
   const context: LoadContext = { adapterId, bundled, deps }
   const opened = choice.source === 'download' ? await openDownloadedOrExisting(choice, atHand, context) : await openPresentCopy(choice, context)
   writeLastChosen(deps.storeRoot, adapterId, { version: opened.version, bundledVersion: bundled?.version ?? null })
+  rememberAdapter(opened)
 
   return opened
+}
+
+// The copy a job would run with no list to ask, for the app's startup, which must not wait on the
+// network to show the adapters it already holds.
+export async function openExistingAdapter(adapterId: string, deps: AdapterLoadDeps = productionDeps()): Promise<OpenedAdapter> {
+  const bundled = bundledAdapter(adapterId, deps.registryDir)
+
+  return openPresentCopy(existingCopy(copiesAtHand(adapterId, bundled, deps.storeRoot)), { adapterId, bundled, deps })
+}
+
+// The floor this build ships, whatever was chosen since: the last way back to stock firmware.
+export async function openBundledAdapter(adapterId: string, deps: AdapterLoadDeps = productionDeps()): Promise<OpenedAdapter> {
+  const bundled = bundledAdapter(adapterId, deps.registryDir)
+  if (!bundled) throw new Error(`The bundled ${adapterId} adapter is missing from this build`)
+
+  return openPresentCopy({ source: 'bundled', version: bundled.version }, { adapterId, bundled, deps })
 }
 
 function copiesAtHand(adapterId: string, bundled: BundledAdapter | null, storeRoot: string): CopiesAtHand {
@@ -87,7 +105,7 @@ function presentCopyBytes(choice: PresentCopy, context: LoadContext): Buffer {
   return readFileSync(context.bundled.archivePath)
 }
 
-function productionDeps(): AdapterLoadDeps {
+export function productionDeps(): AdapterLoadDeps {
   const officialRefs = officialListRefs(APP_CHANNEL)
 
   return {

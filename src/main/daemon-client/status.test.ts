@@ -30,7 +30,7 @@ vi.mock('../printers', () => {
 })
 vi.mock('../mdns/arp', () => ({ macForIp: vi.fn().mockReturnValue(undefined) }))
 // The adapters this build registers, as parseCaps sees them when it keys the jinni version by package.
-vi.mock('../adapter-loader', () => ({
+vi.mock('../adapters/catalogue', () => ({
   listAdapters: () => [{ id: 'klipper-generic', jinniPackage: 'bespok3d-jinni-klipper-linux' }],
 }))
 
@@ -106,6 +106,29 @@ describe('parseCaps', () => {
     expect(parsed.jinniVersion).toBe('0.1.1')
   })
 
+  it('tolerates a legacy installed list (no versions) by mapping ids to empty strings', () => {
+    const parsed = parseCaps({ installed: ['spoolman', 'rfid-ntag'] } as never, { ip: '192.0.2.5' })
+    expect(parsed.installedIds).toEqual(['spoolman', 'rfid-ntag'])
+    expect(parsed.installedVersions).toEqual({ spoolman: '', 'rfid-ntag': '' })
+  })
+
+  it('carries the build fingerprints the daemon names for plugins and machinery', () => {
+    const caps = { installed: { spoolman: '0.1.8' }, installed_fingerprints: { spoolman: 'aa11' }, machinery_fingerprints: { 'bespok3d-daemon': 'bb22' } } as never
+    const parsed = parseCaps(caps, { ip: '192.0.2.5' })
+
+    expect(parsed.installedFingerprints).toEqual({ spoolman: 'aa11' })
+    expect(parsed.machineryFingerprints).toEqual({ 'bespok3d-daemon': 'bb22' })
+  })
+
+  it('reads no fingerprints from an older daemon that names none', () => {
+    const parsed = parseCaps({ installed: {} } as never, { ip: '192.0.2.5' })
+
+    expect(parsed.installedFingerprints).toEqual({})
+    expect(parsed.machineryFingerprints).toEqual({})
+  })
+})
+
+describe('parseCaps machinery versions', () => {
   // The daemon is on the printer but is not in the plugin list it reports, so without this the store
   // has no version for it and its card offers to install the daemon that is answering the request.
   it('carries the running daemon version as machinery, keyed by its package name', () => {
@@ -128,27 +151,6 @@ describe('parseCaps', () => {
     const parsed = parseCaps({ installed: {}, adapter: 'snapmaker-u1' } as never, { ip: '192.0.2.5' })
 
     expect(parsed.machineryVersions).toEqual({})
-  })
-
-  it('tolerates a legacy installed list (no versions) by mapping ids to empty strings', () => {
-    const parsed = parseCaps({ installed: ['spoolman', 'rfid-ntag'] } as never, { ip: '192.0.2.5' })
-    expect(parsed.installedIds).toEqual(['spoolman', 'rfid-ntag'])
-    expect(parsed.installedVersions).toEqual({ spoolman: '', 'rfid-ntag': '' })
-  })
-
-  it('carries the build fingerprints the daemon names for plugins and machinery', () => {
-    const caps = { installed: { spoolman: '0.1.8' }, installed_fingerprints: { spoolman: 'aa11' }, machinery_fingerprints: { 'bespok3d-daemon': 'bb22' } } as never
-    const parsed = parseCaps(caps, { ip: '192.0.2.5' })
-
-    expect(parsed.installedFingerprints).toEqual({ spoolman: 'aa11' })
-    expect(parsed.machineryFingerprints).toEqual({ 'bespok3d-daemon': 'bb22' })
-  })
-
-  it('reads no fingerprints from an older daemon that names none', () => {
-    const parsed = parseCaps({ installed: {} } as never, { ip: '192.0.2.5' })
-
-    expect(parsed.installedFingerprints).toEqual({})
-    expect(parsed.machineryFingerprints).toEqual({})
   })
 })
 

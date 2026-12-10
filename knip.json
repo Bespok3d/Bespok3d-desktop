@@ -20,5 +20,5 @@
   ],
   "project": ["src/**/*.{ts,tsx}", "tests/**/*.ts", "e2e/**/*.ts"],
   "ignoreExportsUsedInFile": true,
-  "ignoreDependencies": ["@adapter-sdk", "@adapters", "@plugins", "@ladle/react"]
+  "ignoreDependencies": ["@plugins", "@ladle/react"]
 }

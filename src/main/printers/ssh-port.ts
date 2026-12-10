@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { getAdapter } from '../adapter-loader'
+import { getAdapter } from '../adapters/catalogue'
 import { checkSshOpen } from './probe'
 import { STANDARD_SSH_PORT } from './ports'
 import { loadPrinters } from './store'

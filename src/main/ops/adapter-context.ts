@@ -1,65 +1,56 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { getAdapter } from '../adapter-loader'
-import type { AdapterDefinition, EnrollContext, EnrollStep, SshCredentials } from '../adapter-loader'
-import { loadPrinters } from '../printers'
+import type { BrowserWindow } from 'electron'
+import type { AdapterStepContext } from '@bespok3d/adapter-sdk'
+import { openChosenAdapter } from '../adapters'
+import { AdapterRun } from '../adapters/adapter-run'
+import type { AdapterRunTarget } from '../adapters/adapter-run'
 import type { PrinterRecord } from '../printers'
-import { recordOrThrow } from '../daemon-client/status'
-import type { SshSession } from '../ssh'
+import type { PrinterLogin } from '../printers/ssh-login'
+import { clearCancelRequest } from './cancel-requests'
+import { execOpSteps } from './op-runner'
 import type { OpStep } from './op-runner'
 
-// What an adapter step is handed when an op (rather than an enrolment) runs it: the same context
-// enrolment builds, minus the one-time key material enrolment alone produces.
-function opEnrollContext(record: PrinterRecord, ip: string, credentials: SshCredentials, runtimeUser: string): EnrollContext {
+// What an op hands the adapter: the same context enrolment builds, minus the one-time key material
+// enrolment alone produces. A printer with no record (a reboot after removal) has no daemon secrets.
+export function opRunTarget(printerId: string, ip: string, login: PrinterLogin, record?: PrinterRecord): AdapterRunTarget {
   return {
-    printerId: record.id,
-    ip,
-    credentials,
-    runtimeUser,
-    daemonToken: record.daemonToken,
-    daemonCert: record.daemonCert,
+    ctx: { printerId, ip, daemonToken: record?.daemonToken, daemonCert: record?.daemonCert },
+    login,
   }
 }
 
-// The adapter + enroll context an op runs against, for a record the caller already loaded (deactivate
-// and uninstall load theirs through getManagedRecord, because they also talk to the daemon).
-export function adapterOpContext(record: PrinterRecord, ip: string, credentials: SshCredentials): { adapter: AdapterDefinition; ctx: EnrollContext } {
-  const adapter = getAdapter(record.adapter)
-  if (!adapter) throw new Error('adapter not found')
+// The last op's cancel is forgotten before the wait for the adapter and the printer, so a cancel pressed
+// during that wait stops this op instead of being forgotten with it.
+export async function openOpRun(adapterId: string, target: AdapterRunTarget): Promise<AdapterRun> {
+  clearCancelRequest(target.ctx.printerId)
 
-  return { adapter, ctx: opEnrollContext(record, ip, credentials, adapter.defaults.runtimeUser) }
+  return AdapterRun.open(await openChosenAdapter(adapterId), target)
 }
 
-// The record + adapter + enroll context the daemon-maintenance ops all open with; throws the same way
-// each did inline so a missing record or adapter still fails loudly before any SSH work.
-export function daemonOpContext(printerId: string, ip: string, credentials: SshCredentials): { record: PrinterRecord; adapter: AdapterDefinition; ctx: EnrollContext } {
-  const record = recordOrThrow(printerId)
+// One of the adapter's own steps, as a step the op runner can drive: same id, label and detail.
+export function adapterOpStep(run: AdapterRun, stepId: string, stepOnly: Partial<AdapterStepContext> = {}): OpStep {
+  const { label, detail } = run.stepInfo(stepId)
 
-  return { record, ...adapterOpContext(record, ip, credentials) }
-}
-
-// The reboot op alone can run with no record: removing bespok3d deletes the printer's record before
-// the reboot that follows it, so the adapter comes from the record when there is one and from what
-// the caller still knows about the printer when there is not.
-export function rebootOpContext(printerId: string, adapterId: string, ip: string, credentials: SshCredentials): { adapter: AdapterDefinition; ctx: EnrollContext } {
-  const record = loadPrinters().find((candidate) => candidate.id === printerId)
-  const adapter = getAdapter(record?.adapter ?? adapterId)
-  if (!adapter) throw new Error('adapter not found')
-  const ctx: EnrollContext = {
-    printerId, ip, credentials, runtimeUser: adapter.defaults.runtimeUser,
-    daemonToken: record?.daemonToken, daemonCert: record?.daemonCert,
+  return {
+    id: stepId,
+    label,
+    detail,
+    run: async (progress) => { await run.runStep(stepId, progress, stepOnly) },
   }
-
-  return { adapter, ctx }
 }
 
-// An adapter's own steps, as steps the op runner can drive: same id, label and detail, with the
-// runner's progress callback threaded into the context the adapter reads it from.
-export function adapterOpSteps(steps: EnrollStep[], ssh: SshSession, ctx: EnrollContext): OpStep[] {
-  return steps.map((step) => ({
-    id: step.id,
-    label: step.label,
-    detail: step.detail,
-    run: (progress: (hint: string, stepFraction?: number) => void) => step.run(ssh, { ...ctx, onProgress: progress }),
-  }))
+export function adapterOpSteps(run: AdapterRun, stepIds: string[]): OpStep[] {
+  return stepIds.map((stepId) => adapterOpStep(run, stepId))
+}
+
+// The run/close spine every adapter op shares. The caller loads its record before and merges the
+// result with updatePrinter after (a field-level write, so a status ping that landed during the op is
+// not clobbered).
+export async function runAdapterOp(win: BrowserWindow, printerId: string, run: AdapterRun, steps: OpStep[]): Promise<void> {
+  try {
+    await execOpSteps(win, printerId, steps)
+  } finally {
+    run.close()
+  }
 }

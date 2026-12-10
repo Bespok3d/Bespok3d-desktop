@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-vi.mock('../adapter-loader', () => ({ getAdapter: vi.fn() }))
+vi.mock('../adapters/catalogue', () => ({ getAdapter: vi.fn() }))
 vi.mock('./probe', () => ({ checkSshOpen: vi.fn().mockResolvedValue(false) }))
 vi.mock('./store', () => ({ loadPrinters: vi.fn().mockReturnValue([]) }))
 
 import { sshPortOf, sshLoginAnswers } from './ssh-port'
-import { getAdapter } from '../adapter-loader'
+import { getAdapter } from '../adapters/catalogue'
 import { checkSshOpen } from './probe'
 import { loadPrinters } from './store'
 

@@ -18,3 +18,15 @@ export const DAEMON_VENV_REFRESH_STEP_ID = 'refresh-daemon-venv'
 // Installs the printer's boot script that starts bespok3d, from the daemon now on the printer. An
 // adapter whose printer starts bespok3d some other way has no such step.
 export const BOOT_SCRIPT_DEPLOY_STEP_ID = 'deploy-s99'
+
+// Answers whether the printer is set up AND that setup will persist: the device's write layer is
+// intact and our workspace is present. It throws when not, which is what goes false after a firmware
+// OTA wipes the overlay, exactly when a daemon repair would not survive a reboot.
+export const VERIFY_ENROLLED_STEP_ID = 'verify-enrolled'
+
+// Logs one line of what is wrong with the daemon, as "Diagnosis: <text>", shown before a repair.
+export const DIAGNOSE_DAEMON_STEP_ID = 'diagnose-daemon'
+
+// Steps that only look at the printer. Running one proves nothing about how to take the printer back
+// to stock, so it never replaces the copy kept for that.
+export const REPORT_ONLY_STEP_IDS: ReadonlySet<string> = new Set([VERIFY_ENROLLED_STEP_ID, DIAGNOSE_DAEMON_STEP_ID])

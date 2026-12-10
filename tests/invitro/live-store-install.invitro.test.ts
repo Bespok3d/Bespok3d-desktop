@@ -3,7 +3,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import '@adapters/snapmaker-u1/client/snapmaker-u1'
 import { fetchCapabilities, installPlugin, uninstallPlugin } from '../../src/main/daemon-client/client'
 import { verifiedPackageTrust, PackageRefusedError } from '../../src/main/store/verify-package'
 import type { MergedEntry } from '../../src/main/registry/model'

@@ -19,7 +19,8 @@
 # (previously a perf shortcut, never exercised by an automated caller: predev/prebuild and e2e.sh always
 # call this with no args).
 #
-# Requires: jq, node, npm (to build the sibling b3-builder repo before invoking app-bundle.mjs).
+# Requires: jq, node, npm (to build the sibling b3-builder repo before invoking app-bundle.mjs, and to
+# install the adapter client's toolchain its stage-package.sh bundles the client with).
 #
 # SIGNING: app-bundle.mjs signs every packed .b3 and the index when REGISTRY_SIGNING_KEY holds an
 # armored private key, and stamps that key's fingerprint as the publisher of every packed manifest and
@@ -42,27 +43,39 @@ B3_BUILDER_DIR="$(cd "$REPO_DIR/../b3-builder" && pwd)"
 SIBLING_PLUGINS_DIR="$(cd "$REPO_DIR/.." && pwd)/plugins"
 PLUGIN_MAP=""
 
-# The daemon and the jinni bundle like any other plugin (see bundle.json), but each repo root carries
-# its own manifest.json, so discovery must be pointed at the STAGED output, never the repo root: the
-# root would package the whole repo, tests and all. stage_bundled_packages runs each repo's own
-# stage-package.sh first (skipped when the sibling repo is absent, e.g. a bare checkout).
+# The daemon and the adapters bundle like any other plugin (see bundle.json), but neither repo holds a
+# package as it ships: the daemon root would package the whole repo, tests and all, and an adapter
+# package is composed (the bundled client, a manifest merged with the client's metadata, the jinni
+# trees). So discovery must be pointed at the STAGED output, never a repo dir. stage_bundled_packages
+# runs each repo's own stage-package.sh first (skipped when the sibling repo is absent, e.g. a bare
+# checkout).
 DAEMON_STAGE_SCRIPT="$REPO_DIR/../daemon/scripts/stage-package.sh"
 ADAPTERS_STAGE_SCRIPT="$REPO_DIR/../adapters/scripts/stage-package.sh"
 DAEMON_PACKAGE_DIR="$REPO_DIR/../daemon/dist/package"
 ADAPTERS_PACKAGE_DIR="$REPO_DIR/../adapters/dist/package"
+ADAPTER_CLIENT_DIR="$REPO_DIR/../adapters/snapmaker-u1"
+
+# The adapter's stage script bundles its client with the client's own esbuild, so a fresh checkout
+# installs it first, the way build_core installs b3-builder's.
+install_adapter_toolchain() {
+  [ -d "$ADAPTER_CLIENT_DIR/node_modules" ] && return 0
+  echo "Installing the adapter client toolchain (npm ci)..."
+  ( cd "$ADAPTER_CLIENT_DIR" && npm ci ) || { echo "ERROR: adapter client npm ci failed." >&2; exit 1; }
+}
 
 stage_bundled_packages() {
   if [ -f "$DAEMON_STAGE_SCRIPT" ]; then
     sh "$DAEMON_STAGE_SCRIPT" || { echo "ERROR: daemon stage-package.sh failed." >&2; exit 1; }
   fi
   if [ -f "$ADAPTERS_STAGE_SCRIPT" ]; then
+    install_adapter_toolchain
     sh "$ADAPTERS_STAGE_SCRIPT" || { echo "ERROR: adapters stage-package.sh failed." >&2; exit 1; }
   fi
 }
 
 # All plugin source dirs (each holds a manifest.json). The files/ and doc/ exclusions keep a plugin
 # payload's own manifest.json (e.g. remote-screen's PWA web-app manifest under files/html/) from
-# being mistaken for a plugin manifest. The staged daemon/jinni dirs need no such exclusion (their
+# being mistaken for a plugin manifest. The staged daemon/adapter dirs need no such exclusion (their
 # own path already contains "dist", which is why they get a separate find call rather than sharing
 # the plugins/ tree's exclusion list).
 discover_plugin_dirs() {
@@ -177,6 +190,27 @@ prune_old_versions() {
     grep -qxF "$(printf '%s\t%s' "$name" "$ver")" "$PACKED_VERSIONS" 2>/dev/null && continue
     rm -f "$candidate"
   done
+}
+
+# Every .b3 in DIST_DIR goes unless a kept id names it, not only those of discovered plugins: a package
+# dropped from the bundle (the retired jinni packages) is no longer discovered, and electron-builder
+# ships every .b3 left here. A kept id names a file only when a version follows it, so keeping
+# force-bed-mesh never keeps force-bed-mesh-adaptive.
+prune_unkept_packages() {
+  keep_list="$1"
+  for candidate in "$DIST_DIR"/*.b3; do
+    [ -f "$candidate" ] || continue
+    names_kept_package "$keep_list" "$(basename "$candidate")" || rm -f "$candidate"
+  done
+}
+
+names_kept_package() {
+  keep_list="$1"
+  package_file="$2"
+  while read -r name; do
+    case "$package_file" in "$name"-[0-9]*.b3) return 0 ;; esac
+  done < "$keep_list"
+  return 1
 }
 
 # Reject bundled doc videos larger than the cap (keeps packages light; docs are not code).
@@ -343,13 +377,11 @@ cut -f1 "$PACKED_VERSIONS" | LC_ALL=C sort -u | while read -r name; do
   prune_old_versions "$name"
 done
 
-# Drop .b3 for every discovered plugin NOT bundled; they are served online. The keep set is the bundle
-# id-list plus the dev-only variant ids (whose .b3 would otherwise look online-only and be deleted).
+# Drop .b3 for every plugin NOT bundled; they are served online. The keep set is the bundle id-list
+# plus the dev-only variant ids (whose .b3 would otherwise look online-only and be deleted).
 keep_file=$(mktemp)
 { bundle_plugins; variant_names; } | LC_ALL=C sort -u > "$keep_file"
-cut -f1 "$PLUGIN_MAP" | LC_ALL=C sort -u | while read -r name; do
-  grep -qxF "$name" "$keep_file" || prune_old_versions "$name"
-done
+prune_unkept_packages "$keep_file"
 rm -f "$keep_file" "$PACKED_VERSIONS" "$PLUGIN_MAP"
 
 echo ""

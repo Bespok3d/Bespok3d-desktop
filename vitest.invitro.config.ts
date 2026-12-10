@@ -3,15 +3,13 @@
 import { defineConfig } from 'vitest/config'
 import { resolve } from 'path'
 
-// In-vitro suite: real app code (ssh transport, daemon client, adapter steps) driven against a Docker
+// In-vitro suite: real app code (ssh transport, daemon client, plugin ops) driven against a Docker
 // fake device. Requires Docker; runs via scripts/invitro.sh, NOT part of the fast `npm test` gate.
 export default defineConfig({
   resolve: {
     alias: {
       electron: resolve(__dirname, 'tests/invitro/electron-stub.ts'),
       '@plugins': resolve(__dirname, '../plugins'),
-      '@adapter-sdk': resolve(__dirname, 'src/main/adapter-loader/index.ts'),
-      '@adapters': resolve(__dirname, '../adapters'),
       '@bespok3d/contract': resolve(__dirname, '../lib_bespok3d/ts/contract/index.ts'),
       '@bespok3d/adapter-sdk': resolve(__dirname, '../lib_bespok3d/ts/adapter-sdk/index.ts'),
     },

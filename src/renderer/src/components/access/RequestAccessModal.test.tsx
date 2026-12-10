@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import type { Mock } from 'vitest'
 import { screen, fireEvent, act } from '@testing-library/react'
 import { setup } from '../../test/harness'
 import { makePrinter } from '../../test/fixtures'

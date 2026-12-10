@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import AdmZip from 'adm-zip'
 import { PACKAGE_REFUSED_PREFIX } from '../store/package-refused'
 import { openAdapterPackage } from './adapter-package'
-import { signedAdapterPackage, throwawayKey, withClientByteFlipped, type ThrowawayKey } from './adapter-package.test.helpers'
+import { adapterDescriptionKey, signedAdapterPackage, throwawayKey, withClientByteFlipped, type ThrowawayKey } from './adapter-package.test.helpers'
 
 const CHOSEN = { id: 'acme-printer', version: '1.2.0' }
 
@@ -17,10 +17,15 @@ beforeAll(async () => {
 })
 
 describe('openAdapterPackage, on its signature and files', () => {
-  it('opens a package signed by the org key and hands back its client', async () => {
+  it('opens a package signed by the org key and hands back its client and description', async () => {
     const archive = await signedAdapterPackage({ ...CHOSEN, clientSource: 'run()' }, orgKey)
 
-    await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).resolves.toEqual({ ...CHOSEN, sdkVersion: 1, clientSource: 'run()' })
+    const opened = await openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)
+
+    expect(opened).toMatchObject({ ...CHOSEN, sdkVersion: 1, clientSource: 'run()', title: 'Title of acme-printer', fingerprint: 'fingerprint-of-acme-printer-1.2.0' })
+    expect(opened.metadata).toMatchObject({ vendor: 'Acme', workspaceRoot: '/opt/acme/b3d', enrollSteps: ['preflight', 'verify'] })
+    expect(opened.archiveBytes).toBe(archive)
+    expect(JSON.parse(opened.manifestBytes.toString('utf8'))).toMatchObject({ name: 'acme-printer' })
   })
 
   it('refuses a package signed by any other key', async () => {
@@ -82,5 +87,58 @@ describe('openAdapterPackage, on a signed package it cannot use', () => {
     const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { padding: ' '.repeat(2 * 1024 * 1024) } }, orgKey)
 
     await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('carries a manifest.json too large to be one')
+  })
+})
+
+describe('openAdapterPackage, on the files it serves its client', () => {
+  const JINNI_MEMBERS = { 'files/jinni/b.py': 'b', 'files/jinni/a/inner.py': 'inner', 'files/jinnix.py': 'not under jinni' }
+
+  it('reads a member and the manifest by their package path', async () => {
+    const archive = await signedAdapterPackage({ ...CHOSEN, signedMembers: JINNI_MEMBERS }, orgKey)
+    const { packageFiles, manifestBytes } = await openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)
+
+    expect(Buffer.from(await packageFiles.read('files/jinni/a/inner.py')).toString('utf8')).toBe('inner')
+    expect(Buffer.from(await packageFiles.read('manifest.json'))).toEqual(manifestBytes)
+  })
+
+  it('refuses to read a path the package does not carry', async () => {
+    const { packageFiles } = await openAdapterPackage(await signedAdapterPackage(CHOSEN, orgKey), CHOSEN, orgKey.armoredPublicKey)
+
+    await expect(packageFiles.read('files/missing.py')).rejects.toThrow('has no file files/missing.py')
+  })
+
+  it('lists every file under a directory, recursively and sorted, and nothing beside it', async () => {
+    const archive = await signedAdapterPackage({ ...CHOSEN, signedMembers: JINNI_MEMBERS }, orgKey)
+    const { packageFiles } = await openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)
+
+    await expect(packageFiles.list('files/jinni')).resolves.toEqual(['files/jinni/a/inner.py', 'files/jinni/b.py'])
+    await expect(packageFiles.list('files/jinni/')).resolves.toEqual(['files/jinni/a/inner.py', 'files/jinni/b.py'])
+  })
+
+  it('lists the whole package from its root', async () => {
+    const { packageFiles } = await openAdapterPackage(await signedAdapterPackage(CHOSEN, orgKey), CHOSEN, orgKey.armoredPublicKey)
+
+    await expect(packageFiles.list('')).resolves.toEqual(['files/client.js', 'manifest.json'])
+  })
+})
+
+describe('openAdapterPackage, on the description it must carry', () => {
+  it.each(['title', 'fingerprint'])('refuses a package with no %s', async (missingField) => {
+    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { [missingField]: undefined } }, orgKey)
+
+    await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('carries no title or fingerprint')
+  })
+
+  it('refuses a package whose adapter description is unreadable', async () => {
+    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { adapter: { ...adapterDescriptionKey(), defaults: null } } }, orgKey)
+
+    await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('carries no readable adapter description')
+  })
+
+  it('refuses a package whose jobs name a step its client does not serve', async () => {
+    const lifecycle = { deactivate: ['wipe-printer'], reactivate: [], remove: [], reboot: [] }
+    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { adapter: { ...adapterDescriptionKey(), lifecycle } } }, orgKey)
+
+    await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('names a step wipe-printer its client does not serve')
   })
 })

@@ -7,19 +7,33 @@
 import { createHash } from 'crypto'
 import type AdmZip from 'adm-zip'
 import { isAdapterSdkSupported } from '@bespok3d/adapter-sdk'
+import type { PackageFileSource } from '../adapter-sandbox/sdk-handlers'
 import { isRecord } from '../is-record'
 import { fingerprintOfValidSigner, OFFICIAL_LIST_PUBLIC_KEY } from '../registry/resolve/verify'
 import { PackageRefusedError } from '../store/package-refused'
 import { packageArchive, PAYLOAD_PREFIX } from '../store/payload-entries'
+import { adapterMetadataOf, unservedStepId } from './adapter-metadata'
+import type { AdapterMetadata } from './adapter-metadata'
+import { provedPackageFiles } from './package-files'
 
 export interface AdapterCopyId {
   id: string
   version: string
 }
 
-export interface OpenedAdapter extends AdapterCopyId {
+// What the package says about itself, all of it covered by the signature.
+export interface AdapterDescription {
+  title: string
+  fingerprint: string
+  metadata: AdapterMetadata
+}
+
+export interface OpenedAdapter extends AdapterCopyId, AdapterDescription {
   sdkVersion: number
   clientSource: string
+  archiveBytes: Buffer
+  manifestBytes: Buffer
+  packageFiles: PackageFileSource
 }
 
 interface SignedFile {
@@ -31,6 +45,9 @@ interface AdapterManifest extends AdapterCopyId {
   kind: unknown
   client: unknown
   sdkVersion: unknown
+  title: unknown
+  fingerprint: unknown
+  adapter: unknown
   files: SignedFile[]
 }
 
@@ -50,7 +67,25 @@ export async function openAdapterPackage(archiveBytes: Buffer, expected: Adapter
   const clientSource = clientSourceOf(manifest, listedBytes)
   if (!isAdapterSdkSupported(manifest.sdkVersion)) refuse(expected.id, `needs adapter SDK ${String(manifest.sdkVersion)}, which this app cannot serve`)
 
-  return { id: manifest.id, version: manifest.version, sdkVersion: Number(manifest.sdkVersion), clientSource }
+  return {
+    id: manifest.id,
+    version: manifest.version,
+    ...adapterDescription(manifest),
+    sdkVersion: Number(manifest.sdkVersion),
+    clientSource,
+    archiveBytes,
+    manifestBytes,
+    packageFiles: provedPackageFiles(manifestBytes, listedBytes),
+  }
+}
+
+// The version a package names itself, read before any proof: opening it as that version then proves it.
+export function declaredAdapterVersion(archiveBytes: Buffer, adapterId: string): string {
+  const manifestBytes = proofMemberBytes(readableMembers(archiveBytes, adapterId), 'manifest.json', adapterId)
+  const parsed: unknown = manifestBytes ? parsedJson(manifestBytes) : null
+  if (!isRecord(parsed) || typeof parsed.version !== 'string') return refuse(adapterId, 'names no version')
+
+  return parsed.version
 }
 
 function refuse(adapterId: string, reason: string): never {
@@ -106,6 +141,9 @@ function adapterManifest(manifestBytes: Buffer, adapterId: string): AdapterManif
     kind: parsed.kind,
     client: parsed.client,
     sdkVersion: parsed.sdk_version,
+    title: parsed.title,
+    fingerprint: parsed.fingerprint,
+    adapter: parsed.adapter,
     files: Array.isArray(parsed.files) ? parsed.files.filter(isSignedFile) : [],
   }
 }
@@ -163,4 +201,14 @@ function clientSourceOf(manifest: AdapterManifest, members: Map<string, Buffer>)
   if (!clientBytes) return refuse(manifest.id, 'names no client bundle in its files')
 
   return clientBytes.toString('utf8')
+}
+
+function adapterDescription(manifest: AdapterManifest): AdapterDescription {
+  if (typeof manifest.title !== 'string' || typeof manifest.fingerprint !== 'string') return refuse(manifest.id, 'carries no title or fingerprint')
+  const metadata = adapterMetadataOf(manifest.adapter)
+  if (!metadata) return refuse(manifest.id, 'carries no readable adapter description')
+  const unservedId = unservedStepId(metadata)
+  if (unservedId !== undefined) refuse(manifest.id, `names a step ${unservedId} its client does not serve`)
+
+  return { title: manifest.title, fingerprint: manifest.fingerprint, metadata }
 }

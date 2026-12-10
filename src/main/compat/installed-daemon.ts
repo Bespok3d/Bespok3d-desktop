@@ -13,20 +13,20 @@
 // finishes it without sending the daemon again. A kept daemon still gets its jinni and its packages
 // brought up to date.
 import { isNewerVersion, reportedVersionOrNull } from '@bespok3d/contract'
-import type { AdapterDefinition, EnrollContext, EnrollStep } from '../adapter-loader'
-import { bespok3dRootOn } from '../adapter-loader/bespok3d-root'
-import { DAEMON_DEPLOY_STEP_ID } from '../adapter-loader/step-ids'
+import type { AdapterRun, StepProgress } from '../adapters/adapter-run'
+import { DAEMON_DEPLOY_STEP_ID } from '../adapters/step-ids'
 import { DAEMON_PACKAGE } from '../daemon-client/version'
-import { shellQuote } from '../ssh'
 import type { SshSession } from '../ssh'
+import type { OpStep } from '../ops/op-runner'
 import { openSystemPackage } from '../store/system-package'
 import { refreshKeptDaemon } from './kept-daemon'
+import { printerFileReadCommand } from './printer-file-read'
 
 const DAEMON_VERSION_FILE_IN_ROOT = 'var/lib/daemon/version.py'
 const DAEMON_VERSION_LINE = /^DAEMON_VERSION\s*=\s*["']([^"']+)["']/m
 
 export async function installedDaemonVersion(ssh: SshSession, bespok3dRoot: string): Promise<string | null> {
-  const versionSource = await ssh.exec(`cat ${shellQuote(`${bespok3dRoot}/${DAEMON_VERSION_FILE_IN_ROOT}`)} 2>/dev/null; true`)
+  const versionSource = await ssh.exec(printerFileReadCommand(`${bespok3dRoot}/${DAEMON_VERSION_FILE_IN_ROOT}`))
 
   return reportedVersionOrNull(versionSource.match(DAEMON_VERSION_LINE)?.[1])
 }
@@ -38,16 +38,16 @@ async function isNewerThanDeploying(installedVersion: string | null): Promise<bo
   return isNewerVersion(installedVersion, deployingPackage.version)
 }
 
-async function deployUnlessInstalledIsNewer(deployStep: EnrollStep, adapter: AdapterDefinition, ssh: SshSession, ctx: EnrollContext): Promise<void> {
-  const installedVersion = await installedDaemonVersion(ssh, bespok3dRootOn(adapter))
-  if (!(await isNewerThanDeploying(installedVersion))) return deployStep.run(ssh, ctx)
+async function deployUnlessInstalledIsNewer(deployStep: OpStep, run: AdapterRun, onProgress: StepProgress): Promise<void> {
+  const installedVersion = await run.withAppSession((session) => installedDaemonVersion(session, run.adapter.metadata.workspaceRoot))
+  if (!(await isNewerThanDeploying(installedVersion))) return deployStep.run(onProgress)
 
-  ctx.onProgress?.(`This printer already has a newer Bespok3d daemon (${installedVersion}), so it is kept.`)
-  await refreshKeptDaemon(adapter, ssh, ctx)
+  onProgress(`This printer already has a newer Bespok3d daemon (${installedVersion}), so it is kept.`)
+  await refreshKeptDaemon(run, onProgress)
 }
 
-export function keepingNewerInstalledDaemon(step: EnrollStep, adapter: AdapterDefinition): EnrollStep {
+export function keepingNewerInstalledDaemon(step: OpStep, run: AdapterRun): OpStep {
   if (step.id !== DAEMON_DEPLOY_STEP_ID) return step
 
-  return { ...step, run: (ssh, ctx) => deployUnlessInstalledIsNewer(step, adapter, ssh, ctx) }
+  return { ...step, run: (onProgress) => deployUnlessInstalledIsNewer(step, run, onProgress) }
 }

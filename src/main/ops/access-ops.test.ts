@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const handlers = new Map<string, (...args: unknown[]) => unknown>()
 const fixture = vi.hoisted(() => ({
-  record: { id: 'fixture-printer', ip: '192.0.2.23', status: 'online', daemonToken: undefined as string | undefined, daemonCert: undefined as string | undefined, accessIdentity: undefined as string | undefined },
+  record: { id: 'fixture-printer', ip: '192.0.2.23', adapter: 'acme-fixture-adapter', status: 'online', daemonToken: undefined as string | undefined, daemonCert: undefined as string | undefined, accessIdentity: undefined as string | undefined },
   existingClientRecord: { id: 'fixture-existing-client', ip: '192.0.2.23', daemonToken: 'fixture-existing-token', daemonCert: 'fixture-existing-cert', accessIdentity: 'fixture-existing-identity' },
 }))
 
@@ -16,13 +16,14 @@ vi.mock('../settings', () => ({ loadSettings: vi.fn(() => ({ pgpEnabled: false }
 vi.mock('../daemon-client/client', () => ({
   requestAccess: vi.fn(), isAccessGranted: vi.fn(), fetchAccessClients: vi.fn(), grantAccess: vi.fn(), revokeAccess: vi.fn(),
 }))
-vi.mock('../adapter-loader', () => ({ getAdapter: vi.fn() }))
+vi.mock('../adapters/catalogue', () => ({ getAdapter: vi.fn(() => ({ workspaceRoot: '/opt/acme/b3d' })) }))
 vi.mock('../ssh', () => ({ connect: vi.fn(), shellQuote: vi.fn((value: string) => value) }))
 
 import { registerAccessHandlers } from './access-ops'
 import { updatePrinter } from '../printers'
 import { requestAccess, isAccessGranted } from '../daemon-client/client'
 import { connect } from '../ssh'
+import { getAdapter } from '../adapters/catalogue'
 import { RESET_ACCESS_ALREADY_RUNNING } from './reset-access-busy'
 import { KEY_LOGIN_WITH_SU } from '../printers/ssh-login.test.helpers'
 
@@ -254,5 +255,28 @@ describe('reset access after several access requests', () => {
     await Promise.all([olderRequest, reset])
 
     expect(fixture.record.daemonToken).toBe(tokenWrittenTo(printerSession))
+  })
+})
+
+describe('where reset access writes the list', () => {
+  beforeEach(startFromCleanFixtures)
+
+  it('writes it under the workspace the adapter describes', async () => {
+    const printerSession = fakePrinterSession()
+    vi.mocked(connect).mockResolvedValue(printerSession as never)
+    registerAccessHandlers()
+
+    await resetOnPrinter()
+
+    expect(getAdapter).toHaveBeenCalledWith('acme-fixture-adapter')
+    expect(printerSession.putContent).toHaveBeenCalledWith('/opt/acme/b3d/auth/acl.json', expect.any(String))
+  })
+
+  it('refuses before logging in when this computer holds no copy of the adapter', async () => {
+    vi.mocked(getAdapter).mockReturnValueOnce(undefined)
+    registerAccessHandlers()
+
+    await expect(resetOnPrinter()).rejects.toThrow('adapter not found')
+    expect(connect).not.toHaveBeenCalled()
   })
 })

@@ -5,13 +5,11 @@
 // sent only when the offer rule says the printer's build is not the one this app offers, and the
 // packages come from the files the kept daemon brought with it.
 import { isUpgradeOffered, reportedVersionOrNull, type PackageBuild } from '@bespok3d/contract'
-import type { AdapterDefinition, EnrollContext } from '../adapter-loader'
-import { findAdapterStep } from '../adapter-loader/adapter-step'
-import { bespok3dRootOn } from '../adapter-loader/bespok3d-root'
-import { DAEMON_VENV_REFRESH_STEP_ID, JINNI_DEPLOY_STEP_ID } from '../adapter-loader/step-ids'
-import { shellQuote } from '../ssh'
+import type { OpenedAdapter } from '../adapters/adapter-package'
+import type { AdapterRun, StepProgress } from '../adapters/adapter-run'
+import { DAEMON_VENV_REFRESH_STEP_ID, JINNI_DEPLOY_STEP_ID } from '../adapters/step-ids'
 import type { SshSession } from '../ssh'
-import { offeredJinniBuild } from './jinni-baseline'
+import { printerFileReadCommand } from './printer-file-read'
 
 // The jinni lives beside the daemon and names its version in this file.
 const JINNI_VERSION_FILE_IN_ROOT = 'var/lib/daemon/version.json'
@@ -25,14 +23,14 @@ interface InstalledJinni {
 }
 
 export async function installedJinniVersion(ssh: SshSession, bespok3dRoot: string): Promise<string | null> {
-  const versionFile = await ssh.exec(`cat ${shellQuote(`${bespok3dRoot}/${JINNI_VERSION_FILE_IN_ROOT}`)} 2>/dev/null; true`)
+  const versionFile = await ssh.exec(printerFileReadCommand(`${bespok3dRoot}/${JINNI_VERSION_FILE_IN_ROOT}`))
 
   return reportedVersionOrNull(versionFile.match(JINNI_VERSION_FIELD)?.[1])
 }
 
 export async function installedJinniFingerprint(ssh: SshSession, bespok3dRoot: string, jinniPackage: string): Promise<string | null> {
   const manifestPath = `${bespok3dRoot}/${MACHINERY_MANIFEST_DIR_IN_ROOT}/${jinniPackage}.json`
-  const manifestText = await ssh.exec(`cat ${shellQuote(manifestPath)} 2>/dev/null; true`)
+  const manifestText = await ssh.exec(printerFileReadCommand(manifestPath))
 
   return fingerprintOf(manifestText)
 }
@@ -58,24 +56,29 @@ function jinniIsBehind(installed: InstalledJinni, offered: PackageBuild): boolea
   return isUpgradeOffered({ version: installed.version, fingerprint: installed.fingerprint }, offered, 'release')
 }
 
-function jinniOfferedBy(adapter: AdapterDefinition): PackageBuild {
-  return offeredJinniBuild(adapter) ?? { version: adapter.jinniVersion }
+// The jinni rides inside the adapter package, so the build on offer is that package's own.
+function jinniOfferedBy(adapter: OpenedAdapter): PackageBuild {
+  return { version: adapter.metadata.jinniVersion, fingerprint: adapter.fingerprint }
 }
 
-async function bringJinniUpUnlessCurrent(adapter: AdapterDefinition, ssh: SshSession, ctx: EnrollContext): Promise<void> {
-  const jinniStep = findAdapterStep(adapter, JINNI_DEPLOY_STEP_ID)
-  if (!jinniStep) return
-  const bespok3dRoot = bespok3dRootOn(adapter)
-  const installed: InstalledJinni = {
-    version: await installedJinniVersion(ssh, bespok3dRoot),
-    fingerprint: await installedJinniFingerprint(ssh, bespok3dRoot, adapter.jinniPackage),
+async function installedJinniOn(session: SshSession, adapter: OpenedAdapter): Promise<InstalledJinni> {
+  const bespok3dRoot = adapter.metadata.workspaceRoot
+
+  return {
+    version: await installedJinniVersion(session, bespok3dRoot),
+    fingerprint: await installedJinniFingerprint(session, bespok3dRoot, adapter.metadata.jinniPackage),
   }
-  if (!jinniIsBehind(installed, jinniOfferedBy(adapter))) return
-
-  await jinniStep.run(ssh, { ...ctx, sendChangedFilesOnly: true })
 }
 
-export async function refreshKeptDaemon(adapter: AdapterDefinition, ssh: SshSession, ctx: EnrollContext): Promise<void> {
-  await bringJinniUpUnlessCurrent(adapter, ssh, ctx)
-  await findAdapterStep(adapter, DAEMON_VENV_REFRESH_STEP_ID)?.run(ssh, ctx)
+async function bringJinniUpUnlessCurrent(run: AdapterRun, onProgress: StepProgress): Promise<void> {
+  if (!run.hasStep(JINNI_DEPLOY_STEP_ID)) return
+  const installed = await run.withAppSession((session) => installedJinniOn(session, run.adapter))
+  if (!jinniIsBehind(installed, jinniOfferedBy(run.adapter))) return
+
+  await run.runStep(JINNI_DEPLOY_STEP_ID, onProgress, { sendChangedFilesOnly: true })
+}
+
+export async function refreshKeptDaemon(run: AdapterRun, onProgress: StepProgress): Promise<void> {
+  await bringJinniUpUnlessCurrent(run, onProgress)
+  if (run.hasStep(DAEMON_VENV_REFRESH_STEP_ID)) await run.runStep(DAEMON_VENV_REFRESH_STEP_ID, onProgress)
 }

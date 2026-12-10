@@ -4,20 +4,20 @@ import { mkdtempSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { bundledAdapter } from './bundled-adapters'
+import { bundledAdapter, bundledAdapterIds } from './bundled-adapters'
+
+var registryDir: string
 
 const ADAPTER = 'acme-printer'
 
-describe('bundledAdapter', () => {
-  var registryDir: string
+function writeBundledIndex(bundledIndex: unknown): void {
+  writeFileSync(join(registryDir, 'index.json'), JSON.stringify(bundledIndex))
+}
 
+describe('bundledAdapter', () => {
   beforeEach(() => {
     registryDir = mkdtempSync(join(tmpdir(), 'b3d-bundle-'))
   })
-
-  function writeBundledIndex(bundledIndex: unknown): void {
-    writeFileSync(join(registryDir, 'index.json'), JSON.stringify(bundledIndex))
-  }
 
   it('has no copy when the build carries no bundled index', () => {
     expect(bundledAdapter(ADAPTER, registryDir)).toBeNull()
@@ -41,9 +41,25 @@ describe('bundledAdapter', () => {
     expect(bundledAdapter(ADAPTER, registryDir)?.archivePath).toBe(join(registryDir, 'acme.b3'))
   })
 
-  it('ignores an entry with no version or file', () => {
-    writeBundledIndex({ adapters: [{ name: ADAPTER, version: 1 }] })
+  it('ignores an entry with no version', () => {
+    writeBundledIndex({ adapters: [{ name: ADAPTER, version: 1, download_url: 'acme-printer-1.0.0.b3' }] })
 
     expect(bundledAdapter(ADAPTER, registryDir)).toBeNull()
+  })
+
+  it('ignores an entry with no file', () => {
+    writeBundledIndex({ adapters: [{ name: ADAPTER, version: '1.0.0' }] })
+
+    expect(bundledAdapter(ADAPTER, registryDir)).toBeNull()
+  })
+
+  it('names every adapter the build ships, skipping entries with no name', () => {
+    writeBundledIndex({ adapters: [{ name: 'other', version: '9.0.0' }, { version: '1.0.0' }, 'junk', { name: ADAPTER }] })
+
+    expect(bundledAdapterIds(registryDir)).toEqual(['other', ADAPTER])
+  })
+
+  it('names no adapter when the build carries no bundled index', () => {
+    expect(bundledAdapterIds(registryDir)).toEqual([])
   })
 })

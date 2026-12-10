@@ -8,7 +8,9 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { signedAdapterPackage, throwawayKey, type ThrowawayKey } from './adapter-package.test.helpers'
 import { readLastChosen, saveDownloadedCopy, storedVersions, writeLastChosen } from './adapter-store'
 import type { AdapterListing } from './copy-choice'
-import { openChosenAdapter, type AdapterLoadDeps } from './index'
+import { getAdapter } from './catalogue'
+import { loadAdapterCatalogue } from './catalogue-load'
+import { openBundledAdapter, openChosenAdapter, openExistingAdapter, type AdapterLoadDeps } from './index'
 
 var orgKey: ThrowawayKey
 var strangerKey: ThrowawayKey
@@ -119,6 +121,12 @@ describe('openChosenAdapter picks the copy', () => {
     await expect(openChosenAdapter(ADAPTER, deps(listedAt('1.1.0')))).resolves.toMatchObject({ version: '1.0.0' })
   })
 
+  it('shows the chosen copy on the screens', async () => {
+    await publish('1.2.0')
+    await openChosenAdapter(ADAPTER, deps(listedAt('1.2.0')))
+
+    expect(getAdapter(ADAPTER)?.version).toBe('1.2.0')
+  })
 })
 
 describe('openChosenAdapter refuses', () => {
@@ -142,5 +150,72 @@ describe('openChosenAdapter refuses', () => {
 
   it('says so when no copy exists at all', async () => {
     await expect(openChosenAdapter(ADAPTER, deps(UNREACHABLE))).rejects.toThrow('No copy of the acme-printer adapter is available')
+  })
+})
+
+describe('openExistingAdapter, for startup', () => {
+  it('opens the copy last chosen without asking the list or writing a new choice', async () => {
+    await bundle('1.0.0')
+    await store('1.1.0')
+    writeLastChosen(storeRoot, ADAPTER, { version: '1.1.0', bundledVersion: '1.0.0' })
+    const listing = vi.fn()
+
+    const opened = await openExistingAdapter(ADAPTER, { ...deps(UNREACHABLE), listing })
+
+    expect(opened.version).toBe('1.1.0')
+    expect(listing).not.toHaveBeenCalled()
+  })
+
+  it('opens the bundled copy on a fresh install', async () => {
+    await bundle('1.0.0')
+
+    expect((await openExistingAdapter(ADAPTER, deps(UNREACHABLE))).version).toBe('1.0.0')
+    expect(readLastChosen(storeRoot, ADAPTER)).toBeNull()
+  })
+})
+
+describe('openBundledAdapter, the floor', () => {
+  it('opens the bundled copy even when a newer one was chosen', async () => {
+    await bundle('1.0.0')
+    await store('1.1.0')
+    writeLastChosen(storeRoot, ADAPTER, { version: '1.1.0', bundledVersion: '1.0.0' })
+
+    expect((await openBundledAdapter(ADAPTER, deps(UNREACHABLE))).version).toBe('1.0.0')
+  })
+
+  it('says so when this build ships no copy', async () => {
+    await store('1.1.0')
+
+    await expect(openBundledAdapter(ADAPTER, deps(UNREACHABLE))).rejects.toThrow('The bundled acme-printer adapter is missing from this build')
+  })
+})
+
+describe('loadAdapterCatalogue', () => {
+  it('describes every adapter held, the bundled and the stored ones', async () => {
+    await bundle('1.0.5')
+    saveDownloadedCopy(storeRoot, 'other-printer', '2.0.0', await signedAdapterPackage({ id: 'other-printer', version: '2.0.0' }, orgKey))
+
+    await loadAdapterCatalogue(deps(UNREACHABLE))
+
+    expect(getAdapter(ADAPTER)?.version).toBe('1.0.5')
+    expect(getAdapter('other-printer')?.version).toBe('2.0.0')
+  })
+
+  it('leaves out an adapter whose copy fails its proof and says why', async () => {
+    saveDownloadedCopy(storeRoot, 'forged-printer', '1.0.0', await signedAdapterPackage({ id: 'forged-printer', version: '1.0.0' }, strangerKey))
+    const log = vi.fn()
+
+    await loadAdapterCatalogue({ ...deps(UNREACHABLE), log })
+
+    expect(getAdapter('forged-printer')).toBeUndefined()
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('[adapters] forged-printer is not offered'))
+  })
+
+  it('lets the app start, and says why, when the bundled index is torn', async () => {
+    writeFileSync(join(registryDir, 'index.json'), '{"adapters": [')
+    const log = vi.fn()
+
+    await expect(loadAdapterCatalogue({ ...deps(UNREACHABLE), log })).resolves.toBeUndefined()
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('[adapters] the bundled adapters could not be listed'))
   })
 })

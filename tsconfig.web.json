@@ -18,7 +18,8 @@
     "paths": {
       "@renderer/*":        ["./src/renderer/src/*"],
       "@plugins/*":         ["../plugins/*"],
-      "@bespok3d/contract": ["../lib_bespok3d/ts/contract/index.ts"]
+      "@bespok3d/contract": ["../lib_bespok3d/ts/contract/index.ts"],
+      "@bespok3d/adapter-sdk": ["../lib_bespok3d/ts/adapter-sdk/index.ts"]
     }
   },
   "references": [{ "path": "./tsconfig.node.json" }],

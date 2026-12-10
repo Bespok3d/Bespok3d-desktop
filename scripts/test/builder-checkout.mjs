@@ -31,6 +31,12 @@ export function builderCore() {
   return import(pathToFileURL(join(B3_BUILDER_DIR, 'dist', 'core', 'index.js')).href)
 }
 
+// The core barrel does not export the adapter entry builder, so the adapter drift rail reaches its
+// compiled module directly.
+export function builderAdapterPackage() {
+  return import(pathToFileURL(join(B3_BUILDER_DIR, 'dist', 'core', 'build', 'adapter-package.js')).href)
+}
+
 // A bundled build writes ~60MB of packages per output dir, so a rail deletes the ones it created rather
 // than leaving them in the system temp dir once per check.sh run.
 const scratchOutputDirs = []

@@ -5,6 +5,9 @@
 import { createHash } from 'crypto'
 import AdmZip from 'adm-zip'
 import * as openpgp from 'openpgp'
+import { adapterMetadataOf } from './adapter-metadata'
+import type { OpenedAdapter } from './adapter-package'
+import { provedPackageFiles } from './package-files'
 
 export interface ThrowawayKey {
   armoredPublicKey: string
@@ -16,6 +19,7 @@ export interface AdapterPackageSpec {
   version: string
   clientSource?: string
   manifestOverrides?: Record<string, unknown>
+  signedMembers?: Record<string, string>
   extraMembers?: Record<string, string>
 }
 
@@ -32,14 +36,41 @@ function sha256Hex(text: string): string {
   return createHash('sha256').update(text).digest('hex')
 }
 
+// The `adapter` key of a working package, shaped like the U1's: every job's steps are served.
+export function adapterDescriptionKey(): Record<string, unknown> {
+  return {
+    vendor: 'Acme',
+    description: 'An Acme printer',
+    restart_seconds: 42,
+    defaults: { ssh_user: 'root', ssh_port: 22, ssh_password_hint: 'acme', runtime_user: 'lava' },
+    env_vars: [{ name: 'BESPOK3D', value: '/opt/acme/b3d', description: 'Workspace root' }],
+    jinni_package: 'bespok3d-jinni-acme',
+    jinni_version: '0.4.0',
+    workspace_root: '/opt/acme/b3d',
+    daemon_log: '/opt/acme/b3d/logs/daemon.log',
+    steps: ['preflight', 'verify', 'remove-boot-hook', 'start-daemon', 'remove-files', 'power-cycle'].map((stepId) => ({ id: stepId, label: `Label ${stepId}`, detail: `Detail ${stepId}` })),
+    enroll_steps: ['preflight', 'verify'],
+    lifecycle: { deactivate: ['remove-boot-hook'], reactivate: ['start-daemon'], remove: ['remove-files'], reboot: ['power-cycle'] },
+  }
+}
+
+function signedFileEntry([path, content]: [string, string]): Record<string, string> {
+  return { path, sha256: sha256Hex(content), mode: '644' }
+}
+
 function adapterManifest(spec: AdapterPackageSpec, clientSource: string): Record<string, unknown> {
+  const signedFiles: Array<[string, string]> = [[CLIENT_PATH, clientSource], ...Object.entries(spec.signedMembers ?? {})]
+
   return {
     name: spec.id,
+    title: `Title of ${spec.id}`,
     version: spec.version,
     kind: 'adapter',
     client: CLIENT_PATH,
     sdk_version: 1,
-    files: [{ path: CLIENT_PATH, sha256: sha256Hex(clientSource), mode: '644' }],
+    fingerprint: `fingerprint-of-${spec.id}-${spec.version}`,
+    adapter: adapterDescriptionKey(),
+    files: signedFiles.map(signedFileEntry),
     ...spec.manifestOverrides,
   }
 }
@@ -56,7 +87,7 @@ export async function signedAdapterPackage(spec: AdapterPackageSpec, signer: Thr
   const archive = new AdmZip()
   archive.addFile('manifest.json', manifestBytes)
   archive.addFile(CLIENT_PATH, Buffer.from(clientSource))
-  Object.entries(spec.extraMembers ?? {}).forEach(([path, content]) => archive.addFile(path, Buffer.from(content)))
+  Object.entries({ ...spec.signedMembers, ...spec.extraMembers }).forEach(([path, content]) => archive.addFile(path, Buffer.from(content)))
   if (signer) archive.addFile('manifest.json.sig', Buffer.from(await detachedSignature(manifestBytes, signer)))
 
   return archive.toBuffer()
@@ -73,4 +104,26 @@ export function withClientByteFlipped(archiveBytes: Buffer): Buffer {
   damaged[clientDataOffset] = damaged[clientDataOffset] ^ 0xff
 
   return damaged
+}
+
+// An adapter as openAdapterPackage returns it once proved, for code that only reads what was proved:
+// building and signing a real package costs a key per test file for nothing those tests look at.
+export function openedAdapterFixture(id = 'acme-printer', version = '1.0.0'): OpenedAdapter {
+  const metadata = adapterMetadataOf(adapterDescriptionKey())
+  if (!metadata) throw new Error('the fixture adapter description no longer reads')
+  const clientSource = `// client of ${id} ${version}\n`
+  const manifestBytes = Buffer.from(JSON.stringify({ name: id, version, client: CLIENT_PATH, files: [signedFileEntry([CLIENT_PATH, clientSource])] }))
+
+  return {
+    id,
+    version,
+    title: `Title of ${id}`,
+    fingerprint: `fingerprint-of-${id}-${version}`,
+    metadata,
+    sdkVersion: 1,
+    clientSource,
+    archiveBytes: Buffer.from(`archive of ${id} ${version}`),
+    manifestBytes,
+    packageFiles: provedPackageFiles(manifestBytes, new Map([[CLIENT_PATH, Buffer.from(clientSource)]])),
+  }
 }

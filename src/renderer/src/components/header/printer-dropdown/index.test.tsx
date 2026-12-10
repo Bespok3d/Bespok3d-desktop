@@ -153,10 +153,6 @@ interface UpdateFns {
   onUpdateJinni: Mock<(id: string) => void>
 }
 
-function updateFns(): UpdateFns {
-  return { onUpdateDaemon: vi.fn<(id: string) => void>(), onUpdateJinni: vi.fn<(id: string) => void>() }
-}
-
 function renderRow(printer: Printer, adapterJinniOffers: Record<string, JinniOffer>, fns: UpdateFns) {
   return setup(
     <PrinterDropdown printers={[printer]} selectedId={printer.id} adapterIcons={{}} adapterTitles={{}} adapterJinniOffers={adapterJinniOffers} savedPluginVars={{}} onSelect={vi.fn() as (id: string) => void} onAddPrinter={vi.fn() as () => void} onOpenSettings={vi.fn() as () => void} onUpdateDaemon={fns.onUpdateDaemon as (id: string) => void} onUpdateJinni={fns.onUpdateJinni as (id: string) => void} onUpdateAll={vi.fn() as React.ComponentProps<typeof PrinterDropdown>['onUpdateAll']} installingCount={0} />,

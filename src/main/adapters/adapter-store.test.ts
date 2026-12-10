@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { existsSync, mkdtempSync, readdirSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { readLastChosen, readStoredCopy, saveDownloadedCopy, storedVersions, writeLastChosen } from './adapter-store'
+import { readLastChosen, readStoredCopy, saveDownloadedCopy, storedAdapterIds, storedVersions, writeLastChosen } from './adapter-store'
 
 const ADAPTER = 'acme-printer'
 
@@ -53,5 +53,28 @@ describe('adapter store', () => {
     writeFileSync(join(storeRoot, ADAPTER, 'chosen.json'), '{"version":')
 
     expect(readLastChosen(storeRoot, ADAPTER)).toBeNull()
+  })
+})
+
+describe('storedAdapterIds', () => {
+  var storeRoot: string
+
+  beforeEach(() => {
+    storeRoot = join(mkdtempSync(join(tmpdir(), 'b3d-adapter-store-')), 'store')
+  })
+
+  it('names no adapter before the store exists', () => {
+    expect(storedAdapterIds(storeRoot)).toEqual([])
+  })
+
+  it('names each adapter holding a downloaded copy, and nothing else in the store', () => {
+    saveDownloadedCopy(storeRoot, ADAPTER, '1.0.0', Buffer.from('copy'))
+    writeLastChosen(storeRoot, 'only-a-note', { version: '1.0.0', bundledVersion: '1.0.0' })
+    mkdirSync(join(storeRoot, 'kept', 'printer-1'), { recursive: true })
+    writeFileSync(join(storeRoot, 'kept', 'printer-1', 'acme-printer.b3'), 'kept copy')
+    mkdirSync(join(storeRoot, '.hidden'))
+    writeFileSync(join(storeRoot, 'stray.b3'), 'not a directory')
+
+    expect(storedAdapterIds(storeRoot)).toEqual([ADAPTER])
   })
 })

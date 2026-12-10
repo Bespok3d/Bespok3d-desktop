@@ -17,8 +17,12 @@ function adapterDir(storeRoot: string, adapterId: string): string {
   return join(storeRoot, safeSegment(adapterId))
 }
 
-function safeSegment(segment: string): string {
-  if (!SAFE_SEGMENT.test(segment) || segment.includes('..')) throw new Error(`"${segment}" is not a usable adapter name or version`)
+function isSafeSegment(segment: string): boolean {
+  return SAFE_SEGMENT.test(segment) && !segment.includes('..')
+}
+
+export function safeSegment(segment: string): string {
+  if (!isSafeSegment(segment)) throw new Error(`"${segment}" is not a usable adapter name or version`)
 
   return segment
 }
@@ -34,6 +38,15 @@ export function storedVersions(storeRoot: string, adapterId: string): string[] {
   return readdirSync(directory)
     .filter((fileName) => fileName.endsWith(PACKAGE_SUFFIX))
     .map((fileName) => fileName.slice(0, -PACKAGE_SUFFIX.length))
+}
+
+export function storedAdapterIds(storeRoot: string): string[] {
+  if (!existsSync(storeRoot)) return []
+
+  return readdirSync(storeRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && isSafeSegment(entry.name))
+    .map((entry) => entry.name)
+    .filter((adapterId) => storedVersions(storeRoot, adapterId).length > 0)
 }
 
 export function readStoredCopy(storeRoot: string, adapterId: string, version: string): Buffer {

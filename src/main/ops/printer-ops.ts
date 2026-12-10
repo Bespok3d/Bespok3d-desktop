@@ -1,19 +1,19 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { ipcMain, type BrowserWindow } from 'electron'
-import { updatePrinter, removePrinter, resolveLiveAddress } from '../printers'
+import { updatePrinter, removePrinter, resolveLiveAddress, loadPrinters } from '../printers'
 import type { PrinterRecord } from '../printers'
-import type { AdapterLifecycle, EnrollStep } from '../adapter-loader'
 import type { PrinterLogin } from '../printers/ssh-login'
-import { adapterLoginOf } from '../printers/adapter-login'
-import { runSshOp } from './op-runner'
+import type { AdapterRun } from '../adapters/adapter-run'
+import { openEscapeRun } from '../adapters/escape-run'
 import type { OpStep } from './op-runner'
-import { adapterOpContext, adapterOpSteps, daemonOpContext, rebootOpContext } from './adapter-context'
-import { waitForDaemon } from './daemon-log'
-import { getManagedRecord } from '../daemon-client/status'
+import { adapterOpSteps, openOpRun, opRunTarget, runAdapterOp } from './adapter-context'
+import { waitForRunDaemon } from './daemon-log'
+import { getManagedRecord, recordOrThrow } from '../daemon-client/status'
 import { deactivateAll, teardownDaemon, recoverPackages } from '../daemon-client/client'
 import { watchInstallProgress } from '../daemon-client/feeds/install-progress'
 import type { BatchResult } from '../daemon-client/batch-result'
+import { clearCancelRequest } from './cancel-requests'
 import { runRepair, runUpdateDaemon, runUpdateJinni } from './daemon-ops'
 import { waitForThePrinterToComeBack } from './reboot-wait'
 import { restoreChangedFiles } from '../store/restore-changed-files'
@@ -22,36 +22,27 @@ import { restoreChangedFiles } from '../store/restore-changed-files'
 // put them back) is the app's, and what has to change on the printer's own filesystem is the
 // adapter's, read off its lifecycle. Nothing here knows what a printer's boot sequence looks like.
 //
-// Deactivate and uninstall are that sandwich in the same order, so they are one named flow: the daemon
-// does its half to the plugins, then the adapter does its half to the printer's own files. Each caller
-// supplies only the daemon step it needs and which lifecycle list follows it.
-async function runDaemonThenDevice(
-  win: BrowserWindow,
-  printerId: string,
-  target: PrinterLogin & { host: string },
-  daemonStep: (record: PrinterRecord) => OpStep,
-  deviceSteps: (lifecycle: AdapterLifecycle) => EnrollStep[],
-): Promise<void> {
-  const record = getManagedRecord(printerId)
-  const { adapter, ctx } = adapterOpContext(record, target.host, adapterLoginOf(target))
-
-  await runSshOp(win, printerId, target, (ssh) => [
-    daemonStep(record),
-    ...adapterOpSteps(deviceSteps(adapter.lifecycle), ssh, ctx),
-  ])
+// Deactivate and uninstall are that sandwich in the same order: the daemon does its half to the
+// plugins, then the adapter does its half to the printer's own files.
+function daemonThenDevice(run: AdapterRun, daemonStep: OpStep, deviceStepIds: string[]): OpStep[] {
+  return [daemonStep, ...adapterOpSteps(run, deviceStepIds)]
 }
 
+function stopPluginsStep(record: PrinterRecord): OpStep {
+  return {
+    id: 'stop-plugins',
+    label: 'Stopping plugin services',
+    detail: 'Daemon stops all plugin services and removes autostart links',
+    run: async () => { await deactivateAll(record) },
+  }
+}
+
+// The way back to stock runs the adapter copy this printer last ran, never the list's newest.
 async function runDeactivate(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin): Promise<void> {
-  await runDaemonThenDevice(
-    win, printerId, { ...login, host: ip },
-    (record) => ({
-      id: 'stop-plugins',
-      label: 'Stopping plugin services',
-      detail: 'Daemon stops all plugin services and removes autostart links',
-      run: async () => { await deactivateAll(record) },
-    }),
-    (lifecycle) => lifecycle.deactivate,
-  )
+  const record = getManagedRecord(printerId)
+  clearCancelRequest(printerId)
+  const run = await openEscapeRun(record.adapter, opRunTarget(printerId, ip, login, record))
+  await runAdapterOp(win, printerId, run, daemonThenDevice(run, stopPluginsStep(record), run.adapter.metadata.lifecycle.deactivate))
   updatePrinter(printerId, { deactivated: true, status: 'deactivated', deactivatedAt: new Date().toISOString() })
 }
 
@@ -68,10 +59,11 @@ async function reapplyPlugins(record: PrinterRecord): Promise<BatchResult> {
 // switched off, and the step itself still passes, so this answer is the only place the user learns of it.
 async function runReactivate(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin): Promise<BatchResult> {
   var reapplied: BatchResult = { ok: true, results: [] }
-  const { record, adapter, ctx } = daemonOpContext(printerId, ip, adapterLoginOf(login))
-  await runSshOp(win, printerId, { ...login, host: ip }, (ssh) => [
-    ...adapterOpSteps(adapter.lifecycle.reactivate, ssh, ctx),
-    { id: 'verify-daemon', label: 'Verifying the daemon', detail: 'Waits for the daemon to accept connections on port 4269', run: () => waitForDaemon(ip, () => adapter.readDaemonLog(ssh)) },
+  const record = recordOrThrow(printerId)
+  const run = await openOpRun(record.adapter, opRunTarget(printerId, ip, login, record))
+  await runAdapterOp(win, printerId, run, [
+    ...adapterOpSteps(run, run.adapter.metadata.lifecycle.reactivate),
+    { id: 'verify-daemon', label: 'Verifying the daemon', detail: 'Waits for the daemon to accept connections on port 4269', run: () => waitForRunDaemon(run) },
     { id: 're-apply-plugins', label: 'Re-applying plugins', detail: 'Rebuilds plugin links and dependencies, then restarts services once', run: async () => { reapplied = await reapplyPlugins(record) } },
   ])
   updatePrinter(printerId, { deactivated: false, status: 'managed', deactivatedAt: undefined })
@@ -79,17 +71,19 @@ async function runReactivate(win: BrowserWindow, printerId: string, ip: string, 
   return reapplied
 }
 
+function teardownDaemonStep(record: PrinterRecord): OpStep {
+  return {
+    id: 'teardown-daemon',
+    label: 'Uninstalling plugins',
+    detail: 'Daemon uninstalls all plugins and reverts applied patches',
+    run: async () => { await teardownDaemon(record) },
+  }
+}
+
 async function runUninstall(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin): Promise<void> {
-  await runDaemonThenDevice(
-    win, printerId, { ...login, host: ip },
-    (record) => ({
-      id: 'teardown-daemon',
-      label: 'Uninstalling plugins',
-      detail: 'Daemon uninstalls all plugins and reverts applied patches',
-      run: async () => { await teardownDaemon(record) },
-    }),
-    (lifecycle) => lifecycle.remove,
-  )
+  const record = getManagedRecord(printerId)
+  const run = await openOpRun(record.adapter, opRunTarget(printerId, ip, login, record))
+  await runAdapterOp(win, printerId, run, daemonThenDevice(run, teardownDaemonStep(record), run.adapter.metadata.lifecycle.remove))
   removePrinter(printerId)
 }
 
@@ -97,10 +91,15 @@ async function runUninstall(win: BrowserWindow, printerId: string, ip: string, l
 // printer running something other than what is now on disk. The adapter asks for the power cycle (it
 // knows how this printer is told to go down, and that the connection dying IS the reboot happening);
 // the wait is the app's, so the screen never says the printer is back while it is still down.
+// A reboot alone can run with no record: removing bespok3d deletes the record before the reboot that
+// follows it, so the adapter then comes from what the caller still knows about the printer.
 async function runReboot(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin, adapterId = ''): Promise<void> {
-  const { adapter, ctx } = rebootOpContext(printerId, adapterId, ip, adapterLoginOf(login))
-  await runSshOp(win, printerId, { ...login, host: ip }, (ssh) => [
-    ...adapterOpSteps(adapter.lifecycle.reboot, ssh, ctx),
+  const record = loadPrinters().find((candidate) => candidate.id === printerId)
+  const rebootAdapterId = record?.adapter ?? adapterId
+  if (!rebootAdapterId) throw new Error('adapter not found')
+  const run = await openOpRun(rebootAdapterId, opRunTarget(printerId, ip, login, record))
+  await runAdapterOp(win, printerId, run, [
+    ...adapterOpSteps(run, run.adapter.metadata.lifecycle.reboot),
     {
       id: 'wait-for-reconnect',
       label: 'Waiting for your printer',

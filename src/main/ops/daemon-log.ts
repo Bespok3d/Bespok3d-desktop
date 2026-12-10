@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { AdapterRun } from '../adapters/adapter-run'
 import { checkDaemon } from '../printers'
+import { shellQuote } from '../ssh'
+import type { SshSession } from '../ssh'
 
-// How much of the log an adapter is expected to hand back, named here because this is the file that
-// puts a number in front of the user. Reading it off the printer belongs to the adapter: where the
-// daemon writes its log is the printer's own fact, and the app used to hardcode the U1's path.
+// Where the daemon writes its log is the printer's own fact, so the path comes from the adapter; the
+// app reads it on its own session, because a tail of a file is not a step the adapter has to run.
 const DAEMON_LOG_TAIL_LINES = 200
 
 export function formatDaemonStartFailure(logTail: string): string {
@@ -13,6 +15,14 @@ export function formatDaemonStartFailure(logTail: string): string {
   if (!trimmed) return baseMessage
 
   return `${baseMessage}\n\n--- daemon.log (last ${DAEMON_LOG_TAIL_LINES} lines) ---\n${trimmed}`
+}
+
+export function daemonLogTail(session: SshSession, daemonLog: string): Promise<string> {
+  return session.exec(`tail -${DAEMON_LOG_TAIL_LINES} ${shellQuote(daemonLog)} 2>/dev/null || true`)
+}
+
+function runDaemonLogTail(run: AdapterRun): Promise<string> {
+  return run.withAppSession((session) => daemonLogTail(session, run.adapter.metadata.daemonLog))
 }
 
 // Poll until the daemon answers on port 4269; on the final miss, surface the captured log tail so a
@@ -27,4 +37,9 @@ export async function waitForDaemon(ip: string, fetchLogTail?: () => Promise<str
   await new Promise<void>((resolve) => setTimeout(resolve, 2000))
 
   return waitForDaemon(ip, fetchLogTail, attemptsLeft - 1)
+}
+
+// The daemon at the address the run last reached the printer on, with the run's adapter naming the log.
+export function waitForRunDaemon(run: AdapterRun): Promise<void> {
+  return waitForDaemon(run.context.ip, () => runDaemonLogTail(run))
 }

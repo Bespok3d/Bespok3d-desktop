@@ -8,7 +8,7 @@ import { recordOrThrow } from '../daemon-client/status'
 import { listKeys } from '../keys'
 import { loadSettings, clientId } from '../settings'
 import { requestAccess, fetchAccessClients, grantAccess, revokeAccess, isAccessGranted } from '../daemon-client/client'
-import { getAdapter } from '../adapter-loader'
+import { getAdapter } from '../adapters/catalogue'
 import { connect, shellQuote } from '../ssh'
 import { DAEMON_PORT } from '../printers/ports'
 import type { PrinterLogin } from '../printers/ssh-login'
@@ -55,13 +55,12 @@ async function runResetAccess(printerId: string, ip: string, login: PrinterLogin
     keys: [identity], roles: { [identity]: 'admin' }, labels: { [identity]: hostname() },
     tokens: [token], token_identity: { [token]: identity },
   }
-  // Where the workspace is on this printer is the adapter's fact, and on some adapters it is only
-  // known once logged in, so it is asked of the open session rather than read off a static value.
+  // Where the workspace is on this printer is the adapter's fact, read off its proved description.
   const adapter = getAdapter(record.adapter)
   if (!adapter) throw new Error('adapter not found')
+  const bespok3d = adapter.workspaceRoot
   const ssh = await connect({ ...login, host: ip })
   try {
-    const bespok3d = await adapter.workspaceRoot(ssh)
     await ssh.exec(`mkdir -p ${shellQuote(`${bespok3d}/auth`)}`)
     await ssh.putContent(`${bespok3d}/auth/acl.json`, JSON.stringify(acl, null, 2))
     // Stored the moment the printer holds it, so a failure after this line cannot leave the old token here.

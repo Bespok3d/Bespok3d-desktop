@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { existsSync, readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
-import { describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
+import type { AdapterRun } from '../adapters/adapter-run'
 import type { SshSession } from '../ssh'
-import type { EnrollContext } from '../adapter-loader'
 
+vi.mock('../adapter-sandbox', () => import('../adapters/adapter-run.test.helpers'))
+vi.mock('../ssh', () => import('../adapters/adapter-run.test.helpers'))
 vi.mock('../store/system-package', () => ({ openSystemPackage: vi.fn() }))
 vi.mock('./kept-daemon', () => ({ refreshKeptDaemon: vi.fn() }))
 
@@ -13,14 +15,18 @@ import { installedDaemonVersion, keepingNewerInstalledDaemon } from './installed
 import { openSystemPackage } from '../store/system-package'
 import type { BundledPackage } from '../store/bundled-package'
 import { refreshKeptDaemon } from './kept-daemon'
-import type { AdapterDefinition } from '../adapter-loader'
+import { fakeSessions, resetAdapterRunFakes } from '../adapters/adapter-run.test.helpers'
+import { openFakeRun, printerFileSays } from '../adapters/fake-run.test.helpers'
 
 const PRINTER_BESPOK3D_ROOT = '/opt/bespok3d-example'
-const ENROLLING_PRINTER: EnrollContext = {
-  printerId: 'printer-1', ip: '192.0.2.10', credentials: { port: 22, user: 'root', password: 'example' }, runtimeUser: 'user',
-}
-const PRINTER_ADAPTER = { envVars: [{ name: 'BESPOK3D', value: PRINTER_BESPOK3D_ROOT }] } as unknown as AdapterDefinition
+const FIXTURE_DAEMON_VERSION_FILE = '/opt/acme/b3d/var/lib/daemon/version.py'
 const DAEMON_VERSION_SOURCE = fileURLToPath(new URL('../../../../daemon/version.py', import.meta.url))
+
+beforeEach(() => {
+  resetAdapterRunFakes()
+  vi.mocked(refreshKeptDaemon).mockClear()
+  vi.mocked(openSystemPackage).mockClear()
+})
 
 function printerWhoseVersionFileSays(versionFileText: string): SshSession {
   return { exec: vi.fn().mockResolvedValue(versionFileText) } as unknown as SshSession
@@ -62,11 +68,12 @@ function deployLands(deployingVersion: string): void {
   vi.mocked(openSystemPackage).mockResolvedValue({ version: deployingVersion } as BundledPackage)
 }
 
-async function runDeployOn(installedVersionFileText: string, onProgress = vi.fn()): Promise<ReturnType<typeof vi.fn>> {
+async function runDeployOn(installedVersionFileText: string, onProgress = vi.fn(), run?: AdapterRun): Promise<ReturnType<typeof vi.fn>> {
   var deployRun = vi.fn()
-  var deployStep = keepingNewerInstalledDaemon({ id: 'deploy-daemon', label: 'Deploy', detail: '', run: deployRun }, PRINTER_ADAPTER)
+  var deployStep = keepingNewerInstalledDaemon({ id: 'deploy-daemon', label: 'Deploy', detail: '', run: deployRun }, run ?? await openFakeRun([]))
 
-  await deployStep.run(printerWhoseVersionFileSays(installedVersionFileText), { ...ENROLLING_PRINTER, onProgress })
+  printerFileSays(FIXTURE_DAEMON_VERSION_FILE, installedVersionFileText)
+  await deployStep.run(onProgress)
 
   return deployRun
 }
@@ -81,25 +88,24 @@ describe('the daemon deploy of an enrollment', () => {
   })
 
   it('still brings the jinni and the packages of the daemon it keeps up to date', async () => {
-    vi.mocked(refreshKeptDaemon).mockClear()
+    var onProgress = vi.fn()
+    var run = await openFakeRun([])
     deployLands('0.14.0')
 
-    await runDeployOn('DAEMON_VERSION = "0.14.1"\n')
+    await runDeployOn('DAEMON_VERSION = "0.14.1"\n', onProgress, run)
 
-    expect(refreshKeptDaemon).toHaveBeenCalledWith(PRINTER_ADAPTER, expect.anything(), expect.anything())
+    expect(refreshKeptDaemon).toHaveBeenCalledOnce()
+    expect(refreshKeptDaemon).toHaveBeenCalledWith(run, onProgress)
   })
 
-  it('reads the daemon on the disk under the bespok3d folder the printer\'s adapter names', async () => {
-    var printer = printerWhoseVersionFileSays('')
+  it('reads the daemon on the disk under the bespok3d folder the adapter names, on the app\'s own session', async () => {
+    await runDeployOn('')
 
-    await keepingNewerInstalledDaemon({ id: 'deploy-daemon', label: 'Deploy', detail: '', run: vi.fn() }, PRINTER_ADAPTER).run(printer, ENROLLING_PRINTER)
-
-    expect(printer.exec).toHaveBeenCalledWith(expect.stringContaining("'/opt/bespok3d-example/var/lib/daemon/version.py'"))
+    expect(fakeSessions[1].commands).toEqual([expect.stringContaining(`'${FIXTURE_DAEMON_VERSION_FILE}'`)])
+    expect(fakeSessions[1].closed).toBe(true)
   })
 
   it('deploys on a printer with no daemon without opening the package first', async () => {
-    vi.mocked(openSystemPackage).mockClear()
-
     expect(await runDeployOn('')).toHaveBeenCalledOnce()
     expect(openSystemPackage).not.toHaveBeenCalled()
   })
@@ -111,7 +117,6 @@ describe('the daemon deploy of an enrollment', () => {
   })
 
   it('finishes a deploy of that same daemon that was cut short, and brings nothing else up', async () => {
-    vi.mocked(refreshKeptDaemon).mockClear()
     deployLands('0.15.0')
 
     expect(await runDeployOn('DAEMON_VERSION = "0.15.0"\n')).toHaveBeenCalledOnce()
@@ -120,9 +125,9 @@ describe('the daemon deploy of an enrollment', () => {
 })
 
 describe('an enrollment step', () => {
-  it('is left as the adapter wrote it unless it deploys the daemon', () => {
+  it('is left as the adapter wrote it unless it deploys the daemon', async () => {
     var startStep = { id: 'start-daemon', label: 'Start', detail: '', run: vi.fn() }
 
-    expect(keepingNewerInstalledDaemon(startStep, PRINTER_ADAPTER)).toBe(startStep)
+    expect(keepingNewerInstalledDaemon(startStep, await openFakeRun([]))).toBe(startStep)
   })
 })

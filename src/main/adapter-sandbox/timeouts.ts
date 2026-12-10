@@ -27,8 +27,19 @@ export const HANDSHAKE_LIMIT_MS = 30 * SECOND_MS
 // SSH connect + this stays under 330 s.
 export const IDENTITY_READ_LIMIT_MS = 10 * SECOND_MS
 
+const TIMED_OUT_TEXT = ' timed out after '
+// The whole "timed out after <n> s" shape, so an adapter's own reason that merely says "timed out
+// after" is not taken for a call that ran out of time.
+const TIMED_OUT_SHAPE = new RegExp(`${TIMED_OUT_TEXT}\\d+ s\\b`)
+
 export function timeoutError(what: string, limitMs: number): Error {
-  return new Error(`${what} timed out after ${Math.round(limitMs / SECOND_MS)} s`)
+  return new Error(`${what}${TIMED_OUT_TEXT}${Math.round(limitMs / SECOND_MS)} s`)
+}
+
+// A call that ran out of time reaches the adapter as text, and comes back in its step's failure
+// the same way.
+export function isTimeoutError(thrown: unknown): boolean {
+  return thrown instanceof Error && TIMED_OUT_SHAPE.test(thrown.message)
 }
 
 export function withTimeout<T>(work: Promise<T>, limitMs: number, what: string): Promise<T> {

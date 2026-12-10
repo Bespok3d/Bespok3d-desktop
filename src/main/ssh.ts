@@ -63,35 +63,6 @@ function makeSession(client: Client, host: string): SshSession {
   }
 }
 
-export function createPersistentSession(getOpts: () => SshConnectOptions): SshSession {
-  const state = { current: null as SshSession | null }
-
-  async function getOrConnect(): Promise<SshSession> {
-    if (!state.current) state.current = await connect(getOpts())
-
-    return state.current
-  }
-
-  async function attempt<T>(fn: (inner: SshSession) => Promise<T>): Promise<T> {
-    try {
-      return await fn(await getOrConnect())
-    } catch (connectionError) {
-      state.current = null
-      throw connectionError
-    }
-  }
-
-  return {
-    host: getOpts().host,
-    exec: (cmd) => attempt((inner) => inner.exec(cmd)),
-    execWithInput: (cmd, input) => attempt((inner) => inner.execWithInput(cmd, input)),
-    getContent: (path) => attempt((inner) => inner.getContent(path)),
-    putContent: (path, content) => attempt((inner) => inner.putContent(path, content)),
-    putBytes: (path, data) => attempt((inner) => inner.putBytes(path, data)),
-    close: () => { state.current?.close(); state.current = null },
-  }
-}
-
 function sessionFor(client: Client, opts: SshConnectOptions): SshSession {
   const escalation = opts.access?.escalation ?? 'none'
   if (escalation === 'none') return makeSession(client, opts.host)

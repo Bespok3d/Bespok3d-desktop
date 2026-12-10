@@ -3,7 +3,7 @@
 import { ipcRenderer } from 'electron'
 import { subscribe } from './subscribe'
 import type { PublicPrinterRecord } from '../main/printers'
-import type { AdapterInfo } from '../main/adapter-loader'
+import type { AdapterInfo } from '../main/adapters/catalogue'
 import type { EnrollProgressEvent, SshCheckResult } from '../main/enrollment'
 import type { PrintStateEvent } from '../main/daemon-client/feeds/print-state'
 import type { ActiveWatchEvent } from '../main/daemon-client/feeds/active-watch'

@@ -3,18 +3,22 @@
 import { randomBytes } from 'crypto'
 import { hostname } from 'os'
 import type { BrowserWindow } from 'electron'
-import { connect, createPersistentSession } from './ssh'
-import type { SshSession } from './ssh'
-import { getAdapter } from './adapter-loader'
-import type { EnrollContext, EnrollStep } from './adapter-loader'
+import type { AdapterStepContext } from '@bespok3d/adapter-sdk'
+import { openChosenAdapter } from './adapters'
+import type { OpenedAdapter } from './adapters/adapter-package'
+import { AdapterRun } from './adapters/adapter-run'
+import type { AdapterRunTarget, RunContext, StepProgress } from './adapters/adapter-run'
+import { connect } from './ssh'
 import { listKeys } from './keys'
 import { loadSettings, clientId } from './settings'
 import { updatePrinter } from './printers'
 import { keepingNewerInstalledDaemon } from './compat'
 import { stepFractionCarry } from './step-progress'
 import type { PrinterLogin } from './printers/ssh-login'
-import { adapterLoginOf } from './printers/adapter-login'
+import { adapterOpStep } from './ops/adapter-context'
+import type { OpStep } from './ops/op-runner'
 import { cancelWasRequested, clearCancelRequest } from './ops/cancel-requests'
+import { isConnectionError } from './ssh-connection-error'
 import { reportEvent } from './analytics'
 import { reportErrorEvent } from './analytics/errors'
 
@@ -48,100 +52,95 @@ export interface SshCheckResult {
 const MAX_RETRY_ATTEMPTS = 3
 const RETRY_DELAY_MS = 2000
 
-const SSH_RETRYABLE = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'ENOTCONN'])
-
-function isConnectionError(thrown: unknown): boolean {
-  if (!(thrown instanceof Error)) return false
-  const code = (thrown as NodeJS.ErrnoException).code
-  const msg = thrown.message
-
-  return (
-    (code !== undefined && SSH_RETRYABLE.has(code)) ||
-    msg.includes('Connection closed') ||
-    msg.includes('Not connected') ||
-    msg.includes('No response from server') ||
-    msg.includes('Handshake timed out')
-  )
+interface EnrollJob {
+  win: BrowserWindow
+  printerId: string
+  run: AdapterRun
+  steps: OpStep[]
 }
 
-async function runAttempt(
-  step: EnrollStep,
-  session: SshSession,
-  ctx: EnrollContext,
-  attempt: number
-): Promise<void> {
+type BaseEvent = Omit<EnrollProgressEvent, 'status' | 'error' | 'errorDetail' | 'completedSteps'>
+type StepRunResult = { failed: boolean; cancelled?: boolean; completed: CompletedStep[] }
+
+async function withConnectionRetry<Result>(attemptWork: (attempt: number) => Promise<Result>, attempt = 0): Promise<Result> {
   try {
-    await step.run(session, ctx)
-  } catch (stepError) {
-    if (!isConnectionError(stepError) || attempt + 1 >= MAX_RETRY_ATTEMPTS) throw stepError
+    return await attemptWork(attempt)
+  } catch (attemptError) {
+    if (!isConnectionError(attemptError) || attempt + 1 >= MAX_RETRY_ATTEMPTS) throw attemptError
     await new Promise<void>((resolve) => setTimeout(resolve, RETRY_DELAY_MS * (attempt + 1)))
 
-    return runAttempt(step, session, ctx, attempt + 1)
+    return withConnectionRetry(attemptWork, attempt + 1)
   }
 }
 
-async function runWithRetry(
-  step: EnrollStep,
-  session: SshSession,
-  ctx: EnrollContext
-): Promise<void> {
-  return runAttempt(step, session, ctx, 0)
+// A sandbox whose link to the printer broke is finished, so the step is tried again on a fresh one.
+async function stepAttempt(step: OpStep, run: AdapterRun, progress: StepProgress, attempt: number): Promise<void> {
+  if (attempt > 0) await run.reopen()
+  await step.run(progress)
 }
 
 function emit(win: BrowserWindow, event: EnrollProgressEvent): void {
   win.webContents.send('printers:enroll:progress', event)
 }
 
-type BaseEvent = Omit<EnrollProgressEvent, 'status' | 'error' | 'errorDetail' | 'completedSteps'>
-type StepRunResult = { failed: boolean; cancelled?: boolean; completed: CompletedStep[] }
-
-function makeBaseEvent(
-  printerId: string,
-  step: EnrollStep,
-  stepIndex: number,
-  totalSteps: number
-): BaseEvent {
-  return {
-    printerId,
-    stepId: step.id,
-    stepLabel: step.label,
-    stepDetail: step.detail,
-    stepIndex,
-    totalSteps,
-  }
+function makeBaseEvent(printerId: string, step: CompletedStep, stepIndex: number, totalSteps: number): BaseEvent {
+  return { printerId, stepId: step.id, stepLabel: step.label, stepDetail: step.detail, stepIndex, totalSteps }
 }
 
-async function runStep(
-  win: BrowserWindow,
-  step: EnrollStep,
-  stepIndex: number,
-  totalSteps: number,
-  printerId: string,
-  session: SshSession,
-  ctx: EnrollContext,
-  completedSoFar: CompletedStep[]
-): Promise<StepRunResult> {
-  const base = makeBaseEvent(printerId, step, stepIndex, totalSteps)
-  emit(win, { ...base, status: 'running', completedSteps: [...completedSoFar] })
+function progressFeed(win: BrowserWindow, base: BaseEvent, completedSoFar: CompletedStep[]): StepProgress {
   const carry = stepFractionCarry()
-  ctx.onProgress = (hint, stepFraction) =>
+
+  return (hint, stepFraction) =>
     emit(win, { ...base, status: 'running', hint, stepFraction: carry(stepFraction), completedSteps: [...completedSoFar] })
+}
+
+function emitStepFailure(win: BrowserWindow, base: BaseEvent, completedSoFar: CompletedStep[], stepError: unknown): void {
+  const errorMessage = stepError instanceof Error ? stepError.message : String(stepError)
+  emit(win, { ...base, status: 'failed', error: errorMessage, errorDetail: errorMessage, completedSteps: [...completedSoFar] })
+  // A user left with a printer that did not enrol. The kind of failure and which step it broke on
+  // go out: the message on screen names the printer and often the network it is on, and none of
+  // that is ours. The step is the adapter's own id for it, cleaned by the reporter before sending.
+  reportErrorEvent(stepError, 'enrollment', base.stepId)
+}
+
+async function runStep(job: EnrollJob, stepIndex: number, completedSoFar: CompletedStep[]): Promise<StepRunResult> {
+  const step = job.steps[stepIndex]
+  const base = makeBaseEvent(job.printerId, step, stepIndex, job.steps.length)
+  emit(job.win, { ...base, status: 'running', completedSteps: [...completedSoFar] })
+  const progress = progressFeed(job.win, base, completedSoFar)
   try {
-    await runWithRetry(step, session, ctx)
+    await withConnectionRetry((attempt) => stepAttempt(step, job.run, progress, attempt))
   } catch (stepError) {
-    const errorMessage = stepError instanceof Error ? stepError.message : String(stepError)
-    emit(win, { ...base, status: 'failed', error: errorMessage, errorDetail: errorMessage, completedSteps: [...completedSoFar] })
-    // A user left with a printer that did not enrol. The kind of failure and which step it broke on
-    // go out: the message on screen names the printer and often the network it is on, and none of
-    // that is ours. The step is the adapter's own id for it, cleaned by the reporter before sending.
-    reportErrorEvent(stepError, 'enrollment', step.id)
+    emitStepFailure(job.win, base, completedSoFar, stepError)
 
     return { failed: true, completed: completedSoFar }
   }
   const nowCompleted = [...completedSoFar, { id: step.id, label: step.label, detail: step.detail }]
-  emit(win, { ...base, status: 'done', completedSteps: nowCompleted })
+  emit(job.win, { ...base, status: 'done', completedSteps: nowCompleted })
 
   return { failed: false, completed: nowCompleted }
+}
+
+async function runStepFromIndex(job: EnrollJob, stepIndex: number, completed: CompletedStep[]): Promise<StepRunResult> {
+  if (stepIndex >= job.steps.length) return { failed: false, completed }
+  if (cancelWasRequested(job.printerId)) {
+    emit(job.win, { ...makeBaseEvent(job.printerId, job.steps[stepIndex], stepIndex, job.steps.length), status: 'cancelled', completedSteps: completed })
+
+    return { failed: false, cancelled: true, completed }
+  }
+  const stepResult = await runStep(job, stepIndex, completed)
+  if (stepResult.failed) return stepResult
+
+  return runStepFromIndex(job, stepIndex + 1, stepResult.completed)
+}
+
+async function runEnrollSteps(job: EnrollJob, startIndex: number): Promise<StepRunResult> {
+  try {
+    return await runStepFromIndex(job, startIndex, [])
+  } finally {
+    clearCancelRequest(job.printerId)
+    job.run.close()
+  }
 }
 
 export async function checkSsh(
@@ -163,7 +162,7 @@ function markEnrolled(
   printerId: string,
   adapterId: string,
   completed: CompletedStep[],
-  ctx: EnrollContext,
+  ctx: AdapterStepContext,
   login: PrinterLogin,
 ): void {
   // Merge the enrollment result onto the freshly read record (no-op if the printer was removed
@@ -189,12 +188,7 @@ function markEnrolled(
   })
 }
 
-function makeContext(
-  printerId: string,
-  ip: string,
-  login: PrinterLogin,
-  runtimeUser: string,
-): EnrollContext {
+function makeContext(printerId: string, ip: string): RunContext {
   const pgpEnabled = loadSettings().pgpEnabled
   const printerKey = pgpEnabled
     ? listKeys().find(
@@ -203,7 +197,7 @@ function makeContext(
     : undefined
 
   return {
-    printerId, ip, credentials: adapterLoginOf(login), runtimeUser,
+    printerId, ip,
     daemonToken: randomBytes(32).toString('hex'),
     clientId: clientId(),
     clientLabel: hostname(),
@@ -215,11 +209,33 @@ function makeContext(
   }
 }
 
-// One SSH session for the whole enrollment, reconnecting itself across the steps that reboot the
-// printer. The adapter moves ctx.ip when the printer comes back on a new address, so it is read at
-// each reconnect.
-function openEnrollSession(ctx: EnrollContext, login: PrinterLogin): SshSession {
-  return createPersistentSession(() => ({ ...login, host: ctx.ip }))
+function enrollStartIndex(enrollStepIds: string[], retryFromStepId?: string): number {
+  return retryFromStepId ? Math.max(0, enrollStepIds.indexOf(retryFromStepId)) : 0
+}
+
+// Recovery after a firmware update runs this same path against a printer that may already have a
+// newer daemon than this app ships. Launched from Force, the owner has said he wants this app's daemon
+// on it whatever it has now.
+function enrollOpSteps(run: AdapterRun, forced: boolean): OpStep[] {
+  const steps = run.adapter.metadata.enrollSteps.map((stepId) => adapterOpStep(run, stepId))
+
+  return forced ? steps : steps.map((step) => keepingNewerInstalledDaemon(step, run))
+}
+
+// Opening the run is the enrollment's first touch of the printer. A printer that does not answer
+// fails the step the enrollment starts from, where the user can try it again, as it did when that
+// step opened the connection itself.
+async function openEnrollRun(win: BrowserWindow, adapter: OpenedAdapter, target: AdapterRunTarget, startIndex: number): Promise<AdapterRun | null> {
+  try {
+    return await withConnectionRetry(() => AdapterRun.open(adapter, target))
+  } catch (openError) {
+    const { enrollSteps, steps } = adapter.metadata
+    const startStep = steps.find((step) => step.id === enrollSteps[startIndex])
+    if (!startStep) throw openError
+    emitStepFailure(win, makeBaseEvent(target.ctx.printerId, startStep, startIndex, enrollSteps.length), [], openError)
+
+    return null
+  }
 }
 
 export async function enrollPrinter(
@@ -231,43 +247,18 @@ export async function enrollPrinter(
   retryFromStepId?: string,
   forced = false
 ): Promise<void> {
-  const adapter = getAdapter(adapterId)
-  if (!adapter) throw new Error(`Unknown adapter: ${adapterId}`)
-  // Recovery after a firmware update runs this same path against a printer that may already have a
-  // newer daemon than this app ships. Launched from Force, the owner has said he wants this app's daemon
-  // on it whatever it has now.
-  const steps = forced ? adapter.enrollSteps : adapter.enrollSteps.map((step) => keepingNewerInstalledDaemon(step, adapter))
-  const startIndex = retryFromStepId
-    ? Math.max(0, steps.findIndex((step) => step.id === retryFromStepId))
-    : 0
-
-  const ctx = makeContext(printerId, ip, login, adapter.defaults.runtimeUser)
-
-  const session = openEnrollSession(ctx, login)
-
-  const totalSteps = steps.length
-
-  async function runStepFromIndex(stepIndex: number, completed: CompletedStep[]): Promise<StepRunResult> {
-    if (stepIndex >= totalSteps) return { failed: false, completed }
-    if (cancelWasRequested(printerId)) {
-      emit(win, { ...makeBaseEvent(printerId, steps[stepIndex], stepIndex, totalSteps), status: 'cancelled', completedSteps: completed })
-
-      return { failed: false, cancelled: true, completed }
-    }
-    const stepResult = await runStep(win, steps[stepIndex], stepIndex, totalSteps, printerId, session, ctx, completed)
-    if (stepResult.failed) return stepResult
-
-    return runStepFromIndex(stepIndex + 1, stepResult.completed)
-  }
-
+  // Before the wait for the adapter and the printer, so a cancel pressed during that wait stops the
+  // enrollment instead of being forgotten with the last job's.
   clearCancelRequest(printerId)
-  const result = await runStepFromIndex(startIndex, [])
-  clearCancelRequest(printerId)
+  const adapter = await openChosenAdapter(adapterId)
+  const startIndex = enrollStartIndex(adapter.metadata.enrollSteps, retryFromStepId)
+  const run = await openEnrollRun(win, adapter, { ctx: makeContext(printerId, ip), login }, startIndex)
+  if (!run) return
 
-  session.close()
+  const result = await runEnrollSteps({ win, printerId, run, steps: enrollOpSteps(run, forced) }, startIndex)
   if (result.failed || result.cancelled) return
 
-  markEnrolled(printerId, adapterId, result.completed, ctx, login)
+  markEnrolled(printerId, adapterId, result.completed, run.context, login)
   // Every step ran and the printer is enrolled. An enrollment the user abandoned, or one a step
   // refused, is not an enrollment and is counted as nothing.
   reportEvent('printer_enrolled', {})

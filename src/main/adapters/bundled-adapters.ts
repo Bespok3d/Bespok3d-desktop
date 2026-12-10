@@ -12,13 +12,24 @@ export interface BundledAdapter {
 }
 
 export function bundledAdapter(adapterId: string, registryDir: string): BundledAdapter | null {
-  const indexPath = join(registryDir, 'index.json')
-  if (!existsSync(indexPath)) return null
-  const bundledIndex: unknown = JSON.parse(readFileSync(indexPath, 'utf8'))
-  const adapters: unknown[] = isRecord(bundledIndex) && Array.isArray(bundledIndex.adapters) ? bundledIndex.adapters : []
-  const shipped = adapters.find((entry) => isRecord(entry) && entry.name === adapterId)
-  if (!isRecord(shipped) || typeof shipped.version !== 'string' || typeof shipped.download_url !== 'string') return null
+  const shipped = bundledEntries(registryDir).find((entry) => entry.name === adapterId)
+  if (!shipped || typeof shipped.version !== 'string' || typeof shipped.download_url !== 'string') return null
 
   // Only the file name is taken from the entry, so a bundled index can never point outside its folder.
   return { version: shipped.version, archivePath: join(registryDir, basename(shipped.download_url)) }
+}
+
+export function bundledAdapterIds(registryDir: string): string[] {
+  return bundledEntries(registryDir)
+    .map((entry) => entry.name)
+    .filter((adapterId): adapterId is string => typeof adapterId === 'string')
+}
+
+function bundledEntries(registryDir: string): Record<string, unknown>[] {
+  const indexPath = join(registryDir, 'index.json')
+  if (!existsSync(indexPath)) return []
+  const bundledIndex: unknown = JSON.parse(readFileSync(indexPath, 'utf8'))
+  const adapters: unknown[] = isRecord(bundledIndex) && Array.isArray(bundledIndex.adapters) ? bundledIndex.adapters : []
+
+  return adapters.filter(isRecord)
 }

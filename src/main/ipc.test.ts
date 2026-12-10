@@ -38,7 +38,8 @@ vi.mock('./daemon-client/status', () => ({
   parseCaps: vi.fn(() => ({ installedIds: [], installedVersions: {} })),
   recordOrThrow: vi.fn(() => hoisted.managedRecord),
 }))
-vi.mock('./adapter-loader', () => ({ getAdapter: vi.fn(), listAdapters: vi.fn().mockReturnValue([]) }))
+vi.mock('./adapters/catalogue', () => ({ getAdapter: vi.fn(), listAdapters: vi.fn().mockReturnValue([]), serializeAdapter: vi.fn() }))
+vi.mock('./ops/write-layer', () => ({ checkWriteLayer: vi.fn() }))
 vi.mock('./keys', () => ({
   generateKey: vi.fn(), listKeys: vi.fn(), removeKey: vi.fn(), exportPublicKey: vi.fn(),
   exportPrivateKey: vi.fn(), setDefault: vi.fn(), setAssignments: vi.fn(), setKeyIcon: vi.fn(), setPublishedAt: vi.fn(),
@@ -74,7 +75,8 @@ import { fetchCapabilities, reconfigurePlugin, recoverAfterReboot, fetchAccessCl
 import { checkSsh, enrollPrinter } from './enrollment'
 import { savePrinter, updatePrinter, loadPrinters } from './printers'
 import { checkDaemonRecord } from './daemon-client/status'
-import { getAdapter } from './adapter-loader'
+import { getAdapter } from './adapters/catalogue'
+import { checkWriteLayer } from './ops/write-layer'
 import { connect } from './ssh'
 import { startMdnsScan } from './mdns'
 import { ENROLLMENT_ALREADY_RUNNING, RESET_ACCESS_ALREADY_RUNNING } from './ops/reset-access-busy'
@@ -164,13 +166,6 @@ describe('the access fact never lands in the stored record', () => {
   })
 })
 
-const writeLayerDefaults = { sshUser: 'root', sshPasswordHint: 'snapmaker', sshPort: 22, runtimeUser: 'lava' }
-const enrolledWriteLayerRecord = { id: 'printer-1', adapter: 'snapmaker-u1', ip: '192.0.2.5', enrollmentLog: { steps: [] } }
-
-function writeLayerAdapter(intact: boolean) {
-  return { defaults: writeLayerDefaults, verifyEnrolled: vi.fn(() => Promise.resolve(intact)) } as never
-}
-
 function invokeCheckWriteLayer(): Promise<boolean | null> {
   registerIpc(() => firstWindow)
   const handler = registeredHandlers.get('printers:checkWriteLayer')
@@ -183,45 +178,13 @@ describe('printers:checkWriteLayer handler (repair vs recover)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     registeredHandlers.clear()
-    vi.mocked(connect).mockResolvedValue({ close: vi.fn() } as never)
   })
 
-  // The verdict is a live measurement of the printer, not a property of it: a printer can be reflashed
-  // while the app is closed, and a saved "the write layer is fine" came back at the next start as if it
-  // had just been taken, so Repair was offered forever on a printer only full recovery can rebuild.
-  it('answers the verdict without saving it on the record', async () => {
-    vi.mocked(loadPrinters).mockReturnValue([enrolledWriteLayerRecord as never])
-    vi.mocked(getAdapter).mockReturnValue(writeLayerAdapter(false))
+  it('answers what the write-layer check answers for that printer', async () => {
+    vi.mocked(checkWriteLayer).mockResolvedValue(false)
+
     expect(await invokeCheckWriteLayer()).toBe(false)
-    expect(updatePrinter).not.toHaveBeenCalled()
-  })
-
-  it('returns null for a custom-credential printer without probing', async () => {
-    vi.mocked(loadPrinters).mockReturnValue([{ ...enrolledWriteLayerRecord, customSshCredentials: true } as never])
-    vi.mocked(getAdapter).mockReturnValue(writeLayerAdapter(true))
-    expect(await invokeCheckWriteLayer()).toBeNull()
-    expect(connect).not.toHaveBeenCalled()
-  })
-
-  // The staging app was granted access to a printer another install enrolled: credentials, no
-  // enrollment log. After an OTA it must still learn whether the write layer was reset.
-  it('probes a printer this app was granted access to, with no enrollment of its own', async () => {
-    vi.mocked(loadPrinters).mockReturnValue([{ id: 'printer-1', adapter: 'snapmaker-u1', ip: '192.0.2.5', daemonToken: 'T', daemonCert: 'C' } as never])
-    vi.mocked(getAdapter).mockReturnValue(writeLayerAdapter(false))
-    expect(await invokeCheckWriteLayer()).toBe(false)
-  })
-
-  it('returns null for a never-enrolled printer', async () => {
-    vi.mocked(loadPrinters).mockReturnValue([{ id: 'printer-1', adapter: 'snapmaker-u1', ip: '192.0.2.5' } as never])
-    expect(await invokeCheckWriteLayer()).toBeNull()
-    expect(connect).not.toHaveBeenCalled()
-  })
-
-  it('returns null (degrades to the Repair backstop) when the SSH connect fails', async () => {
-    vi.mocked(loadPrinters).mockReturnValue([enrolledWriteLayerRecord as never])
-    vi.mocked(getAdapter).mockReturnValue(writeLayerAdapter(true))
-    vi.mocked(connect).mockRejectedValue(new Error('connection refused'))
-    expect(await invokeCheckWriteLayer()).toBeNull()
+    expect(checkWriteLayer).toHaveBeenCalledWith('printer-1')
   })
 })
 
@@ -304,7 +267,7 @@ function resetOnPrinter() {
 
 function registerWithNoTokenWriteRunning() {
   registerWithTheManagedPrinterSaved()
-  vi.mocked(getAdapter).mockReturnValue(undefined)
+  vi.mocked(getAdapter).mockReturnValue({ workspaceRoot: '/opt/acme/b3d' } as never)
   registerIpc(() => progressWindow)
 }
 
