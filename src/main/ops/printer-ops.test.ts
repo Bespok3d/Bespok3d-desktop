@@ -44,7 +44,7 @@ import { AdapterRun } from '../adapters/adapter-run'
 import type { AdapterRunTarget } from '../adapters/adapter-run'
 import { adapterServing, fakeSandboxes, fakeSessions, fakeStepBehaviours, resetAdapterRunFakes } from '../adapters/adapter-run.test.helpers'
 import { openEscapeRun } from '../adapters/escape-run'
-import { recoverPackages } from '../daemon-client/client'
+import { recoverPackages, teardownDaemon } from '../daemon-client/client'
 import { loadPrinters, removePrinter, updatePrinter } from '../printers'
 import { restoreChangedFiles } from '../store/restore-changed-files'
 import { runRepair } from './daemon-ops'
@@ -231,5 +231,16 @@ describe('the login a printer operation uses', () => {
     await hoisted.handlers.get('printer:repair')?.({}, 'printer-1', '192.0.2.10', KEY_LOGIN_WITH_SU, true)
 
     expect(runRepair).toHaveBeenCalledWith(fakeWindow, 'printer-1', '192.0.2.10', KEY_LOGIN_WITH_SU, true)
+  })
+})
+
+describe('removing Bespok3d from the printer', () => {
+  it.each([
+    ['keeps settings and data unless asked', [], false],
+    ['removes settings and data when the user chose it', [true], true],
+  ])('%s', async (_case, extraArguments, removeData) => {
+    await runOp('printer:uninstall', ROOT_PASSWORD_LOGIN, ...extraArguments)
+
+    expect(vi.mocked(teardownDaemon).mock.calls[0][1]).toBe(removeData)
   })
 })

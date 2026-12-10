@@ -41,8 +41,9 @@ export const printersApi = {
   // Answers what re-applying the plugins did to each one, so a plugin left switched off can be reported.
   reactivate: (printerId: string, ip: string, login: PrinterLogin): Promise<BatchResult> =>
     ipcRenderer.invoke('printer:reactivate', printerId, ip, login),
-  uninstall: (printerId: string, ip: string, login: PrinterLogin): Promise<void> =>
-    ipcRenderer.invoke('printer:uninstall', printerId, ip, login),
+  // removeData: also remove the printer's Bespok3d config folder, settings and plugin data included.
+  uninstall: (printerId: string, ip: string, login: PrinterLogin, removeData?: boolean): Promise<void> =>
+    ipcRenderer.invoke('printer:uninstall', printerId, ip, login, removeData),
   // adapterId is for the reboot that follows a removal: the record is gone by then, and the adapter is
   // what knows how this printer is told to go down.
   reboot: (printerId: string, ip: string, login: PrinterLogin, adapterId?: string): Promise<void> =>

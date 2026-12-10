@@ -162,12 +162,13 @@ red, so nothing that has to stay green reads it. Editing `bundle.dev.json` is fr
 refresh. Editing `bundled-plugins.json` is a deliberate change to what the golden claims and ships
 with a refresh in the same change.
 
-**Nor does an unsaved experiment in a plugin repo turn it red.** A dev atom's displayed version
-carries `+dev.<hash8>`, a hash of that plugin's files as they sit on disk, so it moves on any working
-copy edit anywhere in `plugins/`. The fixture holds `+dev.local` in its place, and `working-copy` in
-place of each package fingerprint, a hash of those same files. Nothing ships that tag (a release
-build never builds dev atoms), and the rail checks each fingerprint against its own .b3 instead, so
-it loses no claim by not pinning either.
+**Nor does an unsaved experiment in a plugin repo turn it red.** Each package fingerprint is a hash
+of that plugin's files as they sit on disk, so it moves on any working copy edit anywhere in
+`plugins/`. The fixture holds `working-copy` in its place, and the rail checks each fingerprint
+against its own .b3 instead, so it loses no claim by not pinning it. A dev atom's version is
+`X.Y.Z-dev.N`, where N rises only when that plugin changed (counters in `dev-build-numbers.json`
+beside the bundle); a golden build starts from an empty output dir, so every N is 1 and needs no
+placeholder.
 
 This is the opposite of b3-builder's own equivalence golden, which is legacy output that can never be
 re-captured. Ours snapshots repos that still exist, so it is regenerated, not frozen.

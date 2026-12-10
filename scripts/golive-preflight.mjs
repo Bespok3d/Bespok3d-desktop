@@ -5,11 +5,10 @@ import { assertEqual, sequential } from './release-io.mjs'
 import { approvedCandidates, inspectIndex } from './golive-index.mjs'
 import { prepareApp, inspectApp } from './golive-app.mjs'
 import { prepareUnit, inspectTag, inspectLocalTag, inspectUnitAssets } from './golive-units.mjs'
-import { prepareWebsite } from './golive-website.mjs'
 import { verifySource } from './golive-sources.mjs'
 import { verifyStagedApp } from './golive-staged-app.mjs'
 
-export async function preflight(plan, services, preparation = { app: prepareApp, unit: prepareUnit, website: prepareWebsite, stagedApp: verifyStagedApp }) {
+export async function preflight(plan, services, preparation = { app: prepareApp, unit: prepareUnit, stagedApp: verifyStagedApp }) {
   await approvedCandidates(plan, services)
   const repositories = [...new Set([channelFor('live').releaseRepository, ...plan.units.map(function (unit) { return unit.repository }), plan.tooling.register.repository])]
   services.report.permissions = repositories.map(function (repository) { return services.host.permissions(repository) })
@@ -31,8 +30,7 @@ export async function preflight(plan, services, preparation = { app: prepareApp,
   await inspectIndex(plan, [], services)
   const app = await preparation.app(plan, services)
   await inspectApp(app, services)
-  const website = await preparation.website(plan, services)
-  services.report.preflight = { status: 'verified', app: { version: plan.liveVersion, sourceCommit: app.sourceCommit }, units: units.map(function (unit) { return { name: unit.name, candidateSource: unit.sourceCommit, liveSource: unit.live.sourceCommit, tag: unit.tag, receipt: unit.receipt } }), website: { project: website.project, expectedSha256: website.expectedSha256 } }
+  services.report.preflight = { status: 'verified', app: { version: plan.liveVersion, sourceCommit: app.sourceCommit }, units: units.map(function (unit) { return { name: unit.name, candidateSource: unit.sourceCommit, liveSource: unit.live.sourceCommit, tag: unit.tag, receipt: unit.receipt } }) }
   services.saveReport()
-  return { app, units, website }
+  return { app, units }
 }

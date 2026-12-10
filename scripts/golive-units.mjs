@@ -7,6 +7,7 @@ import { digest, assertEqual, git } from './release-io.mjs'
 import { unitTag } from './golive-candidate.mjs'
 import { verifyUnitSource } from './golive-sources.mjs'
 import { waitUntil } from './golive-github.mjs'
+import { liveVersionOf } from './candidate-version.mjs'
 
 export async function prepareUnit(unit, plan, services) {
   const root = verifyUnitSource(unit, plan, services)
@@ -22,7 +23,7 @@ export async function prepareUnit(unit, plan, services) {
   await services.http.file(unit.download_url, candidatePath)
   assertEqual(digest(readFileSync(candidatePath)), unit.sha256, `${unit.name} approved candidate bytes`)
   await services.tooling.verifyPackage(candidatePath, services.publicKey, unit.packageSignature === 'verified')
-  const livePath = join(root, 'dist', `${unit.name}-${unit.version.slice(0, -4)}.b3`)
+  const livePath = join(root, 'dist', `${unit.name}-${liveVersionOf(unit.version)}.b3`)
   const liveSignature = services.tooling.packageContents(livePath).entries.has('manifest.json.sig') ? 'verified' : 'unsigned'
   assertEqual(liveSignature, unit.packageSignature, `${unit.name} changed Live signature result`)
   services.tooling.comparePromotionPackages(candidatePath, livePath, unit.version, unit.daemon === true)

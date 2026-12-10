@@ -11,7 +11,6 @@
 // release is answered by regenerating the fixture and never by hand-editing it.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,7 +21,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 
 export const APP_REPO_DIR = dirname(HERE)
 export const WORKSPACE_DIR = dirname(APP_REPO_DIR)
-export const B3_BUILDER_DIR = join(WORKSPACE_DIR, 'b3-builder')
+export const B3_BUILDER_DIR = join(APP_REPO_DIR, 'node_modules', '@bespok3d', 'builder')
 export const PLUGIN_SOURCES_DIR = join(WORKSPACE_DIR, 'plugins')
 export const GOLDEN_DIR = join(HERE, 'test', 'golden', 'monorepo')
 export const GOLDEN_INDEX_PATH = join(GOLDEN_DIR, 'index.json')
@@ -46,13 +45,6 @@ export function hasPluginSources() {
   return existsSync(PLUGIN_SOURCES_DIR)
 }
 
-export function ensureBuilderBuilt() {
-  if (!existsSync(join(B3_BUILDER_DIR, 'node_modules'))) {
-    execFileSync('npm', ['install'], { cwd: B3_BUILDER_DIR, stdio: 'inherit' })
-  }
-  execFileSync('npm', ['run', 'build', '--silent'], { cwd: B3_BUILDER_DIR, stdio: 'inherit' })
-}
-
 // The golden pins an UNSIGNED build. A signed build derives its publisher from whichever key the shell
 // happens to carry, so without this a refresh (or a rail) run from a publishing shell would rewrite the
 // fixture for that one key, and the next run from any other shell would disagree with it.
@@ -66,22 +58,17 @@ export async function buildGoldenBundle(outputDir) {
   }
 }
 
-// `+dev.<hash8>` is a hash of the plugin's files AS THEY SIT ON DISK, so it moves whenever anyone
+// A package fingerprint is a hash of the plugin's files AS THEY SIT ON DISK, so it moves whenever anyone
 // edits a plugin repo working copy, released or not. The fixture holds a placeholder in its place: a
 // rail that pinned the real hash went red for whoever happened to have an unsaved experiment in a
 // sibling repo, which is the same "my local file turned your check red" defect as reading a
-// developer's own bundle.dev.json. Nothing ships this tag (a release build never builds dev atoms),
-// so pinning it bought nothing. A package fingerprint is a hash of those same files, so it moves the
-// same way and gets the same placeholder.
-const DEV_BUILD_TAG = /\+dev\.[0-9a-f]{8}/g
-const DEV_BUILD_TAG_PLACEHOLDER = '+dev.local'
+// developer's own bundle.dev.json. The -dev.N build number needs no placeholder: every golden build
+// starts from an empty output dir, so each number is handed out fresh and the same every run.
 const PACKAGE_FINGERPRINT = /"fingerprint":"[0-9a-f]{64}"/g
 const PACKAGE_FINGERPRINT_PLACEHOLDER = '"fingerprint":"working-copy"'
 
 export function withoutWorkingCopyHashes(index) {
-  const indexText = JSON.stringify(index)
-    .replace(DEV_BUILD_TAG, DEV_BUILD_TAG_PLACEHOLDER)
-    .replace(PACKAGE_FINGERPRINT, PACKAGE_FINGERPRINT_PLACEHOLDER)
+  const indexText = JSON.stringify(index).replace(PACKAGE_FINGERPRINT, PACKAGE_FINGERPRINT_PLACEHOLDER)
 
   return JSON.parse(indexText)
 }

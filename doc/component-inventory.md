@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-305 exported components + hooks across 22 areas.
+307 exported components + hooks across 22 areas.
 
 ## Common primitives
 
@@ -304,6 +304,7 @@ as you touch the file.
 - `PublishedKeysSection` (component) - [components/settings/panes/keys/PublishedKeysSection.tsx](../src/renderer/src/components/settings/panes/keys/PublishedKeysSection.tsx)
 - `PurposeChip` (component) - [components/settings/panes/keys/PurposeChip.tsx](../src/renderer/src/components/settings/panes/keys/PurposeChip.tsx)
 - `RegionFormatsGroup` (component) - [components/settings/panes/language/region-formats-group.tsx](../src/renderer/src/components/settings/panes/language/region-formats-group.tsx)
+- `RemovalToggle` (component) - [components/settings/panes/printers/removal-toggle.tsx](../src/renderer/src/components/settings/panes/printers/removal-toggle.tsx) - One opt-in in a removal dialog: a switch, what it does, and what that costs. The Remove dialog asks
 - `RepoAdder` (component) - [components/settings/panes/git-host/repo-adder.tsx](../src/renderer/src/components/settings/panes/git-host/repo-adder.tsx)
 - `RepoListSection` (component) - [components/settings/panes/git-host/repos.tsx](../src/renderer/src/components/settings/panes/git-host/repos.tsx)
 - `RepositoriesPane` (component) - [components/settings/panes/RepositoriesPane.tsx](../src/renderer/src/components/settings/panes/RepositoriesPane.tsx)
@@ -358,6 +359,7 @@ as you touch the file.
 - `useAppI18n` (hook) - [app/locale.ts](../src/renderer/src/app/locale.ts) - The stored preference is either a locale code or 'system' (follow the OS), and 'system' is what a
 - `useB3dDeepLinks` (hook) - [app/deep-links.ts](../src/renderer/src/app/deep-links.ts) - A b3d:// link the OS handed us (window.b3d.onB3dOpen) maps to an in-app navigation; every route is
 - `useEnrollGate` (hook) - [app/enroll-gate.ts](../src/renderer/src/app/enroll-gate.ts) - Decide whether adding/enrolling a printer opens enrollment, the access request, or the root-access
+- `useMenuOpensSettings` (hook) - [app/menu-settings.ts](../src/renderer/src/app/menu-settings.ts) - The app menu's three ways into Settings: "Settings…" (Cmd+, / Ctrl+,) opens it where the header's
 - `usePaneSelection` (hook) - [app/pane-selection.ts](../src/renderer/src/app/pane-selection.ts) - Which pane the window shows (the plugin store or the workbench) and which plugin page the store
 - `usePluginVars` (hook) - [app/plugin-vars.ts](../src/renderer/src/app/plugin-vars.ts) - The renderer's one owner of the scoped plugin-vars store: boot migration (v1 flat map to v2
 

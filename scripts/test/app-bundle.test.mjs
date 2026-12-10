@@ -15,7 +15,7 @@
 // version-bearing .b3 filename) straight through from each manifest, so a golden that froze their
 // VALUES asserted the plugins' content rather than buildBundle's orchestration, and every legitimate
 // plugin release turned this rail red: it sat red on camera-hw-accel 0.1.6 -> 0.1.8 plus two rebaked
-// +dev hashes, none of which say anything about the code under test. Those fields are now asserted by
+// dev hashes, none of which say anything about the code under test. Those fields are now asserted by
 // SHAPE and the golden pins everything else exactly. Staged docs are checked against the SOURCE doc
 // tree rather than a frozen digest map, which is strictly stronger (it proves a faithful copy of what
 // actually ships) and cannot rot.
@@ -62,7 +62,6 @@ import {
   builderAdapterPackage,
   builderCore,
   builderDependency,
-  ensureBuilderBuilt,
   makeScratchOutputDir,
 } from './builder-checkout.mjs'
 
@@ -72,7 +71,7 @@ import {
 // is there and they run, so this can never quietly stand in for the real thing.
 const NEEDS_PLUGIN_SOURCES = hasPluginSources() ? {} : { skip: `no plugin repos at ${PLUGIN_SOURCES_DIR}` }
 
-// One real bundle for the whole file: a run compiles the sibling builder and writes ~60MB of packages,
+// One real bundle for the whole file: a run writes ~60MB of packages,
 // and every rail below asks a different question of the same build.
 const goldenBundleRun = { built: null }
 
@@ -83,7 +82,6 @@ function bundledOnce() {
 }
 
 async function buildBundleForRails() {
-  ensureBuilderBuilt()
   const outputDir = makeScratchOutputDir('app-bundle-')
   const built = await buildGoldenBundle(outputDir)
 
@@ -166,14 +164,16 @@ function withoutVolatileValues(index) {
 // What the blanking gives up, bought back as a shape assertion: a passthrough field may move, but it
 // still has to be a well-formed value and the .b3 filename still has to agree with the entry it serves.
 function assertPassthroughWellFormed(entry) {
-  assert.match(entry.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+dev\.[0-9a-f]{8})?$/, `${entry.name}: malformed version`)
+  assert.match(entry.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, `${entry.name}: malformed version`)
   assert.match(entry.updated_at, /^\d{4}-\d{2}-\d{2}/, `${entry.name}: malformed updated_at`)
   if (!('download_url' in entry)) return
-  const cleanVersion = entry.version.split('+')[0]
-  assert.equal(entry.download_url, `${entry.name}-${cleanVersion}.b3`, `${entry.name}: download_url disagrees with version`)
+  assert.equal(entry.download_url, `${entry.name}-${entry.version}.b3`, `${entry.name}: download_url disagrees with version`)
 }
 
 const LIST_PUBLIC_KEY_PATH = join(WORKSPACE_DIR, 'main-index', 'keys', 'bespok3d-list.pub.asc')
+
+// The list key lives in the main-index repo, which a checkout of this repo alone does not have.
+const NEEDS_LIST_PUBLIC_KEY = existsSync(LIST_PUBLIC_KEY_PATH) ? {} : { skip: `no list public key at ${LIST_PUBLIC_KEY_PATH}` }
 const APP_VERIFY_PATH = join(APP_REPO_DIR, 'src', 'main', 'registry', 'resolve', 'verify.ts')
 
 // The armored key the APP carries as its trust anchor, read out of its source rather than imported:
@@ -281,7 +281,6 @@ test(
     const bundleList = JSON.parse(readFileSync(join(APP_REPO_DIR, 'scripts', 'bundle.json'), 'utf8')).bundle
     assert.deepEqual([...bundleList].sort(), ['bespok3d-daemon', 'snapmaker-u1'])
 
-    ensureBuilderBuilt()
     const openpgp = builderDependency('openpgp')
     const generated = await openpgp.generateKey({
       userIDs: [{ name: 'Throwaway Bundle Signer', email: 'signer@example.invalid' }],
@@ -316,7 +315,6 @@ test(
   'a release build refuses to ship an unsigned bundled package',
   { timeout: 120_000, ...NEEDS_STAGED_SYSTEM_PACKAGES },
   async () => {
-    ensureBuilderBuilt()
     const outputDir = makeScratchOutputDir('unsigned-release-')
     const savedKey = process.env[SIGNING_KEY_VAR]
     delete process.env[SIGNING_KEY_VAR]
@@ -339,7 +337,6 @@ test(
   'a keyless dev build still succeeds',
   { timeout: 120_000, ...NEEDS_STAGED_SYSTEM_PACKAGES },
   async () => {
-    ensureBuilderBuilt()
     const outputDir = makeScratchOutputDir('keyless-dev-')
     const savedKey = process.env[SIGNING_KEY_VAR]
     delete process.env[SIGNING_KEY_VAR]
@@ -364,8 +361,7 @@ test(
 // app's verify.ts, which the app pins as its install-time trust anchor). If those two ever name different
 // keys, every bundled package the app installs is refused as signed-by-an-unpinned-key, which is a hard
 // PackageRefusedError rather than a downgrade. This fails the moment one side is rotated without the other.
-test('the key the bundled build signs with is the key the app pins as its trust anchor', async () => {
-  ensureBuilderBuilt()
+test('the key the bundled build signs with is the key the app pins as its trust anchor', { ...NEEDS_LIST_PUBLIC_KEY }, async () => {
   const core = await builderCore()
 
   const listKeyFingerprint = await core.publicKeyFingerprint(readFileSync(LIST_PUBLIC_KEY_PATH, 'utf8'))
@@ -374,15 +370,14 @@ test('the key the bundled build signs with is the key the app pins as its trust 
   assert.equal(listKeyFingerprint, appAnchorFingerprint)
 })
 
-// Single-source-of-truth guard (relay packet 4 fix). app-bundle.mjs cannot import b3-builder's built
-// core on its pure buildIndex path (the app's vitest loads buildIndex without building the sibling
-// repo), so it MIRRORS the canonical catalog-entry primitives. Per the SoT rule, an unavoidable mirror
+// Single-source-of-truth guard (relay packet 4 fix). app-bundle.mjs does not import b3-builder's
+// core on its pure buildIndex path (the app's vitest loads buildIndex without loading the builder),
+// so it MIRRORS the canonical catalog-entry primitives. Per the SoT rule, an unavoidable mirror
 // gets a drift test that fails on divergence. This asserts the app's bundled index entry agrees with
 // b3-builder's canonical sharedEntryFields on every field the two flavors SHARE. The app entry adds
 // resolved deps + a disk-relative doc_url + a download_url on top: that is the caller-specific flavor,
 // deliberately not shared, so it is not asserted here.
 test('bundled index entry does not drift from b3-builder core on the shared catalog base', async () => {
-  ensureBuilderBuilt()
   const core = await builderCore()
   const manifest = {
     name: 'sample-plugin',
@@ -428,7 +423,6 @@ const BUNDLED_ADAPTER_DOWNLOAD_URL = 'sample-printer-1.2.0-pre.b3'
 const BUNDLED_ADAPTER_DOC_URL = 'sample-printer/doc/README.md'
 
 test('bundled adapter entry does not drift from b3-builder core', async () => {
-  ensureBuilderBuilt()
   const adapterPackage = await builderAdapterPackage()
   const manifest = {
     kind: 'adapter',
@@ -457,7 +451,7 @@ test('bundled adapter entry does not drift from b3-builder core', async () => {
     changelog: 'doc/CHANGELOG.md',
   }
 
-  const { fingerprint, ...appEntry } = buildIndex([manifest], {}, undefined, { 'sample-printer-1.2.0-pre.b3': 'sha256:packed' }).adapters[0]
+  const { fingerprint, ...appEntry } = buildIndex([manifest], undefined, { 'sample-printer-1.2.0-pre.b3': 'sha256:packed' }).adapters[0]
   const { kind, ...coreEntry } = adapterPackage.buildAdapterAtom(manifest, BUNDLED_ADAPTER_DOWNLOAD_URL, BUNDLED_ADAPTER_DOC_URL)
 
   assert.equal(fingerprint, 'sha256:packed')

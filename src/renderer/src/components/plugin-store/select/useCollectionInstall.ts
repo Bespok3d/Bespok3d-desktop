@@ -37,7 +37,7 @@ export function useCollectionInstall(deps: BatchInstallContext): CollectionInsta
     const specs = gatedInstallSpecs(t, memberIds, deps, captured)
     if (specs.length === 0) return
 
-    deps.onInstallSelected(deps.printerId, specs)
+    deps.onInstallSelected(deps.printerId, specs, captured)
   }
 
   function installMembers(missing: Plugin[]) {

@@ -6,6 +6,7 @@ import type { BatchFailure, BatchVariant } from './variant'
 import type { BatchProgressState } from './progress'
 import type { BatchResult } from '../../../../main/daemon-client/batch-result'
 import type { PluginMigration } from '../plugin-store/migrations'
+import { carriesNoSettings, withLeavingSettings } from '../plugin-store/leaving-settings'
 
 // The slots of useBatchOps a migration drives. It reuses the install batch's busy flag and result
 // modals wholesale: a migration is an install batch with at most one extra leg in front of it, so a
@@ -48,6 +49,21 @@ function memberInstallAfterRemoval(deps: MigrateDeps, printerId: string, specs: 
   }
 }
 
+// Read before the removal, because the removal takes the leaving plugin's settings with it. A read
+// that fails stops the switch: going on would quietly put defaults where the user's values were.
+export async function withLeavingPluginSettings(printerId: string, migration: PluginMigration): Promise<PluginMigration> {
+  if (!migration.settingsToCarry || carriesNoSettings(migration.settingsToCarry)) return migration
+  const leavingVars = await window.b3d.store.pluginConfig(printerId, migration.migratingPluginId)
+
+  return { ...migration, arrivingSpecs: withLeavingSettings(migration.arrivingSpecs, migration.settingsToCarry, leavingVars ?? {}) }
+}
+
+async function removeThenInstall(deps: MigrateDeps, printerId: string, migration: PluginMigration) {
+  const carried = await withLeavingPluginSettings(printerId, migration)
+  const removal = await window.b3d.store.uninstallBatch(printerId, [migration.migratingPluginId], false)
+  memberInstallAfterRemoval(deps, printerId, carried.arrivingSpecs)(removal)
+}
+
 function migrationVariant(migration: PluginMigration): BatchVariant {
   return migration.comingOffThePrinter ? 'migration' : 'migration-in-place'
 }
@@ -62,8 +78,7 @@ function sendTheChange(deps: MigrateDeps, printerId: string, migration: PluginMi
 
     return
   }
-  window.b3d.store.uninstallBatch(printerId, [migration.migratingPluginId], false)
-    .then(memberInstallAfterRemoval(deps, printerId, migration.arrivingSpecs))
+  removeThenInstall(deps, printerId, migration)
     .catch(deps.batchDidNotRun('migration', printerId, deps.setInstallingBatch))
 }
 

@@ -10,12 +10,13 @@ describe('which ops reboot the printer when they finish', () => {
     expect(postOpReboot('reactivate', false)).toBe('wait-for-the-printer')
   })
 
-  it('reboots behind the success screen after bespok3d is removed', () => {
+  it('reboots behind the success screen after bespok3d is removed, with or without its settings and data', () => {
     expect(postOpReboot('uninstall', false)).toBe('reboot-behind-the-success-screen')
+    expect(postOpReboot('uninstall-with-data', false)).toBe('reboot-behind-the-success-screen')
   })
 
   it('never touches a printer that is printing', () => {
-    const ops: EnrollMode[] = ['deactivate', 'reactivate', 'uninstall']
+    const ops: EnrollMode[] = ['deactivate', 'reactivate', 'uninstall', 'uninstall-with-data']
     ops.forEach((mode) => expect(postOpReboot(mode, true)).toBe('no-reboot'))
   })
 

@@ -82,6 +82,7 @@ function sshLifecycleStarters(printer: Printer, startOp: (invoke: () => Promise<
     startDeactivate: starterFor(printers.deactivate),
     startReactivate: starterFor(reactivateThenTellOfPluginsLeftOff),
     startUninstall: starterFor(printers.uninstall),
+    startUninstallWithData: (login: PrinterLogin) => startOp(() => printers.uninstall(printer.id, printer.ip, login, true)),
     startReboot: starterFor(printers.reboot),
     // Repair is the one op on this list the Force menu launches, so it is the one that carries the flag.
     startRepair: (login: PrinterLogin) => startOp(() => printers.repair(printer.id, printer.ip, login, forced)),

@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { resolve } from 'path'
+
+export const ESCAPE_HARNESS_TESTS = 'src/main/adapter-sandbox/escape-harness/*.test.ts'
 
 export default defineConfig({
   // A test run is keyless by construction, so no test can reach the analytics host even by accident.
@@ -26,7 +28,14 @@ export default defineConfig({
     environment: 'node',
     setupFiles: [resolve(__dirname, 'src/renderer/src/test/dom-storage.ts')],
     css: false,
+    // Node 25+ defines its own globalThis.localStorage (undefined without --localstorage-file). Vitest
+    // only overrides a global the jsdom window shares when it is on its fixed key list, and
+    // localStorage is not, so the jsdom tests would see Node's undefined one instead of jsdom's.
+    execArgv: ['--no-experimental-webstorage'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', './tools/**/*.test.ts'],
+    // The escape harness drives a real Electron with its own time limits. Beside a few hundred test
+    // files it starves for CPU and times out, so it runs alone after them (vitest.escape-harness.config.ts).
+    exclude: [...configDefaults.exclude, ESCAPE_HARNESS_TESTS],
     coverage: {
       provider: 'v8',
       all: true,

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/main/index.ts",
     "src/main/env.d.ts",
@@ -10,6 +10,7 @@
     "src/renderer/src/main.tsx",
     "electron.vite.config.ts",
     "vitest.invitro.config.ts",
+    "vitest.escape-harness.config.ts",
     "src/**/*.test.{ts,tsx}",
     "src/**/*.prop.test.ts",
     "src/**/*.stories.tsx",

@@ -59,6 +59,13 @@ function finishWindow(mode: EnrollMode) {
   return deps
 }
 
+describe('the printer Bespok3d was removed from', () => {
+  it('is forgotten by the app, whether or not its settings and data went too', () => {
+    expect(finishWindow('uninstall').removePrinter).toHaveBeenCalledWith('printer-1')
+    expect(finishWindow('uninstall-with-data').removePrinter).toHaveBeenCalledWith('printer-1')
+  })
+})
+
 // A recover the app could not restart after leaves its check to the restart the user makes from the
 // restart window, and only the app ever asks the printer for it.
 describe('the restart the user made from the restart window', () => {

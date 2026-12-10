@@ -16,7 +16,9 @@ import type { BatchMemberContext } from '../batch-gate'
 // batch. Shared by the multi-select batch flow and the collection install-all flow.
 export interface BatchInstallContext extends BatchMemberContext {
   onSaveVars?: (save: PluginVarsSave) => void
-  onInstallSelected?: (printerId: string, specs: PluginUpdateSpec[]) => void
+  // captured: the values the user confirmed in the config form, per plugin, for a caller that must
+  // tell a confirmed value from a default.
+  onInstallSelected?: (printerId: string, specs: PluginUpdateSpec[], captured?: CapturedPluginValues) => void
   scopeFor?: (field: PluginConfigField) => ScopeChoice
 }
 

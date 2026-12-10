@@ -62,7 +62,7 @@ describe('buildIndex adapters section', () => {
 
   it('writes the entry the app opens offline: no kind, its sdk, its .b3 and its packed fingerprint', () => {
     const packedFingerprints = { 'sample-printer-1.2.0-pre.b3': 'sha256:adapter' }
-    const index: BuiltIndex = buildIndex([ADAPTER_MANIFEST], {}, undefined, packedFingerprints)
+    const index: BuiltIndex = buildIndex([ADAPTER_MANIFEST], undefined, packedFingerprints)
     const adapterEntry = (index.adapters ?? [])[0]
 
     expect(adapterEntry).not.toHaveProperty('kind')
@@ -76,12 +76,6 @@ describe('buildIndex adapters section', () => {
       discovery: ADAPTER_MANIFEST.discovery,
       step_labels: ADAPTER_MANIFEST.step_labels,
     })
-  })
-
-  it('never puts a dev build tag on the adapter version, which must match its packed manifest', () => {
-    const index: BuiltIndex = buildIndex([ADAPTER_MANIFEST], { 'sample-printer@1.2.0-pre': '+dev.1234abcd' })
-
-    expect((index.adapters ?? [])[0].version).toBe('1.2.0-pre')
   })
 
   it('counts the adapter when it names the newest update', () => {

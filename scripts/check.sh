@@ -110,8 +110,10 @@ echo "TypeScript app"
 if [ "$RUN_TS" -eq 1 ]; then
     if [ "$MODE" = "smart" ]; then
         run_check "vitest (changed vs HEAD)" npm --prefix "$APP_DIR" run test -- --changed HEAD
+        run_check "sandbox escape harness"   npm --prefix "$APP_DIR" run test:escape-harness -- --changed HEAD --passWithNoTests
     else
         run_check "vitest (unit tests)"      npm --prefix "$APP_DIR" run test
+        run_check "sandbox escape harness"   npm --prefix "$APP_DIR" run test:escape-harness
     fi
 
     # eslint: smart mode lints only the changed, still-existing app sources. Falls back to a full lint
@@ -224,13 +226,17 @@ if [ "$RUN_SHELL" -eq 1 ]; then
     # The dev menu-bar rail: proves node_modules' Electron.app is still renamed (and re-signed) so a
     # dev run reads "Bespok3d Dev" in the macOS menu bar instead of "Electron".
     run_check "dev menu-bar name rail" node --test "$REPO_ROOT/scripts/test/dev-bundle-name.test.mjs"
+    # The dev build number rail: a plugin not on Live ships as X.Y.Z-dev.N and N moves only on a change.
+    run_check "dev build number rail" node --test "$REPO_ROOT/scripts/test/dev-build-number.test.mjs"
+    # The doc video cap rail: every packed plugin, the ones not on Live included, keeps doc videos under 15 MiB.
+    run_check "doc video cap rail" node --test "$REPO_ROOT/scripts/test/doc-video-cap.test.mjs"
 
     # Release targets share one entry point but have distinct package versions and publication rules.
     run_check "release version rail" node --test "$REPO_ROOT/scripts/test/release-bump.test.mjs"
 
     run_check "macOS signing route rail" node --test "$REPO_ROOT/scripts/test/mac-signing.test.mjs"
     run_check "release target dispatch rail" node --test "$REPO_ROOT/scripts/test/release-targets.test.mjs"
-    run_check "go-live orchestration and anonymous verifier" node --test "$REPO_ROOT/scripts/test/golive-run.test.mjs" "$REPO_ROOT/scripts/test/golive-candidate.test.mjs" "$REPO_ROOT/scripts/test/golive-effects.test.mjs" "$REPO_ROOT/scripts/test/golive-index.test.mjs" "$REPO_ROOT/scripts/test/golive-website.test.mjs" "$REPO_ROOT/scripts/test/verify-live.test.mjs"
+    run_check "go-live orchestration and anonymous verifier" node --test "$REPO_ROOT/scripts/test/golive-run.test.mjs" "$REPO_ROOT/scripts/test/golive-candidate.test.mjs" "$REPO_ROOT/scripts/test/golive-effects.test.mjs" "$REPO_ROOT/scripts/test/golive-index.test.mjs" "$REPO_ROOT/scripts/test/verify-live.test.mjs"
     if [ -n "${B3D_RELEASE_INTEGRATION_WORKSPACE:-}" ]; then
         run_check "actual consumer go-live rehearsal" node --test "$REPO_ROOT/scripts/test/golive-integration.test.mjs"
     fi
@@ -240,11 +246,8 @@ if [ "$RUN_SHELL" -eq 1 ]; then
     # copy already installed then refuses every later update, permanently.
     run_check "windows update signing rail" node --test "$REPO_ROOT/scripts/test/release-signing.test.mjs"
 
-    # Live publishes normally; Staging is always a prerelease and cannot alter the website.
+    # Live publishes normally; Staging is always a prerelease.
     run_check "release kind rail" node --test "$REPO_ROOT/scripts/test/release-publish-kind.test.mjs"
-
-    # The landing page's download buttons are generated: if this breaks, the page offers four dead links.
-    run_check "web downloads rail" node --test "$REPO_ROOT/scripts/test/web-downloads.test.mjs"
 
     # v0.7.5-beta went out with no Linux Flatpak and nothing said so: a platform can go missing in
     # silence, in the build and again on the release.

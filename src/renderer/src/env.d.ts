@@ -9,7 +9,6 @@ import type { B3dApi } from '../../preload'
 // (the daemon credentials never cross IPC), so the renderer's PrinterRecord type cannot carry them.
 export type { DiscoveredPrinterRecord } from '../../main/mdns'
 export type { PublicPrinterRecord as PrinterRecord } from '../../main/printers'
-export type { Endpoint } from '@bespok3d/contract'
 export type { Catalog } from '../../main/registry'
 
 declare global {

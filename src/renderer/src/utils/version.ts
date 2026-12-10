@@ -10,3 +10,9 @@ export function versionLabel(t: TFunction, version: string, swVersion?: string):
 
   return `v${swVersion} ${t('store.plugin_version_note', { version })}`
 }
+
+// An update read as the step it takes: the build on the printer, then the build it becomes. The plugin
+// versions are shown, not the packaged upstream ones, because the plugin version is what every build moves.
+export function updateStepLabel(installedVersion: string, offeredVersion: string): string {
+  return `v${installedVersion} → v${offeredVersion}`
+}

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // v0.7.5-beta went out without the Linux Flatpak, and nothing said so: the build ran, the upload ran,
-// the landing page linked a file that was never there. Nothing anywhere held the list of what a cut
+// a download link pointed at a file that was never there. Nothing anywhere held the list of what a cut
 // is made of, so a platform could go missing in silence. This proves the list is complete, that a
 // build missing a platform is refused by name, that a stale updater file is caught before it points
 // every installed copy at a download that does not exist, and that a half-finished upload is caught
@@ -13,7 +13,7 @@ import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { assetName, releaseArtifacts, releaseInstallers, updaterFeeds, websiteDownloads } from '../release-manifest.mjs'
+import { assetName, releaseArtifacts, releaseInstallers, updaterFeeds } from '../release-manifest.mjs'
 import electronBuilderConfigForEnvironment, { electronBuilderConfig } from '../electron-builder.config.mjs'
 import { liveVersion, versionForChannel, versionLabelError } from '../channels.mjs'
 
@@ -259,16 +259,6 @@ test('an upload that died halfway is caught, not read as present', () => {
 
   assert.equal(half.status, 1)
   assert.match(half.output, /bytes on the release and/)
-})
-
-test('the landing page can only link downloads the cut produces', () => {
-  const served = releaseArtifacts(VERSION).map(function (artifact) {
-    return assetName(artifact.built)
-  })
-
-  websiteDownloads(VERSION).forEach(function (download) {
-    assert.ok(served.includes(download.asset), `the page links ${download.asset}, which no cut produces`)
-  })
 })
 
 // The 0.7.6-beta cut then lost the Flatpak a second way: the Linux runtimes the build sits on live

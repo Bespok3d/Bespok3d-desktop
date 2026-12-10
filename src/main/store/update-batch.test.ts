@@ -134,9 +134,9 @@ describe('orderedBatchPluginIds', () => {
   it('walks a dependency of a dependency, deepest first', () => {
     const catalog = [
       { ...LISTED_ENTRY, name: 'force-bed-mesh', deps: ['print-prefs-core'] },
-      { ...LISTED_ENTRY, name: 'print-prefs-core', deps: ['u1-tools'] },
+      { ...LISTED_ENTRY, name: 'print-prefs-core', deps: ['spools-and-tools'] },
     ] as MergedEntry[]
-    expect(orderedBatchPluginIds(catalog, [{ pluginId: 'force-bed-mesh' }], [])).toEqual(['u1-tools', 'print-prefs-core', 'force-bed-mesh'])
+    expect(orderedBatchPluginIds(catalog, [{ pluginId: 'force-bed-mesh' }], [])).toEqual(['spools-and-tools', 'print-prefs-core', 'force-bed-mesh'])
   })
 })
 

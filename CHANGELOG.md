@@ -2,7 +2,40 @@
 
 ---
 
-## 0.7.7-beta - unreleased
+## 0.7.8-beta - unreleased
+
+### Plugins from other people carry their own badge
+
+The Bespok3d list also holds plugins other people wrote. Before, they showed the Bespok3d badge.
+Now each one shows "Community verified" when its author's own signing key is found on the account
+that ships it, and "Unsigned" when it is not.
+
+### A plugin split in several keeps your settings
+
+When a plugin becomes several smaller plugins, the new ones now start with the values you had set
+on the old one. Before, they started with their defaults. If the app cannot read the old values,
+it stops before removing anything.
+
+### The store shows what an update changes
+
+A card with an update waiting shows the version on the printer and the one it becomes, like
+"v0.1.2 → v0.1.3".
+
+## 0.7.7-beta - 2026-11-30
+
+### Settings open with the usual shortcut
+
+Settings had no keyboard shortcut. Press Cmd+, on a Mac, or Ctrl+, on Windows and Linux, to open
+them, as in most desktop apps. The menu has a Settings item too: in the Bespok3d menu on a Mac, and
+at the top of the File menu elsewhere.
+
+### Removing Bespok3d can take its settings and data too
+
+Removing Bespok3d from a printer kept its settings folder on the printer: plugin data such as spool
+records, and any config files you put there yourself. Remove Bespok3d, and the remove-printer window
+when it also removes Bespok3d from the printer, now offer "Also remove settings and data", off by
+default. Turned on, the printer removes that folder as well. It is offered only on a printer whose
+Bespok3d service and adapter are new enough to do it (0.16.0 and 0.3.0).
 
 ### The app tells you when the printer screen is stuck
 

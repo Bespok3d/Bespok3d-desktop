@@ -71,19 +71,19 @@ async function runReactivate(win: BrowserWindow, printerId: string, ip: string, 
   return reapplied
 }
 
-function teardownDaemonStep(record: PrinterRecord): OpStep {
+function teardownDaemonStep(record: PrinterRecord, removeData: boolean): OpStep {
   return {
     id: 'teardown-daemon',
     label: 'Uninstalling plugins',
     detail: 'Daemon uninstalls all plugins and reverts applied patches',
-    run: async () => { await teardownDaemon(record) },
+    run: async () => { await teardownDaemon(record, removeData) },
   }
 }
 
-async function runUninstall(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin): Promise<void> {
+async function runUninstall(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin, removeData: boolean): Promise<void> {
   const record = getManagedRecord(printerId)
   const run = await openOpRun(record.adapter, opRunTarget(printerId, ip, login, record))
-  await runAdapterOp(win, printerId, run, daemonThenDevice(run, teardownDaemonStep(record), run.adapter.metadata.lifecycle.remove))
+  await runAdapterOp(win, printerId, run, daemonThenDevice(run, teardownDaemonStep(record, removeData), run.adapter.metadata.lifecycle.remove))
   removePrinter(printerId)
 }
 
@@ -130,8 +130,8 @@ export function registerPrinterOperationHandlers(getMainWindow: () => BrowserWin
   ipcMain.handle('printer:reactivate', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
     runReactivate(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:uninstall', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
-    runUninstall(getMainWindow(), printerId, await opAddress(printerId, ip), login)
+  ipcMain.handle('printer:uninstall', async (_ev, printerId: string, ip: string, login: PrinterLogin, removeData?: boolean) =>
+    runUninstall(getMainWindow(), printerId, await opAddress(printerId, ip), login, removeData === true)
   )
   ipcMain.handle('printer:reboot', async (_ev, printerId: string, ip: string, login: PrinterLogin, adapterId?: string) =>
     runReboot(getMainWindow(), printerId, await opAddress(printerId, ip), login, adapterId)

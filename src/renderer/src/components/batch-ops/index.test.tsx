@@ -70,12 +70,12 @@ function RecoverHarness({ onRestart }: { onRestart: (printerId: string) => Promi
 
 // A plugin that became a collection migrates in one run: the retired plugin comes off the printer
 // first, then the member plugins go on. Wired the way the app wires it, uninstall report included.
-function MigrateHarness({ specs }: { specs: PluginUpdateSpec[] }) {
+function MigrateHarness({ specs, settingsToCarry }: { specs: PluginUpdateSpec[], settingsToCarry?: Record<string, string[]> }) {
   const batchOps = useBatchOps([], () => {}, (startInstall) => startInstall(), ignoreRestart, false)
 
   return (
     <>
-      <button type="button" onClick={() => batchOps.runMigrateBatch('printer-1', { migratingPluginId: 'klipper-motion', comingOffThePrinter: true, arrivingSpecs: specs })}>migrate</button>
+      <button type="button" onClick={() => batchOps.runMigrateBatch('printer-1', { migratingPluginId: 'klipper-motion', comingOffThePrinter: true, arrivingSpecs: specs, settingsToCarry })}>migrate</button>
       <BatchOpModal
         variant={batchOps.installBatchVariant}
         busy={false}
@@ -244,7 +244,7 @@ describe('migrating a plugin that became a collection', () => {
 
     await user.click(screen.getByRole('button', { name: 'migrate' }))
 
-    expect(uninstallBatch).toHaveBeenCalledWith('printer-1', ['klipper-motion'], false)
+    await waitFor(() => expect(uninstallBatch).toHaveBeenCalledWith('printer-1', ['klipper-motion'], false))
     await waitFor(() => expect(installBatch).toHaveBeenCalledWith('printer-1', [{ pluginId: 'input-shaper' }]))
   })
 
@@ -267,6 +267,37 @@ describe('migrating a plugin that became a collection', () => {
     await user.click(screen.getByRole('button', { name: 'migrate' }))
 
     await waitFor(() => expect(screen.getByText(en('migration_results.title_ok'))).toBeInTheDocument())
+    expect(installBatch).not.toHaveBeenCalled()
+  })
+})
+
+describe('switching to a plugin that shares settings with the one it replaces', () => {
+  const TOOL_MAP_SPECS = [{ pluginId: 'spools-and-tools', vars: { AFC_TOOLMAP_ASK: 'off' } }]
+  const TOOL_MAP_CARRY = { 'spools-and-tools': ['AFC_TOOLMAP_ASK'] }
+
+  it('installs the new plugin with the value the old one ran, read before the old one comes off', async () => {
+    const pluginConfig = vi.fn().mockResolvedValue({ AFC_TOOLMAP_ASK: 'on' })
+    const uninstallBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
+    const installBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
+    const { user } = setup(<MigrateHarness specs={TOOL_MAP_SPECS} settingsToCarry={TOOL_MAP_CARRY} />, { b3d: { store: { pluginConfig, uninstallBatch, installBatch } } })
+
+    await user.click(screen.getByRole('button', { name: 'migrate' }))
+
+    await waitFor(() => expect(installBatch).toHaveBeenCalledWith('printer-1', [{ pluginId: 'spools-and-tools', vars: { AFC_TOOLMAP_ASK: 'on' } }]))
+    expect(pluginConfig).toHaveBeenCalledWith('printer-1', 'klipper-motion')
+    expect(pluginConfig.mock.invocationCallOrder[0]).toBeLessThan(uninstallBatch.mock.invocationCallOrder[0])
+  })
+
+  it('leaves the old plugin on the printer when its settings cannot be read, instead of switching to defaults', async () => {
+    const pluginConfig = vi.fn().mockRejectedValue(new Error('daemon unreachable'))
+    const uninstallBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
+    const installBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
+    const { user } = setup(<MigrateHarness specs={TOOL_MAP_SPECS} settingsToCarry={TOOL_MAP_CARRY} />, { b3d: { store: { pluginConfig, uninstallBatch, installBatch } } })
+
+    await user.click(screen.getByRole('button', { name: 'migrate' }))
+
+    await waitFor(() => expect(screen.getByText(en('migration_failed.title'))).toBeInTheDocument())
+    expect(uninstallBatch).not.toHaveBeenCalled()
     expect(installBatch).not.toHaveBeenCalled()
   })
 })

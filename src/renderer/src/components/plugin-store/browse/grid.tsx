@@ -75,6 +75,7 @@ function cardProps(plugin: Plugin, ctx: StoreCardContext) {
     hasUpdate: hasUpdate(plugin, installed),
     displayVersion,
     displaySwVersion,
+    installedVersion: ctx.installedVersions[plugin.id],
     displaySource: variant?.label,
     installedSourceLabel: installedVariant?.label,
     displayTrust: variant?.trust ?? plugin.trust,

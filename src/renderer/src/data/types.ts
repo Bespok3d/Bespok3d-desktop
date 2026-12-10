@@ -16,8 +16,8 @@ export type ReleaseChannel = 'lts' | 'stable' | 'rc' | 'testing' | 'experiment'
 // The printer identity, its connection-ladder reading, and the enrollment log live in one cohesive
 // module, data/printer.ts (same split-by-concern pattern as collections.ts and plugin-config.ts);
 // re-exported here so importers keep a single data/types entry point.
-export type { EnrollmentLogStep, EnrollmentLog, Printer, ConnectionReach, PrinterConnection } from './printer'
-export type { DriftReport, PrinterProblem } from '@bespok3d/contract'
+export type { Printer, ConnectionReach, PrinterConnection } from './printer'
+export type { PrinterProblem } from '@bespok3d/contract'
 
 export interface PluginMacro {
   name: string
@@ -25,7 +25,7 @@ export interface PluginMacro {
   params?: string
 }
 
-export type { PluginConfigType, PluginConfigScope, PluginConfigField, IndexConfigField } from './plugin-config'
+export type { PluginConfigField, IndexConfigField } from './plugin-config'
 export type { LocalPackageInfo, AddLocalResult } from './local-package'
 
 export interface PluginEndpoint {

@@ -628,6 +628,7 @@
 .wb-class-dot[data-c="moonraker-component"] { background: oklch(54% 0.14 320); }
 .wb-class-dot[data-c="web-asset"] { background: oklch(56% 0.15 245); }
 .wb-class-dot[data-c="web-location"] { background: oklch(54% 0.13 220); }
+.wb-class-dot[data-c="ui-module"] { background: oklch(55% 0.15 270); }
 .wb-class-dot[data-c="bin"] { background: oklch(52% 0.13 25); }
 .wb-class-dot[data-c="udev-rule"] { background: oklch(56% 0.13 145); }
 .wb-class-dot[data-c="managed-service"] { background: oklch(52% 0.12 190); }

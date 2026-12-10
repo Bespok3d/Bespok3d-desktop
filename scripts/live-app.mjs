@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { createReadStream, statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
-import { releaseArtifacts, assetName, updaterFeeds, websiteDownloads } from './release-manifest.mjs'
+import { releaseArtifacts, assetName, updaterFeeds } from './release-manifest.mjs'
 import { channelFor, versionLabelError } from './channels.mjs'
 import { assertEqual, digest, sequential } from './release-io.mjs'
 
@@ -52,18 +52,4 @@ export async function verifyAppFeeds(version, channel, artifacts, readFeed) {
       if (file.size !== undefined) assertEqual(file.size, artifact.size, `${name}: ${file.url} size`)
     })
   })
-}
-
-export async function verifyWebsite(url, app, services) {
-  const html = (await services.http.bytes(url)).toString('utf8')
-  const links = [...html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/g)].map(function (match) { return match[1].replaceAll('&amp;', '&') })
-  const downloads = links.filter(function (link) { return /\/releases\/download\//.test(link) })
-  if (downloads.some(function (link) { return /staging|draft|-pre(?:\/|[.])/.test(link) })) throw new Error('non-Live artifact on website')
-  const expected = websiteDownloads(app.version).map(function (platform) { return `${app.downloadBase}/${platform.asset}` })
-  assertEqual([...new Set(downloads)].sort(), expected.sort(), 'website download links')
-  await sequential(downloads, async function (link) {
-    const artifact = app.artifacts.find(function (item) { return link.endsWith(`/${item.name}`) })
-    if (!artifact) throw new Error(`website links unknown artifact: ${link}`)
-  })
-  return { url, links: downloads, status: 'verified' }
 }

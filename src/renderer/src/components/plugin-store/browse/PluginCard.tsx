@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ComponentType } from 'react'
+import { compareSemanticVersions } from '@bespok3d/contract'
 import type { Plugin, ReleaseChannel, TrustTier } from '../../../data/types'
 import type { IconProps } from '../../../design-system/icons'
 import { useI18n } from '../../../i18n/context'
 import cx from '../../../utils/cx'
-import { versionLabel } from '../../../utils/version'
+import { updateStepLabel, versionLabel } from '../../../utils/version'
 import { IconCamera, IconSpool, IconScreen, IconChip, IconGlobe, IconSliders, IconBolt, IconSettings, IconLayers } from '../../../design-system/icons'
 import { TrustPill } from '../../common/badges/TrustPill'
 import { StatusPill } from '../../common/badges/StatusPill'
@@ -33,6 +34,8 @@ interface PluginCardProps {
   // The packaged upstream version of the effective variant, when this plugin wraps an external
   // project; shown as the primary version with the plugin version in brackets.
   displaySwVersion?: string
+  // The version on the printer; with an update waiting the card shows it stepping to displayVersion.
+  installedVersion?: string
   displaySource?: string
   installedSourceLabel?: string
   displayTrust?: TrustTier
@@ -72,6 +75,14 @@ function cardSourceBadge(t: TFunction, installed: boolean, displayed?: string, i
   return installedLabel ? t('store.installed_from_source', { source: installedLabel }) : null
 }
 
+// A rebuild under the same version, or a dev counter that started over, is still offered (the
+// fingerprint differs), but an arrow to the same or a lower version would read as nothing or a step back.
+function cardVersionText(t: TFunction, hasUpdate: boolean, displayVersion: string, displaySwVersion?: string, installedVersion?: string): string {
+  if (hasUpdate && installedVersion && compareSemanticVersions(installedVersion, displayVersion) < 0) return updateStepLabel(installedVersion, displayVersion)
+
+  return versionLabel(t, displayVersion, displaySwVersion)
+}
+
 // The foot button reflects the plugin's state on the printer: update if a newer version is available,
 // manage if it is installed and current, install otherwise (the install path is not yet wired, so it
 // carries a "coming soon" hint instead of a click handler).
@@ -83,13 +94,14 @@ function CardFootAction({ hasUpdate, installed, onClick }: { hasUpdate: boolean;
   return <span className="btn primary sm" role="button" tabIndex={0} title={t('store.coming_soon')}>{t('btn.install')}</span>
 }
 
-export function PluginCard({ plugin, installed, deactivated, hasUpdate, displayVersion, displaySwVersion, displaySource, installedSourceLabel, displayTrust, displayChannel, installedChannel, layout, showCategory, onOpen, selecting = false, selectable = false, selected = false, onToggleSelect }: PluginCardProps) {
+export function PluginCard({ plugin, installed, deactivated, hasUpdate, displayVersion, displaySwVersion, installedVersion, displaySource, installedSourceLabel, displayTrust, displayChannel, installedChannel, layout, showCategory, onOpen, selecting = false, selectable = false, selected = false, onToggleSelect }: PluginCardProps) {
   const { t } = useI18n()
   const CatIcon = CAT_ICONS[plugin.category] ?? IconChip
   var iconClass = CAT_CLASS[plugin.category] ?? 'mac'
   const badge = cardChannelBadge(installed, installedChannel, displayChannel)
   const sourceBadge = cardSourceBadge(t, installed, displaySource, installedSourceLabel)
   const primaryAction = cardPrimaryAction(selecting, selectable, onToggleSelect, onOpen)
+  const versionText = cardVersionText(t, hasUpdate, displayVersion, displaySwVersion, installedVersion)
   function footClick(event: { stopPropagation: () => void }) {
     event.stopPropagation()
     primaryAction?.()
@@ -106,7 +118,7 @@ export function PluginCard({ plugin, installed, deactivated, hasUpdate, displayV
           <div className="card-title">{plugin.title}</div>
           <div className="card-publisher">
             <TrustPill trust={displayTrust ?? plugin.trust} icon title={displayTrust ?? plugin.trust} />
-            <span className="card-version">{versionLabel(t, displayVersion, displaySwVersion)}</span>
+            <span className="card-version">{versionText}</span>
             {sourceBadge && <span className="multi-source source-badge" title={sourceBadge}>{sourceBadge}</span>}
             {badge && (
               <ChannelPill channel={badge.channel} installed={badge.installed} title={badge.installed ? t('store.installed_channel') : undefined} />
@@ -135,7 +147,7 @@ export function PluginCard({ plugin, installed, deactivated, hasUpdate, displayV
       )}
 
       <div className="card-foot">
-        <span className="card-version-foot">{versionLabel(t, displayVersion, displaySwVersion)}</span>
+        <span className="card-version-foot">{versionText}</span>
         <CardFootAction hasUpdate={hasUpdate} installed={installed} onClick={footClick} />
       </div>
     </button>

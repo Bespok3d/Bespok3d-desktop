@@ -3,11 +3,12 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { digest, assertEqual, sequential } from './release-io.mjs'
+import { liveVersionOf } from './candidate-version.mjs'
 
 export async function verifyServedUnits(units, services, candidates = []) {
   candidates.forEach(function (candidate) {
     const matches = units.filter(function (unit) { return unit.name === candidate.name })
-    if (matches.length !== 1 || matches[0].version !== candidate.version.slice(0, -4)) throw new Error(`${candidate.name}: promoted unit missing or ambiguous in served Live catalog`)
+    if (matches.length !== 1 || matches[0].version !== liveVersionOf(candidate.version)) throw new Error(`${candidate.name}: promoted unit missing or ambiguous in served Live catalog`)
   })
   return sequential(units, async function (unit) {
     try {

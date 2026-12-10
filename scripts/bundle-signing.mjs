@@ -36,7 +36,7 @@ export async function listPublisher(fsPromises, join, sourceRoot, builder, place
 // A checkout without the sibling main-index has no published identity to advertise, which is a normal
 // state. Anything else (an unreadable key file, a path renamed mid key-rotation) is NOT: swallowing it
 // would advertise the placeholder publisher on a build that is otherwise a real signed release.
-async function readListPublicKey(fsPromises, join, sourceRoot) {
+export async function readListPublicKey(fsPromises, join, sourceRoot) {
   const keyPath = join(sourceRoot, ...LIST_PUBLIC_KEY_RELPATH)
 
   return fsPromises.readFile(keyPath, 'utf8').catch((readFailure) => {

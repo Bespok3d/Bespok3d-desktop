@@ -3,6 +3,7 @@
 import { dirname, resolve } from 'node:path'
 import { readJson, requireText, assertEqual } from './release-io.mjs'
 import { channelFor, liveVersion, versionLabelError } from './channels.mjs'
+import { isCandidateVersion, liveVersionOf } from './candidate-version.mjs'
 
 const SHA = /^[0-9a-f]{40}$/
 const HASH = /^[0-9a-f]{64}$/
@@ -34,7 +35,6 @@ function validateEvidence(evidence) {
     requireText(evidence.tooling[name].commit, `${name} commit`, SHA)
     requireText(evidence.tooling[name].repository, `${name} repository`, SLUG)
   })
-  if (!evidence.website.project || !evidence.website.accountId || !evidence.website.docsDirectory) throw new Error('website deployment prerequisites missing')
 }
 
 function validateUnit(unit) {
@@ -43,7 +43,7 @@ function validateUnit(unit) {
   requireText(unit.sourceCommit, `${unit.name} candidate source`, SHA)
   requireText(unit.live?.sourceCommit, `${unit.name} prepared Live source`, SHA)
   requireText(unit.sha256, `${unit.name} approved package hash`, HASH)
-  if (!unit.version?.endsWith('-pre')) throw new Error(`${unit.name}: candidate version must end in -pre`)
+  if (!isCandidateVersion(unit.version)) throw new Error(`${unit.name}: candidate version must end in -pre or -pre.N`)
   if (!['verified', 'unsigned'].includes(unit.packageSignature)) throw new Error(`${unit.name}: invalid approved signature outcome`)
   if (!unit.live.receipt || !Array.isArray(unit.versionFields) || !unit.versionFields.length) throw new Error(`${unit.name}: exact Live preparation receipt/version fields missing`)
   if (!Array.isArray(unit.guard) || !unit.guard.length) throw new Error(`${unit.name}: actual consumer guard is missing`)
@@ -51,16 +51,15 @@ function validateUnit(unit) {
 }
 
 export function unitTag(unit) {
-  return `${unit.tagPrefix.replace('{unit}', unit.name)}-v${unit.version.slice(0, -4)}`
+  return `${unit.tagPrefix.replace('{unit}', unit.name)}-v${liveVersionOf(unit.version)}`
 }
 
 export function orderedPlan(plan) {
   return [
-    'Preflight: frozen approval, fresh prerelease source, exact source/version fields, reachable tooling pins, permissions, verified app/unit outputs, tags/assets, index signing and website prerequisites',
+    'Preflight: frozen approval, fresh prerelease source, exact source/version fields, reachable tooling pins, permissions, verified app/unit outputs, tags/assets, and index signing',
     `App: build Live ${plan.liveVersion} from ${plan.app.sourceCommit} with release.sh; verify; publish v${plan.liveVersion} --target ${plan.app.sourceCommit} with release-notes.md`,
-    ...plan.units.flatMap(function (unit) { return [`Unit ${unit.name}: inspect/create annotated ${unitTag(unit)} at ${unit.live.sourceCommit}; push this one tag; wait for exact workflow and verify assets`, `Index: wait for ${unit.name} ${unit.version.slice(0, -4)} and preserve other entries`] }),
+    ...plan.units.flatMap(function (unit) { return [`Unit ${unit.name}: inspect/create annotated ${unitTag(unit)} at ${unit.live.sourceCommit}; push this one tag; wait for exact workflow and verify assets`, `Index: wait for ${unit.name} ${liveVersionOf(unit.version)} and preserve other entries`] }),
     'Index: verify independently signed served Live catalog and all promoted payloads',
-    `Website: rewrite stable download block; build the docs from the released packages; deploy ${plan.website.project}; verify served HTML`,
-    'Verification: anonymously re-fetch app/feed bytes, signed indexes, packages and website; compare against frozen candidate evidence',
+    'Verification: anonymously re-fetch app/feed bytes, signed indexes and packages; compare against frozen candidate evidence',
   ]
 }

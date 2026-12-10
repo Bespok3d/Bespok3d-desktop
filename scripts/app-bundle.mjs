@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The app's offline-bundle build glue (relay packet 4, the relocation). Owns everything app-flavored
 // that b3-builder must never contain: which plugins this app bundles (bundle.json / bundle.dev.json),
-// dev/release curation, dev-only channel variants, the `+dev` build-tag, the combined "Bespok3d
+// dev/release curation, dev-only channel variants, the `-dev.N` build number (dev-build-number.mjs),
+// every not-yet-released plugin in the dev bundle (dev-unreleased.mjs), the combined "Bespok3d
 // Official" catalog, and doc-staging beside the served index. b3-builder is called as an ordinary
 // library (its packIfChanged + builderVersion, imported from its built dist/core) for the one thing it
 // owns: turning a plugin dir into a `.b3`. REPLACES scripts/generate-index.mjs.
 //
-// buildIndex / variantSources / devBuildTag are pure (or fs-injected) so they can be unit-tested
+// buildIndex / variantSources are pure (or fs-injected) so they can be unit-tested
 // without a real build; they carry the SAME signatures generate-index.mjs had, so the app's test
 // importers re-point by path only. buildBundle is the new full orchestration pack-plugins.sh delegates
 // to: discover the bundled + variant set, pack each via b3-builder (skip-if-unchanged on), assemble the
@@ -18,24 +19,23 @@
 // from b3-builder's core, for two reasons. First, requiredServices here is tolerant of BOTH the
 // service-model `require` form and the legacy flat `depends` form (the app's own test fixtures still
 // exercise the legacy form); the core's requiredServiceNames supports only `require`, so reusing it
-// would silently break dep resolution for a legacy-shaped manifest. Second, reusing b3-builder's core
-// at all means importing its built dist/core (b3-builder must be built first); doing that at module
-// TOP LEVEL would force every vitest run that merely loads this file for buildIndex to require
-// b3-builder pre-built first, which nothing in the app's own test/pretest hooks guarantees. Only
-// buildBundle's real packing step needs b3-builder, so ONLY it imports the dist, and lazily (dynamic
+// would silently break dep resolution for a legacy-shaped manifest. Second, only buildBundle's real
+// packing step needs b3-builder, so ONLY it imports the @bespok3d/builder package, and lazily (dynamic
 // `import()` inside the function body), so loading this module for its pure functions never touches
 // b3-builder at all.
 //
-// Because the pure path cannot import the sibling core, the catalog-base primitives here (the shared
+// Because the pure path does not import the builder core, the catalog-base primitives here (the shared
 // entry fields, atomKey, latestUpdated, isCollection) are a deliberate mirror of b3-builder's canonical
 // copies. Per the single-source-of-truth rule for an unavoidable mirror, a cross-boundary drift test
 // (scripts/test/app-bundle.test.mjs) asserts this entry agrees with the core's sharedEntryFields on
 // every field the two flavors share; the app entry adds resolved deps + a disk-relative doc_url +
 // download_url on top, which are the caller-specific flavor and deliberately not shared.
 
-import { createHash } from 'node:crypto'
 import { basename } from 'node:path'
 import { SIGNING_KEY_VAR, listPublisher, signPackages, stampPublisher, writeSignedIndex } from './bundle-signing.mjs'
+import { stampDevVersions } from './dev-build-number.mjs'
+import { assertDocVideosWithinCap } from './doc-video-cap.mjs'
+import { isUnreleased, readLiveVersions } from './dev-unreleased.mjs'
 
 const REGISTRY_NAME = 'Bespok3d Official'
 const REGISTRY_PUBLISHER = 'PLACEHOLDER'
@@ -52,6 +52,7 @@ export const DAEMON_SERVED_SERVICES = new Set(['migrate-patch'])
 // scans that tree for manifests. A plugin's identity is its manifest .name, not its directory name,
 // so the layout (a solo repo's `plugin/` vs a co-repo's `<id>/`) does not matter.
 const DISCOVERY_MAX_DEPTH = 4
+const PACKED_VERSIONS_FILE = 'packed-versions.tsv'
 const SKIP_DIRS = new Set(['dist', 'node_modules', '.git', '.github', 'files', 'doc', 'scripts'])
 
 function dependencyName(dependency) {
@@ -122,16 +123,6 @@ function logSource(manifest) {
 // name-keyed map would silently apply one atom's value to its same-id sibling.
 function atomKey(manifest) {
   return `${manifest.name}@${manifest.version}`
-}
-
-// A dev-only build-tag: semver build metadata `+dev.<hash8>` appended to the DISPLAYED version of a
-// dev-bundled atom so an iterating build is visibly distinct without a semver bump. Build metadata is
-// precedence-neutral, so update detection never fires on it (the renderer strips `+...` before
-// comparing). The download_url keeps the clean manifest version (the packed .b3 filename).
-export function devBuildTag(fileEntries) {
-  const sorted = [...fileEntries].sort((earlier, later) => earlier.path.localeCompare(later.path))
-  const digest = sorted.reduce((hash, entry) => hash.update(entry.path).update('\0').update(entry.bytes), createHash('sha256'))
-  return `+dev.${digest.digest('hex').slice(0, 8)}`
 }
 
 // A collection (kind:collection) is install-orchestration metadata, never an installable artifact:
@@ -221,11 +212,11 @@ function isPluginAtom(manifest) {
   return !isCollection(manifest) && !isAdapter(manifest)
 }
 
-function buildIndexEntry(manifest, providers, buildTags, packageFingerprints) {
+function buildIndexEntry(manifest, providers, packageFingerprints) {
   const entry = {
     name: manifest.name,
     title: manifest.title,
-    version: `${manifest.version}${buildTags[atomKey(manifest)] ?? ''}`,
+    version: manifest.version,
     description: manifest.description,
     tagline: manifest.tagline,
     category: manifest.category,
@@ -266,13 +257,13 @@ function assertUniqueAtoms(manifests) {
 // The publisher defaults to the placeholder so the pure-import path (the app's vitest, which loads this
 // module without the sibling repos present) keeps working unchanged; a real buildBundle passes the
 // fingerprint derived from the list key, and each packed .b3's fingerprint by its filename.
-export function buildIndex(manifests, buildTags = {}, publisher = REGISTRY_PUBLISHER, packageFingerprints = {}) {
+export function buildIndex(manifests, publisher = REGISTRY_PUBLISHER, packageFingerprints = {}) {
   assertUniqueAtoms(manifests)
   const sorted = [...manifests].sort((earlier, later) => earlier.name.localeCompare(later.name))
   const pluginManifests = sorted.filter(isPluginAtom)
   const collectionManifests = sorted.filter(isCollection)
   const providers = providerByService(pluginManifests)
-  const plugins = pluginManifests.map((manifest) => buildIndexEntry(manifest, providers, buildTags, packageFingerprints))
+  const plugins = pluginManifests.map((manifest) => buildIndexEntry(manifest, providers, packageFingerprints))
   const collections = collectionManifests.map(buildCollectionEntry)
   const adapters = sorted.filter(isAdapter).map((manifest) => buildAdapterEntry(manifest, packageFingerprints))
   const updated = latestUpdated([...plugins, ...collections, ...adapters])
@@ -381,7 +372,7 @@ async function pluginSources(readFile, readdir, join, repoDir, variantDirPaths) 
     }),
   )
 
-  return canonicalSourcePerId(found, basename)
+  return canonicalSourcePerId(found)
 }
 
 // scripts/bundle.json `bundle` is the RELEASE opt-in list of plugin ids to pack into the bundled
@@ -439,39 +430,11 @@ async function variantSourcesIn(readFile, stat, join, pluginsRoot, variantDirs) 
   return sources.filter(Boolean)
 }
 
-// Every file under a dir, as {path: dir-relative, bytes}, for content-hashing the dev build-tag.
-async function collectFiles(readdir, readFile, join, base, root = base) {
-  const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
-  const nested = await Promise.all(entries.map((entry) => filesUnder(readdir, readFile, join, base, root, entry)))
-  return nested.flat()
-}
-
-async function filesUnder(readdir, readFile, join, base, root, entry) {
-  const full = join(root, entry.name)
-  if (entry.isDirectory()) return collectFiles(readdir, readFile, join, base, full)
-  if (!entry.isFile()) return []
-  return [{ path: full.slice(base.length + 1), bytes: await readFile(full) }]
-}
-
-// Build-tag every dev-only atom (a variant dir, or an id present only in bundle.dev.json) so an
-// iterating dev build is visibly distinct. Release-bundled ids and online plugins are never tagged.
-async function devBuildTags(readdir, readFile, join, idSources, variants, releaseIds, devIds) {
-  const devOnlyIdSources = idSources.filter((source) => devIds.has(source.name) && !releaseIds.has(source.name))
-  const taggable = [...devOnlyIdSources, ...variants]
-  const pairs = await Promise.all(
-    taggable.map(async (source) => [atomKey(source.manifest), devBuildTag(await collectFiles(readdir, readFile, join, join(source.dir, 'files')))]),
-  )
-  return Object.fromEntries(pairs)
-}
-
-// Load b3-builder as a library (built dist, per ADR-0041's consumer 3/4: the app's build glue calls it
-// per plugin dir). Lazy/dynamic so importing this module for its pure functions (as the app's tests do)
-// never requires b3-builder to be built; only a real buildBundle() run does. The core must already be
-// built (`npm run build` in b3-builder), same as pack-plugins.sh's build_core arranges before invoking
-// this script.
-async function importBuilderCore(ownScriptDir, path, url) {
-  const corePath = path.join(ownScriptDir, '..', '..', 'b3-builder', 'dist', 'core', 'index.js')
-  return import(url.pathToFileURL(corePath).href)
+// Load b3-builder as a library (the @bespok3d/builder dev dependency, per ADR-0041's consumer 3/4: the
+// app's build glue calls it per plugin dir). Lazy/dynamic so importing this module for its pure
+// functions (as the app's tests do) never loads the builder; only a real buildBundle() run does.
+async function importBuilderCore() {
+  return import('@bespok3d/builder')
 }
 
 // Bake a not-yet-baked payload, then refuse to pack an unbaked one (ADR-0036 R2). This glue packs via
@@ -486,18 +449,79 @@ function ensureBaked(builder, source) {
   builder.assertBaked(source)
 }
 
-// Pack every non-collection source (a collection ships no files/, nothing to pack) via b3-builder's
-// skip-if-unchanged mode: the app's dev/release build glue always wants it, so an iterating build only
-// repacks what actually changed.
-function packSources(builder, sources, outputDir) {
-  const version = builder.builderVersion()
-  const packable = sources.filter((source) => !isCollection(source.manifest))
-  return packable.map((source) => packBakedSource(builder, source, outputDir, version))
+// A collection ships no files/, so it has nothing to bake or pack.
+function packableSources(sources) {
+  return sources.filter((source) => !isCollection(source.manifest))
 }
 
-function packBakedSource(builder, source, outputDir, version) {
-  ensureBaked(builder, source)
-  return builder.packIfChanged(source.manifest, source.dir, outputDir, version)
+// Baking runs before the dev build number is handed out, because baking writes into files/ and the
+// number moves on the fingerprint of what gets packed.
+function bakeSources(builder, sources) {
+  packableSources(sources).forEach((source) => ensureBaked(builder, source))
+}
+
+// Pack via b3-builder's skip-if-unchanged mode: the app's dev/release build glue always wants it, so an
+// iterating build only repacks what actually changed.
+function packSources(builder, sources, outputDir) {
+  const version = builder.builderVersion()
+
+  return packableSources(sources).map((source) => builder.packIfChanged(source.manifest, source.dir, outputDir, version))
+}
+
+// The dev build reads Live to know what is not released. A caller that passes its own curation (a
+// test, the golden) keeps the bundle to that curation and reads nothing over the network.
+async function liveVersionsFor(request, fsPromises, join, builder) {
+  if (request.liveVersions !== undefined) return request.liveVersions
+  if (request.channel !== 'dev' || request.devCuration) return null
+
+  return readLiveVersions(fsPromises, join, request.sourceRoot, builder, (line) => process.stderr.write(`${line}\n`))
+}
+
+function autoIncludesUnreleased(request) {
+  return request.channel === 'dev' && (request.liveVersions !== undefined || !request.devCuration)
+}
+
+// Every discovered plugin that is not on Live joins the dev bundle, except an id a variant dir already
+// carries: the variant is that id's dev build.
+function unreleasedExtras(allSources, bundled, variantNames, liveVersionSet) {
+  return allSources.filter(
+    (source) => !bundled.has(source.name) && !variantNames.has(source.name) && isUnreleased(source.manifest, liveVersionSet),
+  )
+}
+
+// What the dev build stamps -dev.N on: every unreleased source except a release-bundled id, which ships
+// under its own version (the daemon's version also lives in its runtime, which a stamp would not reach).
+function stampableSources(request, idSources, variants, releaseIds, liveVersionSet) {
+  if (request.channel !== 'dev') return []
+  const candidates = [...idSources.filter((source) => !releaseIds.has(source.name)), ...variants]
+
+  return candidates.filter((source) => isUnreleased(source.manifest, liveVersionSet))
+}
+
+// The counter key is the source dir relative to the app repo, so the counter file stays valid when the
+// workspace moves.
+function devStampEntries(builder, sourceRoot, relative, stampable) {
+  const version = builder.builderVersion()
+
+  return stampable.map((source) => ({
+    dir: source.dir,
+    key: relative(sourceRoot, source.dir),
+    name: source.name,
+    version: source.manifest.version,
+    fingerprint: builder.pluginFingerprint(source.dir, version),
+  }))
+}
+
+function withVersion(source, version) {
+  if (!version) return source
+
+  return { ...source, manifest: { ...source.manifest, version } }
+}
+
+// name<TAB>version of every package just packed, for pack-plugins.sh to keep while it prunes.
+async function writePackedVersions(fsPromises, join, outputDir, sources) {
+  const lines = packableSources(sources).map((source) => `${source.name}\t${source.manifest.version}\n`)
+  await fsPromises.writeFile(join(outputDir, PACKED_VERSIONS_FILE), lines.join(''))
 }
 
 // A bundle-list id that matches no discovered source is refused rather than dropped, for the same
@@ -528,18 +552,17 @@ function assertSignedForRelease(channel, signingKey, sources) {
 }
 
 // The full monorepo bundle build: discover the release + (channel === 'dev' ? dev : nothing) bundled
-// ids plus their dev-only channel variants, pack each into a .b3, assemble the "Bespok3d Official"
-// index over the dev build-tags, stage each plugin's doc tree beside the index, and write index.json.
-// This is what pack-plugins.sh's build_core delegates to; pruning stale .b3 across repeated
-// invocations stays pack-plugins.sh's own concern (unchanged).
+// ids plus their dev-only channel variants, and in a dev build every plugin not on Live; bake each,
+// give each unreleased one its -dev.N build number, pack it into a .b3, assemble the "Bespok3d
+// Official" index, stage each plugin's doc tree beside the index, and write index.json. This is what
+// pack-plugins.sh's build_core delegates to; pruning stale .b3 across repeated invocations stays
+// pack-plugins.sh's own concern, fed by the packed-versions list written here.
 export async function buildBundle(request) {
   const { sourceRoot, outputDir, channel, devCuration } = request
   const fsPromises = await import('node:fs/promises')
   const { readFile, readdir, mkdir, stat } = fsPromises
   const path = await import('node:path')
-  const { join, dirname } = path
-  const url = await import('node:url')
-  const { fileURLToPath } = url
+  const { join } = path
 
   const scriptDir = join(sourceRoot, 'scripts')
   const pluginsRoot = join(sourceRoot, '..', 'plugins')
@@ -555,21 +578,31 @@ export async function buildBundle(request) {
   const variantRelDirs = devBundle.variantDirs ?? []
   const variantDirPaths = new Set(variantRelDirs.map((relDir) => join(pluginsRoot, relDir)))
 
-  const idSources = (await pluginSources(readFile, readdir, join, sourceRoot, variantDirPaths)).filter((source) => bundled.has(source.name))
-  assertBundleResolved(bundled, idSources)
+  const allSources = await pluginSources(readFile, readdir, join, sourceRoot, variantDirPaths)
+  const listedSources = allSources.filter((source) => bundled.has(source.name))
+  assertBundleResolved(bundled, listedSources)
   if (channel === 'dev') {
     process.env.B3D_INCLUDE_DEV_BUNDLE = '1'
   } else {
     delete process.env.B3D_INCLUDE_DEV_BUNDLE
   }
   const variants = await variantSourcesIn(readFile, stat, join, pluginsRoot, variantRelDirs)
-  const sources = [...idSources, ...variants]
-  const signingKey = process.env[SIGNING_KEY_VAR]
-  assertSignedForRelease(channel, signingKey, sources)
 
-  const ownScriptDir = dirname(fileURLToPath(import.meta.url))
   await mkdir(outputDir, { recursive: true })
-  const builder = await importBuilderCore(ownScriptDir, path, url)
+  const builder = await importBuilderCore()
+  const liveVersionSet = await liveVersionsFor(request, fsPromises, join, builder)
+  const variantNames = new Set(variants.map((variant) => variant.name))
+  const extras = autoIncludesUnreleased(request) ? unreleasedExtras(allSources, bundled, variantNames, liveVersionSet) : []
+  const idSources = [...listedSources, ...extras]
+  const plainSources = [...idSources, ...variants]
+  const signingKey = process.env[SIGNING_KEY_VAR]
+  assertSignedForRelease(channel, signingKey, plainSources)
+
+  await assertDocVideosWithinCap(fsPromises, join, packableSources(plainSources))
+  bakeSources(builder, plainSources)
+  const stampable = stampableSources(request, idSources, variants, releaseIds, liveVersionSet)
+  const versionByDir = await stampDevVersions(fsPromises, join, outputDir, devStampEntries(builder, sourceRoot, path.relative, stampable))
+  const sources = plainSources.map((source) => withVersion(source, versionByDir.get(source.dir)))
   const packages = packSources(builder, sources, outputDir)
 
   // The publisher is resolved BEFORE anything is stamped or signed, and the same value reaches all three
@@ -580,11 +613,11 @@ export async function buildBundle(request) {
   stampPublisher(builder, packages, publisher)
   const { peeled } = await signPackages(builder, packages, signingKey)
 
-  const buildTags = await devBuildTags(readdir, readFile, join, idSources, variants, releaseIds, devIds)
   const fingerprints = Object.fromEntries(packages.map((packed) => [packed.filename, packed.fingerprint]))
-  const index = buildIndex(sources.map((source) => ({ ...source.manifest, publisher })), buildTags, publisher, fingerprints)
+  const index = buildIndex(sources.map((source) => ({ ...source.manifest, publisher })), publisher, fingerprints)
 
   await stageDocs(fsPromises, join, outputDir, sources)
+  await writePackedVersions(fsPromises, join, outputDir, sources)
   const indexBytes = `${JSON.stringify(index, null, 2)}\n`
   const signed = await writeSignedIndex(fsPromises, join(outputDir, 'index.json'), indexBytes, signingKey, builder)
 

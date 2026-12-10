@@ -9,7 +9,9 @@
 // green gate. Inside the workspace the tree is there and every one of them runs.
 //
 // Payload manifests under files/ are excluded (remote-screen ships a PWA manifest.json of its own),
-// mirroring the discovery in scripts/app-bundle.mjs so what the tests see matches a real build.
+// the same payload copies scripts/app-bundle.mjs leaves out of its discovery. A
+// repo's own build output (dist/, build/) holds a copy of its source manifest, which the bundle only
+// reads as a dev variant by explicit path, never as a second source of the same id.
 
 const RAW_MANIFESTS = import.meta.glob(
   [
@@ -17,6 +19,7 @@ const RAW_MANIFESTS = import.meta.glob(
     '!**/files/**',
     '!**/doc/**',
     '!**/dist/**',
+    '!**/build/**',
     '!**/node_modules/**',
     '!**/*-bleeding-edge/**',
   ],

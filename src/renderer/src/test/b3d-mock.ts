@@ -52,6 +52,7 @@ interface Channels {
   updateError: Channel<UpdateErrorPayload>
   openAbout: Channel<void>
   openSettings: Channel<void>
+  openSettingsFromMenu: Channel<void>
 }
 
 function makeChannels(): Channels {
@@ -64,6 +65,7 @@ function makeChannels(): Channels {
     found: makeChannel(), localAdded: makeChannel(), updateAvailable: makeChannel(),
     upToDate: makeChannel(), downloadProgress: makeChannel(), updateDownloaded: makeChannel(),
     updateError: makeChannel(), openAbout: makeChannel(), openSettings: makeChannel(),
+    openSettingsFromMenu: makeChannel(),
   }
 }
 
@@ -83,6 +85,9 @@ export interface Emit {
   downloadProgress: (percent: number) => void
   updateDownloaded: (version: string) => void
   updateError: (payload: UpdateErrorPayload) => void
+  openSettingsFromMenu: () => void
+  openUpdateSettings: () => void
+  openAbout: () => void
 }
 
 function makeEmit(channels: Channels): Emit {
@@ -95,6 +100,8 @@ function makeEmit(channels: Channels): Emit {
     localAdded: channels.localAdded.emit, updateAvailable: channels.updateAvailable.emit,
     upToDate: channels.upToDate.emit, downloadProgress: channels.downloadProgress.emit,
     updateDownloaded: channels.updateDownloaded.emit, updateError: channels.updateError.emit,
+    openSettingsFromMenu: () => channels.openSettingsFromMenu.emit(), openUpdateSettings: () => channels.openSettings.emit(),
+    openAbout: () => channels.openAbout.emit(),
   }
 }
 
@@ -147,9 +154,7 @@ function mockKeys(override: Partial<B3d['keys']> = {}): B3d['keys'] {
   }
 }
 
-// Every adapter id this build registers, because one alone is the shape that hid the defect: a picker
-// fed from a hand-written list happily offered adapters no build had registered. Anything reading this
-// list sees more than one id, and the two klipper-linux ids show that one code base can register two.
+// Several ids, as a real build registers: a single id hid a picker that offered unregistered adapters.
 function registeredAdapters(): AdapterInfo[] {
   return [
     makeAdapterInfo(),
@@ -273,7 +278,7 @@ export function makeB3dMock(overrides: B3dOverrides = {}): B3dHarness {
   var b3d: B3d = {
     platform: 'darwin', arch: 'arm64', daemonExpectedVersion: '0.12.23',
     unreleasedFeaturesForced: false,
-    openUrl: voidFn(), onOpenAbout: sub(channels.openAbout), onB3dOpen: () => () => {},
+    openUrl: voidFn(), onOpenAbout: sub(channels.openAbout), onOpenSettings: sub(channels.openSettingsFromMenu), onB3dOpen: () => () => {},
     settings: mockSettings(overrides.settings), appUpdate: mockAppUpdate(channels, overrides.appUpdate),
     keys: mockKeys(overrides.keys), printers: mockPrinters(channels, overrides.printers),
     access: mockAccess(overrides.access), store: mockStore(channels, overrides.store),

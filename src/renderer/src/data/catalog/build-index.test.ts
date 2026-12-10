@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect, afterEach } from 'vitest'
 // @ts-expect-error - build-time generator, plain JS with no type declarations
-import { buildIndex, variantSources, devBuildTag } from '../../../../../scripts/app-bundle.mjs'
+import { buildIndex, variantSources } from '../../../../../scripts/app-bundle.mjs'
 
 const SAMPLE_MANIFESTS = [
   {
@@ -416,39 +416,19 @@ function sourceNames(sources: Array<{ name: string }>): string[] {
   return sources.map((source) => source.name)
 }
 
-describe('devBuildTag (dev-only build metadata)', () => {
-  const files = [
-    { path: 'extras/AFC.py', bytes: Buffer.from('print("a")') },
-    { path: 'extras/AFC_lane.py', bytes: Buffer.from('print("b")') },
-  ]
-
-  it('is stable for identical files and order-independent', () => {
-    expect(devBuildTag(files)).toBe(devBuildTag([...files].reverse()))
-  })
-
-  it('is shaped as semver build metadata +dev.<hash8>', () => {
-    expect(devBuildTag(files)).toMatch(/^\+dev\.[0-9a-f]{8}$/)
-  })
-
-  it('changes when a byte changes', () => {
-    const edited = [files[0], { path: 'extras/AFC_lane.py', bytes: Buffer.from('print("c")') }]
-    expect(devBuildTag(edited)).not.toBe(devBuildTag(files))
-  })
-})
-
-describe('buildIndex with dev build-tags', () => {
-  const buildTags = { 'camera-hw-accel@0.2.0': '+dev.3a7f1c2a' }
-  const index = buildIndex(SAMPLE_MANIFESTS, buildTags)
+describe('buildIndex with a dev build number', () => {
+  const stamped = SAMPLE_MANIFESTS.map((manifest) => (manifest.name === 'camera-hw-accel' ? { ...manifest, version: '0.2.0-dev.7' } : manifest))
+  const index = buildIndex(stamped)
   const camera = byName(index.plugins, 'camera-hw-accel')
   const webcam = byName(index.plugins, 'webcam-builtin')
 
-  it('appends the build-tag to the displayed version of a tagged atom only', () => {
-    expect(camera.version).toBe('0.2.0+dev.3a7f1c2a')
+  it('shows the stamped version of a stamped atom only', () => {
+    expect(camera.version).toBe('0.2.0-dev.7')
     expect(webcam.version).toBe('0.1.0')
   })
 
-  it('keeps the download_url on the clean manifest version (the packed .b3 filename)', () => {
-    expect(camera.download_url).toBe('camera-hw-accel-0.2.0.b3')
+  it('points the download_url at the .b3 packed under the stamped version', () => {
+    expect(camera.download_url).toBe('camera-hw-accel-0.2.0-dev.7.b3')
   })
 })
 
@@ -490,7 +470,7 @@ const CHANNEL_ATOM_MANIFESTS = [
 ]
 
 describe('buildIndex multi-atom ids (a stable atom beside a dev channel variant)', () => {
-  const index = buildIndex(CHANNEL_ATOM_MANIFESTS, { 'fluidd@0.2.0-experiment': '+dev.1234abcd' })
+  const index = buildIndex(CHANNEL_ATOM_MANIFESTS)
   function byChannel(channel: string) {
     return index.plugins.find((plugin: { channel: string }) => plugin.channel === channel)
   }
@@ -501,11 +481,6 @@ describe('buildIndex multi-atom ids (a stable atom beside a dev channel variant)
     expect(byChannel('experiment')).toBeDefined()
   })
 
-  it('applies a build-tag only to the atom it is keyed to, never to the same-id sibling', () => {
-    expect(byChannel('stable').version).toBe('0.1.3')
-    expect(byChannel('experiment').version).toBe('0.2.0-experiment+dev.1234abcd')
-  })
-
   it('resolves each atom download_url from its own clean version', () => {
     expect(byChannel('stable').download_url).toBe('fluidd-0.1.3.b3')
     expect(byChannel('experiment').download_url).toBe('fluidd-0.2.0-experiment.b3')
@@ -513,7 +488,7 @@ describe('buildIndex multi-atom ids (a stable atom beside a dev channel variant)
 
   it('gives each atom the fingerprint packed into its own .b3, matched by filename', () => {
     const packedFingerprints = { 'fluidd-0.1.3.b3': 'stable-fp', 'fluidd-0.2.0-experiment.b3': 'experiment-fp' }
-    const packedIndex = buildIndex(CHANNEL_ATOM_MANIFESTS, {}, undefined, packedFingerprints)
+    const packedIndex = buildIndex(CHANNEL_ATOM_MANIFESTS, undefined, packedFingerprints)
     const fingerprintByChannel = Object.fromEntries(packedIndex.plugins.map((plugin: { channel: string; fingerprint?: string }) => [plugin.channel, plugin.fingerprint]))
 
     expect(fingerprintByChannel).toEqual({ stable: 'stable-fp', experiment: 'experiment-fp' })
