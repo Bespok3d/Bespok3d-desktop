@@ -74,3 +74,15 @@ describe('a source that answers with something that is not a plugin list', () =>
     expect(fetched.index.name).toBe('Fixture List')
   })
 })
+
+describe('a source whose answer arrives but whose body never finishes', () => {
+  const transports = { 'the github scheme': GITHUB_SCHEME, 'a release asset': RELEASE_ASSET, 'plain http': PLAIN_HTTP }
+
+  Object.entries(transports).forEach(([transport, url]) => {
+    it(`fails as a fetch failure read over ${transport}`, async () => {
+      const deadline = new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+      vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, text: () => Promise.reject(deadline), headers: new Headers() })))
+      expect(await refusalFrom(url)).toBeInstanceOf(RegistryFetchError)
+    })
+  })
+})

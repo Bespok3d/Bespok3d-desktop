@@ -29,6 +29,12 @@ describe('parseManifest (lenient validation)', () => {
     expect(() => parseManifest(text)).toThrow(B3ValidationError)
     expect(() => parseManifest(text)).toThrow(new RegExp(fragment))
   })
+
+  it('refuses a sideloaded adapter package, even one that carries an install block', () => {
+    const sideloadedAdapter = '{"name":"acme-printer","version":"1.0.0","kind":"adapter","install":{}}'
+
+    expect(() => parseManifest(sideloadedAdapter)).toThrow('adapters only come from the Bespok3d list')
+  })
 })
 
 describe('metadataComplete', () => {

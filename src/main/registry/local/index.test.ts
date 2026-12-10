@@ -59,3 +59,24 @@ describe('addLocalPackages / removeLocalPackage (filesystem)', () => {
     expect(userLocalIndexExists()).toBe(false)
   })
 })
+
+describe('addLocalPackages refuses what only the Bespok3d list may supply', () => {
+  it('refuses a sideloaded adapter .b3 and keeps nothing of it', () => {
+    const result = addLocalPackages([makeB3({ ...FULL, name: 'acme-printer', kind: 'adapter' }, false)])
+    expect(result.added).toEqual([])
+    expect(result.errors[0].message).toContain('adapters only come from the Bespok3d list')
+    expect(userLocalIndexExists()).toBe(false)
+  })
+
+  it('refuses a .b3p airgap bundle, so a bundle can never bring an adapter into the app', () => {
+    const bundle = new AdmZip()
+    bundle.addFile('bundle.json', Buffer.from(JSON.stringify({ packages: [{ name: 'acme-printer', file: 'packages/acme-printer-1.0.0.b3' }] })))
+    bundle.addFile('packages/acme-printer-1.0.0.b3', Buffer.from('adapter bytes'))
+    const bundlePath = join(userDataDir, 'fleet.b3p')
+    bundle.writeZip(bundlePath)
+
+    const result = addLocalPackages([bundlePath])
+    expect(result.added).toEqual([])
+    expect(result.errors[0].message).toContain("isn't a valid .b3")
+  })
+})

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Plain http(s), the transport most lists arrive on. Conditional GET against the cache: an etag hit
 // costs one round trip and no body, which is what keeps a store of many lists cheap to refresh.
+import { RegistryFetchError } from '../model'
 import type { RegistryRef, FetchedRegistry } from '../model'
 import { loadCache, conditionalHeaders } from './cache'
 import { httpGet, httpFailure, fetchSignatureBeside } from './request'
@@ -36,8 +37,17 @@ export async function resolveHttpIndex(url: string): Promise<ResolvedIndex> {
 
 async function servedHttpIndex(url: string, response: Response): Promise<ResolvedIndex> {
   if (!response.ok) throw httpFailure(response, 'HTTP')
-  const served = { bytes: await response.text(), signature: await fetchSignatureBeside(url) }
+  const served = { bytes: await listBody(response), signature: await fetchSignatureBeside(url) }
   cacheServedIndex(url, served, response)
 
   return { served, fromCache: false }
+}
+
+// The deadline covers the body too, so a list whose answer arrived in time but whose body stalls or
+// drops fails while being read. Unmapped, that rejection is not a fetch failure to the readers that
+// fall back on one, and a job that had a working adapter copy at hand stopped instead.
+function listBody(answered: Response): Promise<string> {
+  return answered.text().catch((error: Error) => {
+    throw new RegistryFetchError('network', error.message)
+  })
 }

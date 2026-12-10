@@ -15,7 +15,10 @@ const version = process.env.B3D_VERSION ?? versionForChannel(buildFlavor, liveVe
 const labelError = process.env.B3D_PUBLISHED_CUT === 'true' ? versionLabelError(buildFlavor, version) : null
 if (labelError) throw new Error(labelError)
 
-export default defineConfig({
+// The dev sources (B3D_DEV_SOURCES) are a developer's working copies standing in for what the app
+// ships. Only `electron-vite dev` keeps that door: every built bundle, and so every packaged app,
+// has it compiled out, so no variable found and set on a user's machine can open it.
+export default defineConfig(({ command }) => ({
   main: {
     // The project token travels in the build, not in the user's environment. A checkout whose shell
     // has no token builds an app that is inert rather than one that fails: the empty string is what
@@ -26,6 +29,7 @@ export default defineConfig({
     define: {
       __ANALYTICS_PROJECT_TOKEN__: JSON.stringify(process.env.BESPOK3D_POSTHOG_PROJECT_TOKEN ?? ''),
       __B3D_CHANNEL__: JSON.stringify(channel.buildFlavor),
+      __B3D_DEV_SOURCES__: JSON.stringify(command === 'serve'),
     },
     resolve: {
       alias: {
@@ -76,4 +80,4 @@ export default defineConfig({
     },
     plugins: [react()],
   },
-})
+}))

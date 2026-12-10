@@ -34,6 +34,10 @@ export function parseManifest(text: string): StoredManifest {
   if (typeof manifest.version !== 'string' || !SAFE_VERSION.test(manifest.version)) {
     throw new B3ValidationError(`plugin "${name}" has no valid version`)
   }
+  // An adapter sets a printer up, so it only ever comes from the Bespok3d list, proved by the org key.
+  if (manifest.kind === 'adapter') {
+    throw new B3ValidationError(`"${name}" is a printer adapter, and adapters only come from the Bespok3d list`)
+  }
   if (typeof manifest.install !== 'object' || manifest.install === null) {
     throw new B3ValidationError(`plugin "${name}" has no install block, so it cannot be installed`)
   }

@@ -6,3 +6,6 @@
 // gates green, and the key it lacks is simply an empty string that can never send anything.
 declare const __ANALYTICS_PROJECT_TOKEN__: string
 declare const __B3D_CHANNEL__: 'development' | 'staging' | 'live'
+// True only in an `electron-vite dev` run: the one build where B3D_DEV_SOURCES may stand in for
+// what the app ships. See electron.vite.config.ts.
+declare const __B3D_DEV_SOURCES__: boolean
