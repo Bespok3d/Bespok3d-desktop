@@ -6,6 +6,9 @@ import { existsSync } from 'fs'
 import { is } from '@electron-toolkit/utils'
 import { APP_CHANNEL } from './channel'
 import { prepareBetaProfileTransition } from './channel-transition-prompt'
+// Side-effect only: every adapter this build ships registers itself here, before any IPC handler can
+// be asked for one.
+import './adapter-loader/registered'
 import { registerIpc } from './ipc'
 import { stopMdnsScan } from './mdns'
 import { closeAllPrintStateWatches } from './daemon-client/feeds/print-state'

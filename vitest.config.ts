@@ -26,6 +26,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    setupFiles: [resolve(__dirname, 'src/renderer/src/test/dom-storage.ts')],
     css: false,
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', './tools/**/*.test.ts'],
     coverage: {

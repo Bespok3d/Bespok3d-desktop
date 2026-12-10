@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { Mock } from 'vitest'
 import { screen, fireEvent, act } from '@testing-library/react'
 import { setup } from '../../test/harness'
 import { makePrinter } from '../../test/fixtures'
@@ -18,7 +19,7 @@ describe('RequestAccessModal polling flow', () => {
 
   it('requests access, polls until granted, and reports the grant on Done', async () => {
     var status = vi.fn().mockResolvedValueOnce('pending').mockResolvedValue('granted')
-    var onGranted = vi.fn()
+    var onGranted = vi.fn<(printerId: string) => void>()
     var { b3d } = renderModal(onGranted, { access: { status } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Guide me' }))

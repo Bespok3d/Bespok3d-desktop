@@ -13,7 +13,7 @@ const ADAPTER_JINNI = '0.1.6'
 const ADAPTER_JINNI_OFFER: JinniOffer = { version: ADAPTER_JINNI, packageName: 'bespok3d-jinni-snapmaker-u1' }
 const ADAPTER_JINNI_OFFERS = { 'snapmaker-u1': ADAPTER_JINNI_OFFER }
 const ADAPTER_TITLE = 'Snapmaker U1'
-const ADAPTER_TITLES = { 'snapmaker-u1': ADAPTER_TITLE }
+const ADAPTER_TITLES = { 'snapmaker-u1': ADAPTER_TITLE, 'voron-24': 'Voron 2.4', 'klipper-generic': 'Klipper: generic' }
 
 const ENDPOINTS = [
   { label: 'Fluidd', url: 'http://192.0.2.108' },

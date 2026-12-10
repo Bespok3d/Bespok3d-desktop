@@ -4,20 +4,19 @@ import type { BrowserWindow } from 'electron'
 import { updatePrinter, loadPrinters } from '../printers'
 import type { PrinterRecord } from '../printers'
 import { holdsDaemonAccess } from '../printers/record'
-import { DAEMON_PORT } from '../printers/ports'
 import type { PrinterLogin } from '../printers/ssh-login'
 import { adapterLoginOf } from '../printers/adapter-login'
 import { getAdapter } from '../adapter-loader'
 import type { AdapterDefinition, EnrollContext, EnrollStep } from '../adapter-loader'
 import { findAdapterStep } from '../adapter-loader/adapter-step'
-import { bespok3dRootOn } from '../adapter-loader/bespok3d-root'
 import { BOOT_SCRIPT_DEPLOY_STEP_ID, DAEMON_DEPLOY_STEP_ID, DAEMON_START_STEP_ID, JINNI_DEPLOY_STEP_ID } from '../adapter-loader/step-ids'
-import { connect, shellQuote } from '../ssh'
+import { connect } from '../ssh'
 import type { SshSession } from '../ssh'
 import { runSshOp } from './op-runner'
 import type { OpStep } from './op-runner'
-import { waitForDaemon, tailDaemonLog } from './daemon-log'
-import { recordOrThrow, verifyDaemonVersion } from '../daemon-client/status'
+import { daemonOpContext } from './adapter-context'
+import { waitForDaemon } from './daemon-log'
+import { verifyDaemonVersion } from '../daemon-client/status'
 import { wireSetupAfterDaemonMove } from '../daemon-client/client'
 import { expectedDaemonVersion } from '../daemon-client/expected-version'
 import { offeredJinniBuild } from '../compat/jinni-baseline'
@@ -31,28 +30,6 @@ import { assertNotADaemonDowngrade, assertPairLandedTogether, assertPrinterNotPr
 async function assertSafeToMoveDaemon(record: PrinterRecord, forced: boolean): Promise<void> {
   assertPrinterNotPrinting(record.id)
   await assertNotADaemonDowngrade(record, forced)
-}
-
-function repairContext(record: PrinterRecord, ip: string, login: PrinterLogin, runtimeUser: string): EnrollContext {
-  return {
-    printerId: record.id,
-    ip,
-    credentials: adapterLoginOf(login),
-    runtimeUser,
-    daemonToken: record.daemonToken,
-    daemonCert: record.daemonCert,
-  }
-}
-
-// The record + adapter + enroll context the three daemon-maintenance ops all open with; throws the
-// same way each did inline so a missing record or adapter still fails loudly before any SSH work.
-function daemonOpContext(printerId: string, ip: string, login: PrinterLogin) {
-  const record = recordOrThrow(printerId)
-  const adapter = getAdapter(record.adapter)
-  if (!adapter) throw new Error('adapter not found')
-  const ctx = repairContext(record, ip, login, adapter.defaults.runtimeUser)
-
-  return { record, adapter, ctx }
 }
 
 function requiredAdapterStep(adapter: AdapterDefinition, stepId: string): EnrollStep {
@@ -86,18 +63,11 @@ function bootScriptStep(adapter: AdapterDefinition, ssh: SshSession, ctx: Enroll
   }
 }
 
+// What is wrong with this daemon, in one line, asked of the adapter: which files and which service
+// manager a broken install looks broken in is the printer's own fact. An adapter that offers no
+// diagnosis says so rather than having the app guess with somebody else's paths.
 function diagnoseDaemon(adapter: AdapterDefinition, ssh: SshSession): Promise<string> {
-  const quotedBespok3dRoot = shellQuote(bespok3dRootOn(adapter))
-
-  return ssh.exec(
-    `out=""; ` +
-    `[ -d ${quotedBespok3dRoot}/var/lib/demon ] && out="$out stale-demon-dir"; ` +
-    `[ -f ${quotedBespok3dRoot}/var/lib/daemon/daemon.py ] || out="$out missing-daemon.py"; ` +
-    `grep -q 'var/lib/demon' ${quotedBespok3dRoot}/etc/init.d/autostart/s10bespok3d-daemon 2>/dev/null && out="$out wrong-autostart-path"; ` +
-    `netstat -ltnp 2>/dev/null | grep -q ':${DAEMON_PORT} ' && out="$out port-${DAEMON_PORT}-occupied"; ` +
-    `[ -z "$out" ] && out=" no-issues-detected"; ` +
-    `echo "Diagnosis:$out"`
-  )
+  return adapter.diagnoseDaemon ? adapter.diagnoseDaemon(ssh) : Promise.resolve('no diagnosis available for this adapter')
 }
 
 // A repair only redeploys the daemon; it does NOT unlock the overlay or reboot (those are enroll-only
@@ -107,7 +77,7 @@ function diagnoseDaemon(adapter: AdapterDefinition, ssh: SshSession): Promise<st
 // recovery" escalation, which is the operation this printer actually needs.
 async function guardWriteLayer(adapter: AdapterDefinition, ssh: SshSession): Promise<void> {
   if (!(await adapter.verifyEnrolled(ssh))) {
-    throw new Error('This printer\'s write layer was reset, which happens after a firmware update, so a daemon repair will not stick. Run full recovery to rebuild it.')
+    throw new Error('This printer\'s Bespok3d setup is no longer in place (on some printers a firmware update does this), so a daemon repair would not stick. Run full recovery to rebuild it.')
   }
 }
 
@@ -184,41 +154,41 @@ function saveJinniUpdate(printerId: string, adapter: AdapterDefinition): void {
 }
 
 export async function runRepair(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin, forced = false): Promise<void> {
-  const { record, adapter, ctx } = daemonOpContext(printerId, ip, login)
+  const { record, adapter, ctx } = daemonOpContext(printerId, ip, adapterLoginOf(login))
   await assertSafeToMoveDaemon(record, forced)
   await runSshOp(win, printerId, { ...login, host: ip }, (ssh) => [
     { id: 'check-write-layer', label: 'Checking the write layer', detail: 'A firmware update resets the printer overlay; when that happens a daemon repair would not survive a reboot, so the printer needs full recovery instead', run: async () => { await guardWriteLayer(adapter, ssh) } },
-    { id: 'diagnose', label: 'Diagnosing the daemon', detail: 'Checks for a stale demon directory, a wrong autostart path, a missing daemon, or an occupied port', run: async (progress) => { progress((await diagnoseDaemon(adapter, ssh)).trim()) } },
+    { id: 'diagnose', label: 'Diagnosing the daemon', detail: 'Asks the adapter what is wrong with the daemon on this printer: missing files, a broken boot entry, or something else holding its port', run: async (progress) => { progress((await diagnoseDaemon(adapter, ssh)).trim()) } },
     { id: 'redeploy-daemon', label: 'Re-deploying a fresh daemon', detail: 'Uploads fresh daemon source and removes the stale demon directory', run: (progress) => redeployDaemon(adapter, forced, ssh, { ...ctx, onProgress: progress }) },
     bootScriptStep(adapter, ssh, ctx),
     { id: 'start-daemon', label: 'Starting the daemon', detail: 'Deploys the corrected autostart script, frees port 4269, and starts the daemon', run: () => runAdapterStep(adapter, DAEMON_START_STEP_ID, ssh, ctx) },
-    { id: 'verify-daemon', label: 'Verifying the daemon', detail: 'Waits for the daemon and confirms it restarted on the expected version', run: async () => { await waitForDaemon(ip, () => tailDaemonLog(ssh)); await verifyDaemonVersion(record) } },
+    { id: 'verify-daemon', label: 'Verifying the daemon', detail: 'Waits for the daemon and confirms it restarted on the expected version', run: async () => { await waitForDaemon(ip, () => adapter.readDaemonLog(ssh)); await verifyDaemonVersion(record) } },
     ...landedPairSteps(record, () => saveRepair(printerId, record)),
   ])
 }
 
 export async function runUpdateDaemon(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin): Promise<void> {
-  const { record, adapter, ctx } = daemonOpContext(printerId, ip, login)
+  const { record, adapter, ctx } = daemonOpContext(printerId, ip, adapterLoginOf(login))
   // Update is not a Force flow: it exists to move a printer forward, so it keeps the version question.
   await assertSafeToMoveDaemon(record, false)
   await runSshOp(win, printerId, { ...login, host: ip }, (ssh) => [
     { id: 'deploy-daemon', label: 'Uploading fresh daemon code', detail: 'Uploads the latest daemon source and adapter jinni; the cert and plugins are left untouched', run: (progress) => runAdapterStep(adapter, DAEMON_DEPLOY_STEP_ID, ssh, { ...ctx, onProgress: progress, sendChangedFilesOnly: true }) },
     bootScriptStep(adapter, ssh, ctx),
     { id: 'start-daemon', label: 'Restarting the daemon', detail: 'Deploys the autostart script, frees port 4269, and restarts the daemon', run: () => runAdapterStep(adapter, DAEMON_START_STEP_ID, ssh, ctx) },
-    { id: 'verify-daemon', label: 'Verifying the daemon', detail: 'Waits for the daemon and confirms it restarted on the expected version', run: async () => { await waitForDaemon(ip, () => tailDaemonLog(ssh)); await verifyDaemonVersion(record) } },
+    { id: 'verify-daemon', label: 'Verifying the daemon', detail: 'Waits for the daemon and confirms it restarted on the expected version', run: async () => { await waitForDaemon(ip, () => adapter.readDaemonLog(ssh)); await verifyDaemonVersion(record) } },
     ...landedPairSteps(record, () => saveDaemonUpdate(printerId, adapter)),
   ])
 }
 
 export async function runUpdateJinni(win: BrowserWindow, printerId: string, ip: string, login: PrinterLogin): Promise<void> {
-  const { record, adapter, ctx } = daemonOpContext(printerId, ip, login)
+  const { record, adapter, ctx } = daemonOpContext(printerId, ip, adapterLoginOf(login))
   // A jinni move restarts the daemon too, so it waits for the print; it deploys no daemon, so there
   // is no daemon version to be put backwards here.
   assertPrinterNotPrinting(printerId)
   await runSshOp(win, printerId, { ...login, host: ip }, (ssh) => [
     { id: 'deploy-jinni', label: 'Updating the adapter jinni', detail: 'Re-uploads only the device-side adapter; the daemon source, cert, and plugins are left untouched', run: (progress) => runAdapterStep(adapter, JINNI_DEPLOY_STEP_ID, ssh, { ...ctx, onProgress: progress, sendChangedFilesOnly: true }) },
     { id: 'start-daemon', label: 'Restarting the daemon', detail: 'Restarts the daemon so it loads the updated jinni', run: () => runAdapterStep(adapter, DAEMON_START_STEP_ID, ssh, ctx) },
-    { id: 'verify-daemon', label: 'Verifying the daemon', detail: 'Waits for the daemon to accept connections on port 4269', run: () => waitForDaemon(ip, () => tailDaemonLog(ssh)) },
+    { id: 'verify-daemon', label: 'Verifying the daemon', detail: 'Waits for the daemon to accept connections on port 4269', run: () => waitForDaemon(ip, () => adapter.readDaemonLog(ssh)) },
     ...landedPairSteps(record, () => saveJinniUpdate(printerId, adapter)),
   ])
 }

@@ -36,7 +36,7 @@ export function postOpRebootCalls(printer: Printer, startReboot: (login: Printer
   }
   function rebootWithoutTakingOverTheScreen(login: PrinterLogin) {
     if (onExpectedRestart) onExpectedRestart(printer.id)
-    window.b3d.printers.reboot(printer.id, printer.ip, login)
+    window.b3d.printers.reboot(printer.id, printer.ip, login, printer.adapter)
       .catch((error) => console.error('[enroll] the reboot after removing bespok3d failed', error))
   }
 

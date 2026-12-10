@@ -43,8 +43,10 @@ export const printersApi = {
     ipcRenderer.invoke('printer:reactivate', printerId, ip, login),
   uninstall: (printerId: string, ip: string, login: PrinterLogin): Promise<void> =>
     ipcRenderer.invoke('printer:uninstall', printerId, ip, login),
-  reboot: (printerId: string, ip: string, login: PrinterLogin): Promise<void> =>
-    ipcRenderer.invoke('printer:reboot', printerId, ip, login),
+  // adapterId is for the reboot that follows a removal: the record is gone by then, and the adapter is
+  // what knows how this printer is told to go down.
+  reboot: (printerId: string, ip: string, login: PrinterLogin, adapterId?: string): Promise<void> =>
+    ipcRenderer.invoke('printer:reboot', printerId, ip, login, adapterId),
   repair: (printerId: string, ip: string, login: PrinterLogin, forced?: boolean): Promise<void> =>
     ipcRenderer.invoke('printer:repair', printerId, ip, login, forced),
   updateDaemon: (printerId: string, ip: string, login: PrinterLogin): Promise<void> =>
