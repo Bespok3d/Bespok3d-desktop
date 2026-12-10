@@ -127,7 +127,7 @@ function mockSettings(override: Partial<B3d['settings']> = {}): B3d['settings'] 
 function mockAppUpdate(channels: Channels, override: Partial<B3d['appUpdate']> = {}): B3d['appUpdate'] {
   return {
     canAutoInstall: true,
-    installNow: voidFn(), openDownload: voidFn(), checkNow: voidFn(), download: voidFn(),
+    installNow: voidFn(), openDownload: voidFn(), openWebsite: voidFn(), checkNow: voidFn(), download: voidFn(),
     reconfigure: voidFn(), listReleases: resolved({ releases: [], problem: null }), rollback: resolved({ outcome: 'page' as const }),
     consumeApplied: resolved(null),
     onUpdateAvailable: sub(channels.updateAvailable), onUpToDate: sub(channels.upToDate),

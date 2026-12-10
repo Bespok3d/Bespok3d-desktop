@@ -10,13 +10,15 @@
 // the signed-in user's own hourly ration either.
 import { RegistryFetchError } from '../model'
 import { resolveHttpIndex } from './http-transport'
+import { refuseExpiredIndex } from './served-index'
 import type { ResolvedIndex } from './served-index'
 import { activeConnector } from '../../git-host'
 
-// Which of several dead avenues to name the user: the one whose fix he can act on. A spent ration and
-// a private list both point at signing in, so they outrank a 404 (nothing to sign in for) and an
-// unreachable host (signing in cannot reach it either).
-const ACTIONABLE_FIRST: Partial<Record<string, number>> = { ratelimited: 3, auth: 2, notfound: 1 }
+// Which of several dead avenues to name the user: the one that says most about the list. A list that
+// exists but is past its end date outranks everything, since no sign-in or retry brings it back. A
+// spent ration and a private list both point at signing in, so they outrank a 404 (nothing to sign in
+// for) and an unreachable host (signing in cannot reach it either).
+const ACTIONABLE_FIRST: Partial<Record<string, number>> = { expired: 4, ratelimited: 3, auth: 2, notfound: 1 }
 
 export interface AvenueWalk {
   resolved: ResolvedIndex | null
@@ -33,8 +35,8 @@ function moreActionable(sofar: RegistryFetchError | null, next: RegistryFetchErr
   return rank(next) > rank(sofar) ? next : sofar
 }
 
-// A parse failure counts as a dead avenue like any other: bytes that are not an index are not an
-// index, and the next avenue may still hold the real one. Anything that is not a classified transport
+// A parse failure or a copy past its end date counts as a dead avenue like any other: bytes that are
+// not a current index are not one, and the next avenue may still hold it. Anything that is not a classified transport
 // failure is a bug in this app rather than a fact about the host, so it travels up untouched.
 function asAvenueFailure(error: Error): RegistryFetchError {
   if (error instanceof RegistryFetchError) return error
@@ -44,7 +46,7 @@ function asAvenueFailure(error: Error): RegistryFetchError {
 
 async function walkAvenues(urls: string[], worstSoFar: RegistryFetchError | null): Promise<AvenueWalk> {
   if (urls.length === 0) return { resolved: null, failure: worstSoFar }
-  const outcome = await resolveHttpIndex(urls[0]).catch((error: Error) => asAvenueFailure(error))
+  const outcome = await resolveHttpIndex(urls[0]).then(refuseExpiredIndex).catch((error: Error) => asAvenueFailure(error))
   if (!(outcome instanceof RegistryFetchError)) return { resolved: outcome, failure: null }
 
   return walkAvenues(urls.slice(1), moreActionable(worstSoFar, outcome))

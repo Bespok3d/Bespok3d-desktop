@@ -12,6 +12,7 @@ import type {
   IndexEntry,
   MergedCollection,
   MergedEntry,
+  NeedsNewerApp,
   RegistryFetcher,
   RegistryRef,
   RegistrySummary,
@@ -25,6 +26,7 @@ import { RegistryFetchError, UNDECLARED_TRUST } from '../model'
 import { normalizeRegistryUrl } from './url'
 import { provedSigner } from './verify'
 import { collapseToVariants, dedupeCollections, resolveCrossSourceDeps } from './merge'
+import { distinctNeedsNewerApp, needsNewerApp } from './app-floor'
 
 interface ResolveState {
   limits: ResolveLimits
@@ -35,6 +37,8 @@ interface ResolveState {
   collections: MergedCollection[]
   drops: string[]
   failures: SourceFailure[]
+  runningAppVersion: string | null
+  needsNewerApp: NeedsNewerApp[]
 }
 
 function classifyFetchError(error: Error): SourceFailureReason {
@@ -111,9 +115,18 @@ function childRefs(registry: FetchedRegistry): RegistryRef[] {
   }))
 }
 
+// Held back before the entry cap and the merge, so an older copy of the same plugin that this app can
+// run, from another list, is still offered.
+function offeredToThisApp(state: ResolveState, entries: IndexEntry[]): IndexEntry[] {
+  const held = entries.map((entry) => needsNewerApp(entry, state.runningAppVersion))
+  state.needsNewerApp.push(...held.filter((item): item is NeedsNewerApp => item !== null))
+
+  return entries.filter((_, position) => held[position] === null)
+}
+
 function absorbEntries(state: ResolveState, registry: FetchedRegistry): void {
   const room = Math.max(0, state.limits.maxEntries - state.entries.length)
-  const incoming = registry.index.plugins
+  const incoming = offeredToThisApp(state, registry.index.plugins)
   const taken = incoming.slice(0, room)
   taken.forEach((entry) => state.entries.push(toMerged(entry, registry)))
   if (taken.length < incoming.length) {
@@ -126,7 +139,7 @@ function absorbEntries(state: ResolveState, registry: FetchedRegistry): void {
 // from the plugin entries so they never enter collapseToVariants (a collection has no source picker)
 // and never reach `.b3` resolution. A list that ships none simply contributes nothing here.
 function absorbCollections(state: ResolveState, registry: FetchedRegistry): void {
-  ;(registry.index.collections ?? []).forEach((entry) => state.collections.push(toMerged(entry, registry)))
+  offeredToThisApp(state, registry.index.collections ?? []).forEach((entry) => state.collections.push(toMerged(entry, registry)))
 }
 
 async function fetchOne(state: ResolveState, ref: RegistryRef, fetcher: RegistryFetcher): Promise<FetchedRegistry | null> {
@@ -179,8 +192,14 @@ async function expandLevel(state: ResolveState, frontier: RegistryRef[], depth: 
   return expandLevel(state, fetched.flatMap(childRefs), depth + 1, fetcher)
 }
 
-export async function resolveCatalog(roots: RegistryRef[], fetcher: RegistryFetcher, limits: ResolveLimits, log: (message: string) => void): Promise<CatalogResult> {
-  const state: ResolveState = { limits, log, visited: new Set(), fetched: [], entries: [], collections: [], drops: [], failures: [] }
+// `runningAppVersion` is the app doing the reading; entries that declare a newer app floor are held
+// back and counted. Left out, nothing is held back.
+export async function resolveCatalog(
+  roots: RegistryRef[], fetcher: RegistryFetcher, limits: ResolveLimits, log: (message: string) => void, runningAppVersion: string | null = null,
+): Promise<CatalogResult> {
+  const state: ResolveState = {
+    limits, log, visited: new Set(), fetched: [], entries: [], collections: [], drops: [], failures: [], runningAppVersion, needsNewerApp: [],
+  }
   await expandLevel(state, roots, 0, fetcher)
   const primary = state.fetched[0]
 
@@ -194,5 +213,6 @@ export async function resolveCatalog(roots: RegistryRef[], fetcher: RegistryFetc
     registries: state.fetched.map(toSummary),
     drops: state.drops,
     failures: state.failures,
+    needsNewerApp: distinctNeedsNewerApp(state.needsNewerApp),
   }
 }

@@ -62,7 +62,7 @@ export function makeCollectionEntry(overrides: Partial<CollectionEntry> = {}): C
 export function makeCatalogPayload(plugins: IndexEntry[], overrides: Partial<CatalogPayload> = {}): CatalogPayload {
   return {
     name: 'Bespok3d Official', publisher: 'Bespok3d', updated: '2026-01-01', trust: 'project',
-    plugins, collections: [], registries: [], sources: [], drops: [], failures: [],
+    plugins, collections: [], registries: [], sources: [], drops: [], failures: [], needsNewerApp: [],
     ...overrides,
   }
 }

@@ -63,6 +63,7 @@ import {
   rollbackToRelease,
   consumeAppliedUpdate,
 } from './app-update'
+import { openBespok3dWebsite } from './app-update/website'
 export type { PluginProgressEvent } from './store/progress'
 
 function registerKeyHandlers(): void {
@@ -250,6 +251,7 @@ function registerSettingsHandlers(): void {
 function registerAppUpdateHandlers(getMainWindow: () => BrowserWindow): void {
   ipcMain.handle('app-update:installNow', () => installAppUpdate())
   ipcMain.handle('app-update:openDownload', (_ev, url: string) => openAppDownloadPage(url))
+  ipcMain.handle('app-update:openWebsite', () => openBespok3dWebsite())
   ipcMain.handle('app-update:checkNow', () => checkForUpdatesNow(getMainWindow))
   ipcMain.handle('app-update:download', () => downloadAppUpdate())
   ipcMain.handle('app-update:reconfigure', () => reconfigureUpdates(getMainWindow))

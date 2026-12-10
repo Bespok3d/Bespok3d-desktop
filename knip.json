@@ -15,6 +15,7 @@
     "src/**/*.stories.tsx",
     "tests/invitro/**/*.invitro.test.ts",
     "tests/invitro/electron-stub.ts",
+    "tests/old-app/*.test.ts",
     "e2e/**/*.spec.ts"
   ],
   "project": ["src/**/*.{ts,tsx}", "tests/**/*.ts", "e2e/**/*.ts"],

@@ -24,8 +24,10 @@ export function FailedLists({ failures }: { failures: SourceFailure[] }) {
   )
 }
 
-// A saved copy that listed nothing hides nothing, so "It hides:" would trail off into an empty list.
+// An out-of-date list is refused on purpose, so the line says installed items are safe instead of
+// listing what it hides. A saved copy that listed nothing hides nothing, so "It hides:" would trail off.
 function failureLine(t: TFunction, failure: SourceFailure): string {
+  if (failure.reason === 'expired') return t('store.failed_list.expired', { list: failure.name })
   if (!failure.lastListed?.length) return t('store.failed_list.unreachable', { list: failure.name })
 
   return t('store.failed_list.hides', { list: failure.name, plugins: failure.lastListed.join(', ') })

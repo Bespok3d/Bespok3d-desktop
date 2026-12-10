@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-302 exported components + hooks across 22 areas.
+305 exported components + hooks across 22 areas.
 
 ## Common primitives
 
@@ -229,6 +229,8 @@ as you touch the file.
 - `InstallRunModal` (component) - [components/plugin-store/panel/install-log/run-modal.tsx](../src/renderer/src/components/plugin-store/panel/install-log/run-modal.tsx) - The install run modal: live phases while installing, then the structured result log. It stays open
 - `InstallZone` (component) - [components/plugin-store/panel/install-log/zone.tsx](../src/renderer/src/components/plugin-store/panel/install-log/zone.tsx)
 - `LocalRemoveDialog` (component) - [components/plugin-store/panel/gates/LocalRemoveDialog.tsx](../src/renderer/src/components/plugin-store/panel/gates/LocalRemoveDialog.tsx) - The explained, multi-action removal of a sideloaded package. When it is installed on printer(s) the
+- `NeedsNewerAppLine` (component) - [components/plugin-store/browse/NeedsNewerAppLine.tsx](../src/renderer/src/components/plugin-store/browse/NeedsNewerAppLine.tsx)
+- `NeedsNewerAppNotice` (component) - [components/plugin-store/browse/NeedsNewerApp.tsx](../src/renderer/src/components/plugin-store/browse/NeedsNewerApp.tsx) - Items this app is too old for are left out of the store, so without this line they would just be
 - `PanelBody` (component) - [components/plugin-store/panel/tabs/overview.tsx](../src/renderer/src/components/plugin-store/panel/tabs/overview.tsx)
 - `PanelConfigArea` (component) - [components/plugin-store/config/config-form.tsx](../src/renderer/src/components/plugin-store/config/config-form.tsx) - The plugin detail panel's Config tab body: the pre-install editable form feeding the install vars,
 - `PanelDoc` (component) - [components/plugin-store/panel/tabs/doc.tsx](../src/renderer/src/components/plugin-store/panel/tabs/doc.tsx)
@@ -264,6 +266,7 @@ as you touch the file.
 - `useGridFlip` (hook) - [components/plugin-store/browse/useGridFlip.ts](../src/renderer/src/components/plugin-store/browse/useGridFlip.ts) - `signature` changes whenever the grid's membership or order does; that drives the FLIP pass.
 - `useInstallState` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts)
 - `useLocalRemove` (hook) - [components/plugin-store/panel/gates/index.tsx](../src/renderer/src/components/plugin-store/panel/gates/index.tsx) - Drives the explained removal of a sideloaded package. onDone refreshes the catalog and closes the
+- `useNewerAppOffer` (hook) - [components/plugin-store/browse/useNewerAppOffer.ts](../src/renderer/src/components/plugin-store/browse/useNewerAppOffer.ts)
 - `usePanelActions` (hook) - [components/plugin-store/panel/actions.tsx](../src/renderer/src/components/plugin-store/panel/actions.tsx)
 - `usePanelConfigState` (hook) - [components/plugin-store/panel/tabs/config-tab.ts](../src/renderer/src/components/plugin-store/panel/tabs/config-tab.ts) - The Config tab's state, bundled for the panel: the install-form values, the per-field scope
 - `usePluginPanel` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts) - The plugin whose detail panel is open, and the view it was asked to open on. Closing the panel or

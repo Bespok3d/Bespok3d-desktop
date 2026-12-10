@@ -200,8 +200,10 @@ export function startAutoUpdates(getMainWindow: WindowGetter): void {
   schedulePoll(getMainWindow, frequency)
 }
 
+// A check the user asked for always gets an answer: a build with no release feed says so, so a screen
+// waiting on the result can offer the website instead of waiting forever.
 export function checkForUpdatesNow(getMainWindow: WindowGetter): void {
-  if (!ensureConfigured(getMainWindow)) return
+  if (!ensureConfigured(getMainWindow)) return sendProblem(getMainWindow, 'noFeed', 'This build has no release feed to check')
   runCheck(getMainWindow).catch((error) => reportError(getMainWindow, error))
 }
 

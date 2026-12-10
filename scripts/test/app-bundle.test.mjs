@@ -388,6 +388,7 @@ test('bundled index entry does not drift from b3-builder core on the shared cata
     requires: { capabilities: ['camera'] },
     icon: 'icon.svg',
     min_daemon_version: '0.10.0',
+    min_app_version: '0.7.8',
     homepage: 'https://example.com',
     macros: { SAMPLE: 'value' },
     config: { key: 'value' },

@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Why an update read could not be answered, in the three shapes a reader can actually act on: nothing
-// is published at this address, github.com never answered, or it answered with something that is not
-// the release list. Everything the update path can fail with (a plain fetch, electron-updater's own
-// downloader) collapses onto one of the three, so the renderer says it in the user's language and no
-// raw http text ever reaches the screen.
-export type UpdateProblem = 'notPublished' | 'unreachable' | 'unavailable'
+// Why an update read could not be answered, in the shapes a reader can actually act on: this build
+// has no release feed at all, nothing is published at this address, github.com never answered, or it
+// answered with something that is not the release list. Everything the update path can fail with (a
+// plain fetch, electron-updater's own downloader) collapses onto one of the last three, so the renderer
+// says it in the user's language and no raw http text ever reaches the screen.
+export type UpdateProblem = 'noFeed' | 'notPublished' | 'unreachable' | 'unavailable'
 
 export interface UpdateErrorPayload {
   problem: UpdateProblem

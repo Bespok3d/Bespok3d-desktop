@@ -18,5 +18,6 @@ export const CPU_TEMP_MANIFEST = {
   require: [],
   conflicts: [],
   requires: { capabilities: ['klipper-generic'] },
+  min_app_version: '0.7.8',
   install: { place: [{ class: 'klipper-config', src: 'files/cfg/klipper/cpu-temp.cfg' }], restart: ['klipper'] },
 }

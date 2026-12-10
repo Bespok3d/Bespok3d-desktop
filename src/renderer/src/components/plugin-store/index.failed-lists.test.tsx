@@ -38,6 +38,12 @@ describe('a list that failed to load', () => {
     expect(await screen.findByText('Example Mirror is unreachable.')).toBeTruthy()
   })
 
+  it('says an out-of-date list was not loaded and that installed items keep working', async () => {
+    storeWithFailures([{ url: 'github:example-org/example-list', name: 'Example List', reason: 'expired', message: 'The list ran out of date on 2026-01-01T00:00:00Z', lastListed: ['Camera'] }])
+
+    expect(await screen.findByText('Example List is out of date, so it was not loaded. What you have installed keeps working.')).toBeTruthy()
+  })
+
   it('shows no failure line when every list loaded', async () => {
     storeWithFailures([])
 

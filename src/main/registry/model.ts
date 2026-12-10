@@ -60,6 +60,12 @@ export interface RegistryIndex {
   // Collections (kind:collection) are install-orchestration meta-packages: a members[] list, no .b3.
   // A published list may omit this entirely (older lists), so it is optional and defaults to empty.
   collections?: IndexEntry[]
+  // Printer adapters the list offers. Optional because lists published before adapters existed
+  // carry no such section.
+  adapters?: IndexEntry[]
+  // When the signed list stops being good (an ISO date). A list past it is refused, so a stale copy
+  // held back by someone in the way cannot hide a newer release for ever. Older lists carry none.
+  expires?: string
   lists: RegistryListRef[]
 }
 
@@ -136,9 +142,10 @@ export interface RegistrySummary {
 // raises the ration, 'notfound' = gone or no access, 'network' = transport (the machine is offline, and
 // signing in fixes nothing), 'signature' = failed verification, 'empty' = the host answered and sent
 // nothing (the publisher shipped an empty file, or something in the way replaced it with one),
-// 'unknown' = anything else. Kept apart because only some of them are worth offering a sign-in for. A
-// fetcher signals one by throwing RegistryFetchError.
-export type SourceFailureReason = 'network' | 'auth' | 'ratelimited' | 'notfound' | 'signature' | 'empty' | 'unknown'
+// 'expired' = the list is past the end date it was signed with, 'unknown' = anything else. Kept
+// apart because only some of them are worth offering a sign-in for. A fetcher signals one by
+// throwing RegistryFetchError.
+export type SourceFailureReason = 'network' | 'auth' | 'ratelimited' | 'notfound' | 'signature' | 'empty' | 'expired' | 'unknown'
 
 export class RegistryFetchError extends Error {
   constructor(
@@ -163,6 +170,14 @@ export interface SourceFailure {
   lastListed: string[] | null
 }
 
+// An item a list offers that this app is too old to run: the list declares a min_app_version above
+// the running app. It is kept out of the catalog and counted, so the store can offer the app update.
+export interface NeedsNewerApp {
+  name: string
+  version: string
+  minAppVersion: string
+}
+
 export interface CatalogResult {
   name: string
   publisher: string
@@ -173,6 +188,7 @@ export interface CatalogResult {
   registries: RegistrySummary[]
   drops: string[]
   failures: SourceFailure[]
+  needsNewerApp: NeedsNewerApp[]
 }
 
 export interface ResolveLimits {

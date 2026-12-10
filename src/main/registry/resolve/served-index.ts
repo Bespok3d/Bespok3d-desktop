@@ -8,6 +8,7 @@ import type { RegistryRef, RegistryIndex, ServedIndex, FetchedRegistry } from '.
 import { writeCache } from './cache'
 import type { CacheEntry } from './cache'
 import { verifyIndexSignature } from './verify'
+import { whyTheListExpired } from './index-expiry'
 import { provenanceOfSourceUrl } from './publishing-repo'
 import { discoverPublisherKeyFromHost } from '../../publisher/key-lookup'
 
@@ -19,9 +20,31 @@ export interface ResolvedIndex {
   fromCache: boolean
 }
 
+// A list past its end date is refused here, on the path every transport and the cache go through.
+export async function toFetchedRegistry(ref: RegistryRef, served: ServedIndex, fromCache: boolean, now = new Date()): Promise<FetchedRegistry> {
+  const fetched = await toVerifiedRegistry(ref, served, fromCache)
+  refuseIfExpired(fetched.index, now)
+
+  return fetched
+}
+
+// For a walk over several copies of one list: a stale copy on one avenue must not hide a current copy
+// on the next, so the end date is checked before the walk settles on an avenue.
+export function refuseExpiredIndex(resolved: ResolvedIndex, now = new Date()): ResolvedIndex {
+  refuseIfExpired(parseIndex(resolved.served.bytes), now)
+
+  return resolved
+}
+
+function refuseIfExpired(index: RegistryIndex, now: Date): void {
+  const expired = whyTheListExpired(index, now)
+  if (expired) throw new RegistryFetchError('expired', expired)
+}
+
 // An unsigned or failing list still loads: what the check found travels whole for the trust layer to
-// render as a badge, so a signing mistake costs a wrong badge rather than a dead store.
-export async function toFetchedRegistry(ref: RegistryRef, served: ServedIndex, fromCache: boolean): Promise<FetchedRegistry> {
+// render as a badge, so a signing mistake costs a wrong badge rather than a dead store. No end-date
+// check: a copy past its date still tells which plugins it used to list.
+export async function toVerifiedRegistry(ref: RegistryRef, served: ServedIndex, fromCache: boolean): Promise<FetchedRegistry> {
   const index = parseIndex(served.bytes)
   const signature = await verifyIndexSignature(served.bytes, served.signature, {
     provenance: provenanceOfSourceUrl(ref.url),
@@ -71,6 +94,7 @@ function whyThisIsNotAPluginList(parsed: unknown): string | null {
   if (!Array.isArray(index.plugins)) return 'The list has no plugins in it'
   if (index.lists !== undefined && !Array.isArray(index.lists)) return 'The list gives its own sub-lists in a shape that cannot be read'
   if (index.collections !== undefined && !Array.isArray(index.collections)) return 'The list gives its own collections in a shape that cannot be read'
+  if (index.adapters !== undefined && !Array.isArray(index.adapters)) return 'The list gives its adapters in a shape that cannot be read'
 
   return null
 }

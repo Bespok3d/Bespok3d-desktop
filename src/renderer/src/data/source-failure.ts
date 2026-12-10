@@ -8,15 +8,15 @@ import type { SourceRow, SourceFailureReason } from './types'
 
 // Ordered by what the reader can do about it. Several sources can fail at once for different reasons,
 // and the one worth naming is the one with an action behind it.
-const ACTIONABLE_FIRST: SourceFailureReason[] = ['ratelimited', 'auth', 'notfound', 'network', 'empty']
+const ACTIONABLE_FIRST: SourceFailureReason[] = ['ratelimited', 'auth', 'notfound', 'network', 'empty', 'expired']
 const REACHED_BY_SIGNING_IN: SourceFailureReason[] = ['ratelimited', 'auth', 'notfound']
 
 // 'filtered' = there are plugins but the search or the filters hide them. 'ratelimited' = GitHub is
 // rationing anonymous reads from this network and signing in raises the ration. 'auth' = the list is
 // private or gone. 'offline' = GitHub was not reachable at all. 'empty' = the list arrived and had
-// nothing in it, which is the publisher's end and not this machine's. 'none' = genuinely nothing
-// available.
-export type EmptyStoreReason = 'ratelimited' | 'auth' | 'offline' | 'empty' | 'filtered' | 'none'
+// nothing in it, which is the publisher's end and not this machine's. 'expired' = the list is past
+// the date it was signed for, which only the publisher can fix. 'none' = genuinely nothing available.
+export type EmptyStoreReason = 'ratelimited' | 'auth' | 'offline' | 'empty' | 'expired' | 'filtered' | 'none'
 
 const NAMED_BY_FAILURE: Partial<Record<SourceFailureReason, EmptyStoreReason>> = {
   ratelimited: 'ratelimited',
@@ -24,6 +24,7 @@ const NAMED_BY_FAILURE: Partial<Record<SourceFailureReason, EmptyStoreReason>> =
   notfound: 'auth',
   network: 'offline',
   empty: 'empty',
+  expired: 'expired',
 }
 
 const FIXED_BY_SIGNING_IN: EmptyStoreReason[] = ['ratelimited', 'auth']

@@ -160,7 +160,7 @@ function buildCollectionEntry(manifest) {
   // `migration` is the publisher saying an installed plugin of this id is retiring into the set: the
   // versions the takeover was written for and the sentence the user reads before it runs. Dropped here,
   // an offline install has no way to tell the user their plugin is about to be taken off.
-  copyIfPresent(entry, manifest, ['icon', 'homepage', 'author', 'attributions', 'migration'])
+  copyIfPresent(entry, manifest, ['icon', 'min_app_version', 'homepage', 'author', 'attributions', 'migration'])
   applyLicenseUrl(entry, manifest)
   if (manifest.changelog) entry.changelog_url = `${manifest.name}/${manifest.changelog}`
   return entry
@@ -205,7 +205,7 @@ function buildIndexEntry(manifest, providers, buildTags, packageFingerprints) {
     doc_url: `${manifest.name}/doc/README.md`,
     download_url: `${manifest.name}-${manifest.version}.b3`,
   }
-  copyIfPresent(entry, manifest, ['icon', 'min_daemon_version', 'min_jinni_version', 'homepage', 'macros', 'config', 'author', 'sw_version', 'attributions', 'migration'])
+  copyIfPresent(entry, manifest, ['icon', 'min_daemon_version', 'min_jinni_version', 'min_app_version', 'homepage', 'macros', 'config', 'author', 'sw_version', 'attributions', 'migration'])
   applyLicenseUrl(entry, manifest)
   applyPackageFingerprint(entry, packageFingerprints)
   const log = logSource(manifest)
