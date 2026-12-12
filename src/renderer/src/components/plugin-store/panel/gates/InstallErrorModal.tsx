@@ -11,6 +11,9 @@ import { isMalformedPackage, malformedPackageDetail, type MalformedPackageDetail
 import { missingSettings } from '../../../../../../main/store/missing-setting'
 import { knownFailureKey } from '../../../../utils/knownFailures'
 import { settingLabels } from '../../../../data/plugin-config'
+import { useCatalog } from '../../../../data/catalog'
+import { withoutDependencyMarker } from '../../../../../../main/store/dependency-failed'
+import { failedPlugin } from './failed-plugin'
 
 // Shown when an install OR uninstall fails, replacing the terse footer line. Progressive disclosure for
 // the 3 user tiers: a plain headline + reassurance + retry for the novice; the plain guidance for the
@@ -129,13 +132,16 @@ function reportDetail(errorMsg: string, malformed: MalformedPackageDetail | null
   return errorMsg
 }
 
-export function InstallErrorModal({ plugin, printer, kind, errorMsg, onRetry, onClose }: {
+export function InstallErrorModal({ plugin: pickedPlugin, printer, kind, errorMsg, onRetry, onClose }: {
   plugin: Plugin; printer?: Printer | null; kind: 'install' | 'uninstall'; errorMsg: string; onRetry: () => void; onClose: () => void
 }) {
   const { t } = useI18n()
-  const malformed = isMalformedPackage(errorMsg) ? malformedPackageDetail(errorMsg) : null
-  const copy = errorCopy(t, plugin, kind, errorMsg, malformed)
-  const report = buildBugReport({ plugin, printer, detail: reportDetail(errorMsg, malformed), log: '' })
+  const { plugins } = useCatalog()
+  const plugin = failedPlugin(pickedPlugin, plugins, errorMsg)
+  const failure = withoutDependencyMarker(errorMsg)
+  const malformed = isMalformedPackage(failure) ? malformedPackageDetail(failure) : null
+  const copy = errorCopy(t, plugin, kind, failure, malformed)
+  const report = buildBugReport({ plugin, printer, detail: reportDetail(failure, malformed), log: '' })
   const issueUrl = repoIssueUrl(plugin, `${plugin.id}: ${kind} failed`, report)
   const { copied, reportProblem } = useBugReport(report, issueUrl)
   function reportButtonLabel(): string {

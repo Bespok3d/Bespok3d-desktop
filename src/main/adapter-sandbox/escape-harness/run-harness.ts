@@ -9,6 +9,7 @@ import { join } from 'path'
 import { promisify } from 'util'
 
 import type { HarnessBundles } from './build-harness'
+import { errorMessage } from '../../error-message'
 import { harnessRunLimitMs } from './run-limits'
 import type { HarnessConfig, HarnessMode, ScenarioReport } from './scenarios'
 
@@ -53,7 +54,7 @@ function fatalOf(reportPath: string): string | null {
 function processFailure(runError: unknown, runLimitMs: number): string {
   if (runError instanceof Error && runError.name === 'AbortError') return `Electron ran past its ${runLimitMs / MS_PER_SECOND} s run limit and was stopped`
 
-  return runError instanceof Error ? runError.message : String(runError)
+  return errorMessage(runError)
 }
 
 function harnessFailure(mode: HarnessMode, reportPath: string, runError: unknown, runLimitMs: number): Error {

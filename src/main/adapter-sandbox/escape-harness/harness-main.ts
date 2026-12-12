@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from 'fs'
 import { app } from 'electron'
 
 import { registerAdapterScheme } from '../index'
+import { errorMessage } from '../../error-message'
 
 import { startEscapeListeners } from './listeners'
 import { runScenarios, type HarnessConfig } from './scenarios'
@@ -58,6 +59,6 @@ app.on('window-all-closed', () => undefined)
 try {
   startHarness()
 } catch (configError) {
-  process.stderr.write(`The escape harness could not start: ${configError instanceof Error ? configError.message : String(configError)}\n`)
+  process.stderr.write(`The escape harness could not start: ${errorMessage(configError)}\n`)
   app.exit(HARNESS_FAILED_EXIT)
 }

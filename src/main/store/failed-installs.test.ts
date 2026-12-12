@@ -3,7 +3,8 @@
 import { describe, it, expect } from 'vitest'
 import type { PluginRecoveryResult } from '@bespok3d/contract'
 import type { PrinterRecord } from '../printers'
-import { failedLogsAfter, refusalSentence, refusedAttempt } from './failed-installs'
+import { DependencyDidNotInstall, failedLogsAfter, refusalSentence, refusedAttempt } from './failed-installs'
+import { failedDependencyId } from './dependency-failed'
 import { PackageRefusedError, PLACEMENT_REFUSED_PREFIX } from './package-refused'
 import { missingSettingMessage } from './missing-setting'
 
@@ -38,6 +39,12 @@ describe('refusalSentence', () => {
 
   it('names the settings with no value, not the marker that carries them', () => {
     expect(refusalSentence(new Error(missingSettingMessage(['SPOOLMAN_SERVER', 'TOKEN'])))).toBe('Needs a value for: SPOOLMAN_SERVER, TOKEN')
+  })
+
+  it('strips a marker that does not open the message, so no marker reaches the failed-install list', () => {
+    const sentence = 'curl-a needs a printer path this printer does not have.'
+    expect(refusalSentence(new Error(`Error invoking remote method 'store:install': Error: ${PLACEMENT_REFUSED_PREFIX}${sentence}`))).toBe(sentence)
+    expect(refusalSentence(new DependencyDidNotInstall('curl-a', new Error(`${PLACEMENT_REFUSED_PREFIX}${sentence}`)))).toBe(sentence)
   })
 
   it('leaves an ordinary failure alone', () => {
@@ -75,5 +82,17 @@ describe('what the printer keeps about a plugin that did not install', () => {
   it('drops the failure once that plugin is on the printer', () => {
     const before = failedLogsAfter(printerWith(undefined), [refusedAttempt('camera', 'refused')], [], ATTEMPTED_AT)
     expect(failedLogsAfter(printerWith(before), [], ['camera'], ATTEMPTED_AT + 1)).toEqual({})
+  })
+})
+
+describe('a dependency that did not install', () => {
+  it('names the dependency in the message, for the window that only receives the message', () => {
+    const stopped = new DependencyDidNotInstall('spoolman', new Error('the printer did not answer'))
+    expect(failedDependencyId(stopped.message)).toBe('spoolman')
+    expect(stopped.message).toContain('the printer did not answer')
+  })
+
+  it('names nothing for a plugin that failed for its own reason', () => {
+    expect(failedDependencyId('the printer did not answer')).toBeNull()
   })
 })

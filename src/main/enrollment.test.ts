@@ -28,7 +28,7 @@ import { checkSsh, enrollPrinter } from './enrollment'
 import { openUsersAdapter } from './adapters'
 import type { OpenedAdapter } from './adapters/adapter-package'
 import {
-  adapterServing, fakeConnectRefusals, fakeSandboxes, fakeSessions, fakeStepBehaviours, resetAdapterRunFakes, stepIdsRun,
+  adapterServing, fakeCommandFailures, fakeConnectRefusals, fakeSandboxes, fakeSessions, fakeStepBehaviours, resetAdapterRunFakes, stepIdsRun,
 } from './adapters/adapter-run.test.helpers'
 import { printerFileSays } from './adapters/fake-run.test.helpers'
 import { updatePrinter } from './printers'
@@ -122,6 +122,13 @@ describe('checkSsh', () => {
     const result = await checkSsh('192.168.1.1', CREDS)
     expect(result.ok).toBe(false)
     expect(result.error).toContain('Connection refused')
+  })
+
+  it('closes the session when the printer logs in but the echo fails', async () => {
+    fakeCommandFailures.set('echo ok', new Error('Channel open failure'))
+    const result = await checkSsh('192.168.1.1', CREDS)
+    expect(result).toEqual({ ok: false, error: 'Channel open failure' })
+    expect(fakeSessions[0].closed).toBe(true)
   })
 
   it('logs in with the whole login, so a key login is tried with its key', async () => {

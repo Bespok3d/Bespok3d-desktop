@@ -22,6 +22,7 @@ import { cancelWasRequested, clearCancelRequest } from './ops/cancel-requests'
 import { isConnectionError } from './ssh-connection-error'
 import { reportEvent } from './analytics'
 import { reportErrorEvent } from './analytics/errors'
+import { errorMessage } from './error-message'
 
 export interface CompletedStep {
   id: string
@@ -96,8 +97,8 @@ function progressFeed(win: BrowserWindow, base: BaseEvent, completedSoFar: Compl
 }
 
 function emitStepFailure(win: BrowserWindow, base: BaseEvent, completedSoFar: CompletedStep[], stepError: unknown): void {
-  const errorMessage = stepError instanceof Error ? stepError.message : String(stepError)
-  emit(win, { ...base, status: 'failed', error: errorMessage, errorDetail: errorMessage, completedSteps: [...completedSoFar] })
+  const stepMessage = errorMessage(stepError)
+  emit(win, { ...base, status: 'failed', error: stepMessage, errorDetail: stepMessage, completedSteps: [...completedSoFar] })
   // A user left with a printer that did not enrol. The kind of failure and which step it broke on
   // go out: the message on screen names the printer and often the network it is on, and none of
   // that is ours. The step is the adapter's own id for it, cleaned by the reporter before sending.
@@ -149,13 +150,21 @@ export async function checkSsh(
   login: PrinterLogin
 ): Promise<SshCheckResult> {
   try {
-    const session = await connect({ ...login, host: ip })
-    await session.exec('echo ok')
-    session.close()
+    await echoOverSsh(ip, login)
 
     return { ok: true }
   } catch (sshError) {
-    return { ok: false, error: sshError instanceof Error ? sshError.message : String(sshError) }
+    return { ok: false, error: errorMessage(sshError) }
+  }
+}
+
+// The session closes even when the echo fails, so a failed check leaves no login open on the printer.
+async function echoOverSsh(ip: string, login: PrinterLogin): Promise<void> {
+  const session = await connect({ ...login, host: ip })
+  try {
+    await session.exec('echo ok')
+  } finally {
+    session.close()
   }
 }
 

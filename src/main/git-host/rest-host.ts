@@ -3,6 +3,7 @@
 import { load, clear } from './keychain'
 import { PACKAGE_FETCH_TIMEOUT_MS } from '../net/fetch-deadlines'
 import { mapRelease, mapRepo } from './mappers'
+import { errorMessage } from '../error-message'
 import type { GitHostAccount, RepoRef, RepoInfo, FileContent, PrOptions, PrInfo, ReleaseOptions, ReleaseInfo, AssetInfo } from './connector'
 
 export type JsonObject = Record<string, unknown>
@@ -136,7 +137,7 @@ async function postNewRepo(transport: RestTransport, path: string, target: strin
   try {
     return await transport.apiSend('POST', path, body)
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = errorMessage(error)
     if (target !== self && /\b(403|404)\b/.test(message)) {
       throw new Error(`No permission to create a repository under "${target}". You must be a member of that organization with repository-creation rights.`, { cause: error })
     }

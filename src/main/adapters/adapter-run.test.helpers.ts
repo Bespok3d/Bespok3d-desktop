@@ -41,6 +41,8 @@ export const fakeSandboxes: FakeSandbox[] = []
 export const fakeSessions: FakeSession[] = []
 export const fakeStepBehaviours = new Map<string, FakeStepBehaviour>()
 export const fakeCommandAnswers = new Map<string, string>()
+// A command listed here throws instead of answering, the way a printer drops the line mid-command.
+export const fakeCommandFailures = new Map<string, Error>()
 export const fakeServedStepIds: string[] = []
 // Each connect takes the next refusal off this list and throws it, the way a printer that does not
 // answer refuses the app's login.
@@ -55,6 +57,7 @@ export function resetAdapterRunFakes(): void {
   fakeSessions.length = 0
   fakeStepBehaviours.clear()
   fakeCommandAnswers.clear()
+  fakeCommandFailures.clear()
   fakeConnectRefusals.length = 0
   fakeServedStepIds.splice(0, fakeServedStepIds.length, ...fixtureStepIds())
 }
@@ -112,6 +115,8 @@ function fakeSession(options: SshConnectOptions): FakeSession {
     closed: false,
     exec: async (command) => {
       session.commands.push(command)
+      const failure = fakeCommandFailures.get(command)
+      if (failure) throw failure
 
       return fakeCommandAnswers.get(command) ?? ''
     },

@@ -24,6 +24,7 @@ import {
 import { lostConnectionError, sandboxRefusal } from './lost-connection'
 import { CLIENT_TEXT_LIMIT, handleSdkCall, type SdkHost } from './sdk-handlers'
 import { SDK_CALL_LIMIT_MS, timeoutError, withTimeout } from './timeouts'
+import { errorMessage } from '../error-message'
 
 export interface SandboxConnection {
   onMessage: (listener: (data: unknown) => void) => void
@@ -53,10 +54,6 @@ interface RunningStep {
 }
 
 const VERSION_TEXT_LIMIT = 20
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
 
 function callFailure(callId: number, text: string): CallResultMessage {
   return { kind: 'call-result', callId, ok: false, error: text }
@@ -166,7 +163,7 @@ export class AdapterJob {
     void withTimeout(work, SDK_CALL_LIMIT_MS[call.method], call.method)
       .then(
         (value) => this.post({ kind: 'call-result', callId: call.callId, ok: true, value }),
-        (error: unknown) => this.post(callFailure(call.callId, errorText(error))),
+        (error: unknown) => this.post(callFailure(call.callId, errorMessage(error))),
       )
       .finally(() => { this.callsInFlight -= 1 })
   }

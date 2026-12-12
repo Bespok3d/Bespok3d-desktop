@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { errorMessage } from '../error-message'
+
 // Why an update read could not be answered, in the shapes a reader can actually act on: this build
 // has no release feed at all, nothing is published at this address, github.com never answered, or it
 // answered with something that is not the release list. Everything the update path can fail with (a
@@ -21,7 +23,7 @@ const UNREACHABLE = /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENETU
 // the cause can be read from. Anything unrecognised is "github.com could not answer", which is the
 // honest reading of an unexplained failure and never claims a cause that was not established.
 export function updateProblemFromError(error: unknown): UpdateProblem {
-  const wording = error instanceof Error ? error.message : String(error)
+  const wording = errorMessage(error)
   if (NOT_PUBLISHED.test(wording)) return 'notPublished'
   if (UNREACHABLE.test(wording)) return 'unreachable'
 

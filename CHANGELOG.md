@@ -10,6 +10,11 @@ A plugin whose service runs with full control of the printer now shows "Runs as 
 store page, before you install it. A plugin whose list does not say yet shows "May run as root",
 so it never looks safe by mistake. Until the plugin lists are rebuilt, that is every plugin.
 
+### A failed dependency is named
+
+When a plugin cannot install because a plugin it needs failed first, the error window now names
+that plugin and its own reason. Before, it blamed the plugin you picked.
+
 ### Plugin settings are asked before install
 
 Pressing Install on a plugin that needs settings now opens its settings first, so you can fill

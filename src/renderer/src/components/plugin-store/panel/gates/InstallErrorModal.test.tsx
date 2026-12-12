@@ -4,11 +4,12 @@
 import { describe, it, expect, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { setup } from '../../../../test/harness'
-import { makePlugin } from '../../../../test/fixtures'
+import { makeIndexEntry, makePlugin } from '../../../../test/fixtures'
 import { InstallErrorModal } from './InstallErrorModal'
 import { PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX } from '../../../../../../main/store/package-refused'
 import { malformedPackageMessage } from '../../../../../../main/store/malformed-package'
 import { missingSettingMessage } from '../../../../../../main/store/missing-setting'
+import { dependencyFailedMessage } from '../../../../../../main/store/dependency-failed'
 import { makeT } from '../../../../i18n'
 
 const en = makeT('en')
@@ -84,5 +85,31 @@ describe('InstallErrorModal', () => {
     expect(screen.getByText(/needs a value for: Panda Breath address, API_KEY\./)).toBeInTheDocument()
     expect(screen.queryByText(/problem with the plugin itself/)).toBeNull()
     expect(screen.queryByText('Retry')).toBeNull()
+  })
+
+  it('blames the dependency that did not install, and names its settings by its own labels', async () => {
+    const dependency = makeIndexEntry({ name: 'panda-breath', title: 'Panda Breath', config: [{ key: 'PANDA_HOST', label: 'Panda Breath address', type: 'text' }] })
+    const errorMsg = `Error invoking remote method 'store:install': Error: ${dependencyFailedMessage('panda-breath', missingSettingMessage(['PANDA_HOST']))}`
+    setup(<InstallErrorModal plugin={plugin} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />, { withCatalog: true, catalog: [dependency] })
+    expect(await screen.findByText('Panda Breath needs a setting first')).toBeInTheDocument()
+    expect(screen.getByText(/needs a value for: Panda Breath address\./)).toBeInTheDocument()
+    expect(screen.queryByText(/USB Camera/)).toBeNull()
+  })
+
+  it('names a refused dependency the catalog does not list, never the plugin that waited on it', () => {
+    const sentence = 'ghost-dep needs a printer path this printer does not have.'
+    const errorMsg = `Error invoking remote method 'store:install': Error: ${dependencyFailedMessage('ghost-dep', `${PLACEMENT_REFUSED_PREFIX}${sentence}`)}`
+    setup(<InstallErrorModal plugin={plugin} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByText('ghost-dep was not installed')).toBeInTheDocument()
+    expect(screen.getByText(sentence)).toBeInTheDocument()
+    expect(screen.queryByText(/USB Camera/)).toBeNull()
+  })
+
+  it('keeps the dependency marker out of the technical details of a dependency that failed for a plain reason', async () => {
+    const errorMsg = `Error invoking remote method 'store:install': Error: ${dependencyFailedMessage('ghost-dep', 'disk full on the printer')}`
+    const { user } = setup(<InstallErrorModal plugin={plugin} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />)
+    await user.click(screen.getByText('Technical details'))
+    expect(screen.getByText(/disk full on the printer/)).toBeInTheDocument()
+    expect(screen.queryByText(/DEPENDENCY_FAILED/)).toBeNull()
   })
 })

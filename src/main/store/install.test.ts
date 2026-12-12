@@ -39,6 +39,7 @@ import { getManagedRecord } from '../daemon-client/status'
 import { watchInstallProgress } from '../daemon-client/feeds/install-progress'
 import { daemonGuardMessage } from '../daemon-client/guard'
 import { PLACEMENT_REFUSED_PREFIX } from './package-refused'
+import { dependencyFailedMessage } from './dependency-failed'
 import { malformedPackageMessage } from './malformed-package'
 
 const LISTED_ENTRY: MergedEntry = {
@@ -330,6 +331,27 @@ describe('what a single install leaves behind when the plugin did not install', 
     expect(failedLogsWritten()['idle-timeout'].phases[0].items[0].output).toMatch(/contains plugin "camera"/)
   })
 
+  it('throws away the downloaded copy of the package it refused', async () => {
+    stubTheHappyPathAround(packageWith({ ...HONEST_MANIFEST, name: 'camera' }))
+    await expect(install()).rejects.toThrow()
+    expect(vi.mocked(discardCachedArchive).mock.calls.map(([entry]) => entry.name)).toEqual(['idle-timeout'])
+  })
+
+  // Installing this plugin answers for this plugin only. Camera is on the printer too and its own
+  // refused update is still unexplained, so installing something else cannot be what clears it.
+  it('forgets an earlier failure of the plugin that just installed, and no one else', async () => {
+    stubTheHappyPathAround(packageWith(HONEST_MANIFEST))
+    vi.mocked(capsAfterInstall).mockResolvedValue({ installedIds: ['idle-timeout', 'camera'] } as never)
+    const earlier = { 'idle-timeout': FAILED_BEFORE, camera: FAILED_BEFORE }
+    await install()
+    const [, recordPatch] = vi.mocked(updatePrinter).mock.calls[0]
+    expect(Object.keys(patchAppliedToRecord(recordPatch, { failedInstallLogs: earlier }).failedInstallLogs ?? {})).toEqual(['camera'])
+  })
+})
+
+describe('what an install leaves behind when a dependency did not install', () => {
+  beforeEach(() => vi.clearAllMocks())
+
   it('keeps why a dependency did not install, under the dependency, not the plugin waiting on it', async () => {
     stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: 'camera' }), packageWith(HONEST_MANIFEST))
     await expect(installWithDependency()).rejects.toThrow()
@@ -346,25 +368,18 @@ describe('what a single install leaves behind when the plugin did not install', 
     const daemonAnswer = new Error('daemon 409: {"detail":{"error":"placement"}}')
     vi.mocked(installPlugin).mockRejectedValue(daemonAnswer)
     vi.mocked(daemonGuardMessage).mockImplementation((error) => (error === daemonAnswer ? refusal : null))
-    await expect(installWithDependency()).rejects.toThrow(refusal)
+    await expect(installWithDependency()).rejects.toThrow(dependencyFailedMessage(DEP_ID, refusal))
     expect(failedLogsWritten()[DEP_ID].phases[0].items[0].output).toBe(`${DEP_ID} does more on the printer than it asks permission for.`)
   })
 
-  it('throws away the downloaded copy of the package it refused', async () => {
-    stubTheHappyPathAround(packageWith({ ...HONEST_MANIFEST, name: 'camera' }))
-    await expect(install()).rejects.toThrow()
-    expect(vi.mocked(discardCachedArchive).mock.calls.map(([entry]) => entry.name)).toEqual(['idle-timeout'])
-  })
-
-  // Installing this plugin answers for this plugin only. Camera is on the printer too and its own
-  // refused update is still unexplained, so installing something else cannot be what clears it.
-  it('forgets an earlier failure of the plugin that just installed, and no one else', async () => {
-    stubTheHappyPathAround(packageWith(HONEST_MANIFEST))
-    vi.mocked(capsAfterInstall).mockResolvedValue({ installedIds: ['idle-timeout', 'camera'] } as never)
-    const earlier = { 'idle-timeout': FAILED_BEFORE, camera: FAILED_BEFORE }
-    await install()
-    const [, recordPatch] = vi.mocked(updatePrinter).mock.calls[0]
-    expect(Object.keys(patchAppliedToRecord(recordPatch, { failedInstallLogs: earlier }).failedInstallLogs ?? {})).toEqual(['camera'])
+  it('names a dependency that could not be downloaded, and keeps that failure under the dependency', async () => {
+    const mainArchive = packageWith(HONEST_MANIFEST)
+    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), mainArchive)
+    vi.mocked(resolveArchiveBytes).mockImplementation((entry) => (entry.name === DEP_ID ? Promise.reject(new Error('connect ETIMEDOUT')) : Promise.resolve(mainArchive)))
+    await expect(installWithDependency()).rejects.toThrow(dependencyFailedMessage(DEP_ID, 'connect ETIMEDOUT'))
+    expect(failedLogsWritten()[DEP_ID].phases[0].items[0].output).toBe('connect ETIMEDOUT')
+    expect(failedLogsWritten()['idle-timeout'].phases[0].items[0].output).toMatch(/which it needs, was not installed either/)
+    expect(vi.mocked(installPlugin)).not.toHaveBeenCalled()
   })
 })
 

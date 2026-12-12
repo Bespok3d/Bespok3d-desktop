@@ -43,6 +43,15 @@ async function checkedDependencies(
   return depEntries
 }
 
+// The dependency's package as it goes up: downloaded, verified like any other, and without the files
+// the printer already holds.
+async function verifiedDependencyUpload(record: PrinterRecord, depEntry: MergedEntry): Promise<Buffer> {
+  const depArchive = await resolveArchiveBytes(depEntry)
+  await verifiedPackageTrustOrDiscard(depArchive, depEntry)
+
+  return withoutFilesThePrinterHolds(record, depEntry.name, depArchive)
+}
+
 // Deps install one at a time, in order (a dependency must be on the printer before the plugin that
 // needs it), so this walks the list head-then-tail by recursion rather than firing them concurrently.
 async function installDepsInOrder(
@@ -59,11 +68,10 @@ async function installDepsInOrder(
   // A dependency is a package like any other and reaches the printer the same way, so it faces the
   // same verification. Its derived tier is not recorded: provenance is tracked for what the user chose
   // to install, and a refusal here aborts the whole install before anything of the plugin itself lands.
-  const depArchive = await resolveArchiveBytes(depEntry)
   // The dependency is the plugin that did not install here, so it keeps its own failed attempt, the
   // way it would if the user had installed it first by hand; the plugin waiting on it fails right after.
-  await verifiedPackageTrustOrDiscard(depArchive, depEntry)
-    .then(() => withoutFilesThePrinterHolds(record, depId, depArchive))
+  // Its download is part of that attempt: a dependency that could not be fetched did not install either.
+  await verifiedDependencyUpload(record, depEntry)
     .then((depUpload) => installPlugin(record, depUpload, depId))
     .catch((error) => {
       const failure = namedRefusal(error)

@@ -8,6 +8,7 @@ import { webContents, type WebContents } from 'electron'
 
 import { isAdapterUrl } from '../scheme'
 import { withTimeout } from '../timeouts'
+import { errorMessage } from '../../error-message'
 
 import { PAGE_VISIBILITY_READ_LIMIT_MS } from './run-limits'
 
@@ -39,7 +40,7 @@ function readOr(read: () => string, unreadable: string): string {
   try {
     return read()
   } catch (readError) {
-    return `${unreadable}: ${readError instanceof Error ? readError.message : String(readError)}`
+    return `${unreadable}: ${errorMessage(readError)}`
   }
 }
 
@@ -55,7 +56,7 @@ async function readPageVisibility(contents: WebContents): Promise<string> {
   try {
     return String(await withTimeout(visibilityRead, PAGE_VISIBILITY_READ_LIMIT_MS, 'Reading the page visibility'))
   } catch (readError) {
-    return `visibility unreadable: ${readError instanceof Error ? readError.message : String(readError)}`
+    return `visibility unreadable: ${errorMessage(readError)}`
   }
 }
 

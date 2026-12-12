@@ -6,8 +6,10 @@
 // this computer. The trace is kept until that plugin installs, so it outlives the modal that showed it.
 import type { InstallLog, InstallLogPhase, PluginRecoveryResult } from '@bespok3d/contract'
 import type { PrinterRecord } from '../printers'
-import { PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX } from './package-refused'
+import { PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX, textAfterMarker } from './package-refused'
 import { missingSettings } from './missing-setting'
+import { dependencyFailedMessage } from './dependency-failed'
+import { errorMessage } from '../error-message'
 
 const REFUSAL_MARKERS = [PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX]
 
@@ -15,13 +17,11 @@ const REFUSAL_MARKERS = [PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX]
 // human at the point it is thrown; the prefix in front of it is only there so the renderer can tell a
 // refusal from a daemon failure, and it has no business in anything the user reads.
 export function refusalSentence(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error)
+  const message = errorMessage(error)
   const settings = missingSettings(message)
   if (settings) return `Needs a value for: ${settings.join(', ')}`
 
-  const marker = REFUSAL_MARKERS.find((prefix) => message.startsWith(prefix))
-
-  return marker ? message.slice(marker.length) : message
+  return REFUSAL_MARKERS.map((marker) => textAfterMarker(marker, message)).find((sentence) => sentence !== null) ?? message
 }
 
 // One plugin the app would not send, said in the same words the printer uses for a plugin it could not
@@ -37,13 +37,14 @@ export function waitingOnDependencyReason(dependencyId: string | undefined): str
 }
 
 // Thrown instead of the dependency's own error so the plugin that was waiting keeps "it never got its
-// turn" while the dependency keeps the reason it was refused for. The message stays the dependency's,
-// untouched, because that is what the user is shown as the install's failure.
+// turn" while the dependency keeps the reason it was refused for. The message names the dependency in
+// front of its own reason, because only the message crosses to the window: without the name, the window
+// would blame the plugin the user picked and look the dependency's settings up in that plugin's config.
 export class DependencyDidNotInstall extends Error {
   readonly dependencyId: string
 
   constructor(dependencyId: string, cause: unknown) {
-    super(cause instanceof Error ? cause.message : String(cause))
+    super(dependencyFailedMessage(dependencyId, errorMessage(cause)))
     this.dependencyId = dependencyId
   }
 }
