@@ -165,6 +165,7 @@ run_check "em-dash / en-dash ban" node "$B3D_TOOLING/em-dash-guard.mjs" \
     "$REPO_ROOT/doc" "$REPO_ROOT/.ladle" \
     "$REPO_ROOT/CLAUDE.md" "$REPO_ROOT/AGENTS.md" "$REPO_ROOT/README.md"
 run_check "workflow pinning"      node "$B3D_TOOLING/workflow-pinning-detector.mjs" "$REPO_ROOT"
+run_check "shared contract from npm" node --test "$REPO_ROOT/scripts/test/contract-from-npm.test.mjs"
 run_check "cleanup ratchet"       node "$REPO_ROOT/tools/ratchet.mjs"
 run_check "component inventory fresh" node "$REPO_ROOT/scripts/component-inventory.mjs" --check
 

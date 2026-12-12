@@ -6,7 +6,7 @@
 // answer "unreachable", so the copy already in use stays in use rather than being swapped on half a view.
 // An entry carrying `pulled_reason` is a version its publisher pulled: it is never offered, and its
 // text tells the user why.
-import { isAdapterSdkSupported } from '@bespok3d/adapter-sdk'
+import { isAdapterSdkSupported } from '@bespok3d/contract/adapter-sdk'
 import { compareSemanticVersions } from '@bespok3d/contract'
 import type { AppChannel } from '../channel'
 import { isRecord } from '../is-record'

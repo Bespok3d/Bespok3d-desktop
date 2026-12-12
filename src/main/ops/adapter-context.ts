@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserWindow } from 'electron'
-import type { AdapterStepContext } from '@bespok3d/adapter-sdk'
+import type { AdapterStepContext } from '@bespok3d/contract/adapter-sdk'
 import { openUsersAdapter } from '../adapters'
 import { AdapterRun } from '../adapters/adapter-run'
 import type { AdapterRunTarget } from '../adapters/adapter-run'

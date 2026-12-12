@@ -3,7 +3,7 @@
 // One job's run of one proved adapter against one printer: the client runs in the sandbox, every
 // command it sends goes through the app's own SSH session, and the step context lives here, so a
 // patch one step returns (and the address the printer came back on) reaches every later step.
-import type { AdapterLogLevel, AdapterStepContext, AdapterStepInfo, AdapterStepPatch } from '@bespok3d/adapter-sdk'
+import type { AdapterLogLevel, AdapterStepContext, AdapterStepInfo, AdapterStepPatch } from '@bespok3d/contract/adapter-sdk'
 import { openAdapterSandbox } from '../adapter-sandbox'
 import type { AdapterSandbox } from '../adapter-sandbox'
 import type { DaemonPackageSource } from '../adapter-sandbox/sdk-handlers'

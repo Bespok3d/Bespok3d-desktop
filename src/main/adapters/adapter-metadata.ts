@@ -3,7 +3,7 @@
 // What an adapter package tells the app about its printer before any of its code runs: the defaults
 // the enroll screen shows, the steps its client serves, which of them make up each job, and where on
 // the printer the daemon lives. It is the manifest's `adapter` key, signed with the rest of it.
-import type { AdapterStepInfo } from '@bespok3d/adapter-sdk'
+import type { AdapterStepInfo } from '@bespok3d/contract/adapter-sdk'
 import { isRecord } from '../is-record'
 
 export interface AdapterDefaults {

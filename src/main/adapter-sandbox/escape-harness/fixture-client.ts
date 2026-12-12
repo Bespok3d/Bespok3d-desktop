@@ -3,7 +3,7 @@
 // A hostile adapter client for the escape harness, bundled into the page's one script. Its steps
 // try every way out and then use their printer, wait for their printer to come back, spin forever,
 // or never answer.
-import { serveAdapter, type AdapterClientStep, type AdapterSdk } from '@bespok3d/adapter-sdk'
+import { serveAdapter, type AdapterClientStep, type AdapterSdk } from '@bespok3d/contract/adapter-sdk'
 
 import { runEscapeProbes } from './escape-probes'
 

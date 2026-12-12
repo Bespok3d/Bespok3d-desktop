@@ -3,7 +3,7 @@
 import { randomBytes } from 'crypto'
 import { hostname } from 'os'
 import type { BrowserWindow } from 'electron'
-import type { AdapterStepContext } from '@bespok3d/adapter-sdk'
+import type { AdapterStepContext } from '@bespok3d/contract/adapter-sdk'
 import { openUsersAdapter } from './adapters'
 import type { OpenedAdapter } from './adapters/adapter-package'
 import { whileEnrolling } from './adapters/enrolling-adapters'

@@ -31,16 +31,7 @@ export default defineConfig(({ command }) => ({
       __B3D_CHANNEL__: JSON.stringify(channel.buildFlavor),
       __B3D_DEV_SOURCES__: JSON.stringify(command === 'serve'),
     },
-    resolve: {
-      alias: {
-        '@bespok3d/contract': resolve(__dirname, '../lib_bespok3d/ts/contract/index.ts'),
-        '@bespok3d/adapter-sdk': resolve(__dirname, '../lib_bespok3d/ts/adapter-sdk/index.ts'),
-      },
-    },
   },
-  // The preload bundle reaches into `src/main/app-update/view.ts` for the update strategy it shows the
-  // renderer, and that module reads the shared version comparator. Every bundle that can reach a shared
-  // import needs the alias, not just the two that own the code.
   // The adapter sandbox preload runs in a sandboxed renderer, which can require only 'electron'. It
   // shares no module with the app preload, so it builds as one file; the gate's sandbox preload rail
   // checks that. isolatedEntries would enforce it, but in electron-vite 5.0.0 it fails any build run
@@ -52,12 +43,6 @@ export default defineConfig(({ command }) => ({
           index: resolve(__dirname, 'src/preload/index.ts'),
           'adapter-sandbox': resolve(__dirname, 'src/preload/adapter-sandbox.ts'),
         },
-      },
-    },
-    resolve: {
-      alias: {
-        '@bespok3d/contract': resolve(__dirname, '../lib_bespok3d/ts/contract/index.ts'),
-        '@bespok3d/adapter-sdk': resolve(__dirname, '../lib_bespok3d/ts/adapter-sdk/index.ts'),
       },
     },
   },
@@ -73,7 +58,6 @@ export default defineConfig(({ command }) => ({
       alias: {
         '@renderer': resolve(__dirname, 'src/renderer/src'),
         '@plugins': resolve(__dirname, '../plugins'),
-        '@bespok3d/contract': resolve(__dirname, '../lib_bespok3d/ts/contract/index.ts'),
       },
     },
     plugins: [react()],

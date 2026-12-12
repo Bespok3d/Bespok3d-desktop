@@ -5,7 +5,7 @@
 import { lookup } from 'dns/promises'
 import { join } from 'path'
 
-import type { AdapterLogLevel, AdapterStepContext, AdapterStepInfo, AdapterStepPatch, HostMessage } from '@bespok3d/adapter-sdk'
+import type { AdapterLogLevel, AdapterStepContext, AdapterStepInfo, AdapterStepPatch, HostMessage } from '@bespok3d/contract/adapter-sdk'
 import { app, type MessagePortMain } from 'electron'
 
 import type { SshSession } from '../ssh'

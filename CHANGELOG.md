@@ -44,6 +44,12 @@ A card with an update waiting shows the version on the printer and the one it be
 Settings, About now has a Discord link. It is the place to ask questions and talk about Bespok3d.
 Botspok3d is there: it knows all the docs, answers questions, helps sort issues and reports bugs.
 
+### Adapters and the app follow the same published rules
+
+The rules a printer adapter talks to the app with now come from one published package, the same
+release the adapters are built against. Before, the app read its own working copy, which could drift
+from what the adapters used. Nothing changes on screen.
+
 ## 0.7.7-beta - 2026-11-30
 
 ### Settings open with the usual shortcut

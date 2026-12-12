@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The whole bridge an adapter client gets: one message port to the app. The sandbox report goes
 // first, before the page can hold the port, so the app knows it comes from here and not the client.
-import { PORT_HANDOFF_MESSAGE } from '@bespok3d/adapter-sdk'
+import { PORT_HANDOFF_MESSAGE } from '@bespok3d/contract/adapter-sdk'
 import { ipcRenderer } from 'electron'
 
 import { PORT_CHANNEL } from '../main/adapter-sandbox/channels'

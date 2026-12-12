@@ -15,8 +15,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@plugins': resolve(__dirname, '../plugins'),
-      '@bespok3d/contract': resolve(__dirname, '../lib_bespok3d/ts/contract/index.ts'),
-      '@bespok3d/adapter-sdk': resolve(__dirname, '../lib_bespok3d/ts/adapter-sdk/index.ts'),
     },
   },
   server: {

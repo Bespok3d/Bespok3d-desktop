@@ -104,11 +104,11 @@ tool that host cannot have. `./scripts/release.sh` adds the Flatpak by itself wh
 
 ### Checking out on its own
 
-This repo builds and tests standalone. Two things reach outside it, and both come from sibling
-repos in the same workspace:
+This repo builds and tests standalone. The shared contract types and adapter SDK
+(`@bespok3d/contract`) and the shared gate detectors (`@bespok3d/tooling`) come from npm, at the
+exact versions in `package.json`, like any other dependency. One thing reaches outside it, from
+sibling repos in the same workspace:
 
-- **`lib_bespok3d`**, the shared contract types (`@bespok3d/contract`). The one intentional common
-  dependency across every Bespok3d repo.
 - **The payloads a packaged build bakes in**: the daemon, the printer adapters, and the plugin
   packages. You need those siblings only to package an installer, never to develop or to run the
   gate.

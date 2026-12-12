@@ -10,7 +10,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@renderer': resolve(__dirname, '../src/renderer/src'),
-      '@bespok3d/contract': resolve(__dirname, '../lib_bespok3d/ts/contract/index.ts'),
       '@plugins': resolve(__dirname, '../plugins'),
     },
   },

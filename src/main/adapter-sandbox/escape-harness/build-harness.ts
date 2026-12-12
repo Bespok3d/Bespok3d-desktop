@@ -7,7 +7,7 @@ import { builtinModules } from 'module'
 import { join, resolve } from 'path'
 import { fileURLToPath } from 'url'
 
-import { ADAPTER_SDK_VERSION } from '@bespok3d/adapter-sdk'
+import { ADAPTER_SDK_VERSION } from '@bespok3d/contract/adapter-sdk'
 import { build, type InlineConfig } from 'vite'
 
 export interface HarnessBundles {
@@ -19,7 +19,6 @@ export interface HarnessBundles {
 
 const HARNESS_DIR = fileURLToPath(new URL('.', import.meta.url))
 const APP_DIR = resolve(HARNESS_DIR, '../../../..')
-const SDK_ENTRY = resolve(APP_DIR, '../lib_bespok3d/ts/adapter-sdk/index.ts')
 const NODE_TARGET = 'node22'
 const NEWER_SDK_VERSION = ADAPTER_SDK_VERSION + 1
 const NODE_EXTERNALS = ['electron', /^electron\/.+/, ...builtinModules.flatMap((name) => [name, `node:${name}`])]
@@ -30,7 +29,6 @@ function baseConfig(outDir: string): InlineConfig {
     root: APP_DIR,
     publicDir: false,
     logLevel: 'silent',
-    resolve: { alias: { '@bespok3d/adapter-sdk': SDK_ENTRY } },
     build: { outDir, emptyOutDir: false, minify: false, copyPublicDir: false, modulePreload: false, reportCompressedSize: false },
   }
 }

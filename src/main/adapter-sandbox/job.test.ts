@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { ADAPTER_SDK_VERSION, type AdapterStepContext, type HostMessage } from '@bespok3d/adapter-sdk'
+import { ADAPTER_SDK_VERSION, type AdapterStepContext, type HostMessage } from '@bespok3d/contract/adapter-sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fakeSshSession } from './fake-ssh-session'

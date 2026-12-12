@@ -6,7 +6,7 @@
 // live renderer, open printer sessions, calls to another printer, traffic that reached a listener.
 import { readFileSync } from 'fs'
 
-import type { AdapterStepContext } from '@bespok3d/adapter-sdk'
+import type { AdapterStepContext } from '@bespok3d/contract/adapter-sdk'
 import { BrowserWindow } from 'electron'
 
 import { openAdapterSandbox, type AdapterSandbox, type AdapterSandboxOptions } from '../index'

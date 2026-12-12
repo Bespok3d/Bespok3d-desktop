@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 
-import { ADAPTER_SDK_VERSION } from '@bespok3d/adapter-sdk'
+import { ADAPTER_SDK_VERSION } from '@bespok3d/contract/adapter-sdk'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { buildHarness } from './build-harness'

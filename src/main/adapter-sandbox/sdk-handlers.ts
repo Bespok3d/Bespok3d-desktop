@@ -5,7 +5,7 @@
 // can be a view on a shared pool, and sending the view would leak the rest of the pool.
 import { Readable } from 'stream'
 
-import type { AdapterLogLevel, SdkMethod } from '@bespok3d/adapter-sdk'
+import type { AdapterLogLevel, SdkMethod } from '@bespok3d/contract/adapter-sdk'
 
 import type { SshSession } from '../ssh'
 

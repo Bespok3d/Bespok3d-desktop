@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { AdapterStepContext } from '@bespok3d/adapter-sdk'
+import type { AdapterStepContext } from '@bespok3d/contract/adapter-sdk'
 import type { BrowserWindow } from 'electron'
 import type { AdapterLogLine, AdapterRun, StepProgress } from '../adapters/adapter-run'
 import { BOOT_SCRIPT_DEPLOY_STEP_ID, DAEMON_DEPLOY_STEP_ID, DAEMON_START_STEP_ID, DIAGNOSE_DAEMON_STEP_ID, JINNI_DEPLOY_STEP_ID } from '../adapters/step-ids'

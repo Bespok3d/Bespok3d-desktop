@@ -5,7 +5,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { BrowserWindow } from 'electron'
-import type { AdapterStepContext } from '@bespok3d/adapter-sdk'
+import type { AdapterStepContext } from '@bespok3d/contract/adapter-sdk'
 
 const hoisted = vi.hoisted(() => ({ userDataDir: '' }))
 

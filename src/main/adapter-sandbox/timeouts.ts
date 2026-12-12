@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { SdkMethod } from '@bespok3d/adapter-sdk'
+import type { SdkMethod } from '@bespok3d/contract/adapter-sdk'
 
 const SECOND_MS = 1_000
 const MINUTE_MS = 60 * SECOND_MS

@@ -6,7 +6,7 @@
 // signed files list with its sha256, and the package must be the adapter and version that was chosen.
 import { createHash } from 'crypto'
 import type AdmZip from 'adm-zip'
-import { isAdapterSdkSupported } from '@bespok3d/adapter-sdk'
+import { isAdapterSdkSupported } from '@bespok3d/contract/adapter-sdk'
 import type { PackageFileSource } from '../adapter-sandbox/sdk-handlers'
 import { isRecord } from '../is-record'
 import { fingerprintOfValidSigner, OFFICIAL_LIST_PUBLIC_KEY } from '../registry/resolve/verify'

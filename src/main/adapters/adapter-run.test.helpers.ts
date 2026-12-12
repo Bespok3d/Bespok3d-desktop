@@ -5,7 +5,7 @@
 // reads back which steps ran, with which context, from which copy, on which session.
 //   vi.mock('../adapter-sandbox', () => import('../adapters/adapter-run.test.helpers'))
 //   vi.mock('../ssh', () => import('../adapters/adapter-run.test.helpers'))
-import type { AdapterStepContext, AdapterStepInfo, AdapterStepPatch } from '@bespok3d/adapter-sdk'
+import type { AdapterStepContext, AdapterStepInfo, AdapterStepPatch } from '@bespok3d/contract/adapter-sdk'
 import type { AdapterSandbox, AdapterSandboxOptions } from '../adapter-sandbox'
 import type { SshConnectOptions, SshSession } from '../ssh'
 import type { OpenedAdapter } from './adapter-package'

@@ -19,7 +19,7 @@ import {
   type SandboxMessage,
   type StepDoneMessage,
   type StepFailedMessage,
-} from '@bespok3d/adapter-sdk'
+} from '@bespok3d/contract/adapter-sdk'
 
 import { lostConnectionError, sandboxRefusal } from './lost-connection'
 import { CLIENT_TEXT_LIMIT, handleSdkCall, type SdkHost } from './sdk-handlers'

@@ -3,7 +3,7 @@
 // What the app knows about each adapter without running any of it: the description its proved package
 // carries. Filled at startup from the copies this computer holds and updated each time a copy is
 // proved, so the screens read it synchronously. An adapter the list dropped and nobody uses leaves it.
-import type { AdapterStepInfo } from '@bespok3d/adapter-sdk'
+import type { AdapterStepInfo } from '@bespok3d/contract/adapter-sdk'
 import type { AdapterDefaults, AdapterEnvVar } from './adapter-metadata'
 import type { OpenedAdapter } from './adapter-package'
 import { adapterOfferFor } from './offers'
