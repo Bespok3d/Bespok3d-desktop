@@ -171,8 +171,9 @@ function describeRunIsolation(): void {
     expect(new Set(userDataFolders).size).toBe(HARNESS_MODES.length)
     userDataFolders.forEach((userData) => expect(userData.startsWith(`${harness.workDir}${sep}`)).toBe(true))
   })
-  it('starts Electron with renderer backgrounding off, as the app does', () => {
-    HARNESS_MODES.forEach((mode) => expect(harnessReport(mode).rendererBackgroundingOff).toBe(true))
+  // A hidden page's renderer drops to the background priority band and misses its limits on a busy machine.
+  it('keeps the adapter page visible to Chromium though its window never shows', () => {
+    expect(scenario('escape').renderer?.pageVisibility).toBe('visible')
   })
 }
 

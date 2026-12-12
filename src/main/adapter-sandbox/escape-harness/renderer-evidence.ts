@@ -1,21 +1,27 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// What the OS says about the adapter renderer process, read while it still runs. On Linux the
-// kernel's own process status shows the seccomp filter and the separate namespaces of a sandbox.
+// What Chromium and the OS say about the adapter renderer process, read while it still runs. On Linux
+// the kernel's own process status shows the seccomp filter and the separate namespaces of a sandbox.
 import { readFileSync, readlinkSync } from 'fs'
 
 import { webContents, type WebContents } from 'electron'
 
 import { isAdapterUrl } from '../scheme'
+import { withTimeout } from '../timeouts'
+
+import { PAGE_VISIBILITY_READ_LIMIT_MS } from './run-limits'
 
 export interface RendererEvidence {
   pid: number
+  pageVisibility: string
   statusLines: string[]
   pidNamespace: string
   appPidNamespace: string
 }
 
 const SANDBOX_STATUS_FIELDS = ['Seccomp:', 'Seccomp_filters:', 'NoNewPrivs:']
+// A world of its own: the page's scripts cannot redefine what is read there. 999 is Electron's preload world.
+const EVIDENCE_WORLD_ID = 1000
 
 function adapterPages(): WebContents[] {
   return webContents.getAllWebContents().filter((contents) => isAdapterUrl(contents.getURL()))
@@ -43,13 +49,25 @@ function sandboxStatusLines(pid: number): string[] {
   return status.split('\n').filter((line) => SANDBOX_STATUS_FIELDS.some((field) => line.startsWith(field)))
 }
 
-// Only Linux has /proc; elsewhere the pid alone is recorded.
-export function rendererEvidence(contents: WebContents): RendererEvidence {
+// A read that fails or hangs is recorded, never turned into the scenario's ending.
+async function readPageVisibility(contents: WebContents): Promise<string> {
+  const visibilityRead = contents.executeJavaScriptInIsolatedWorld(EVIDENCE_WORLD_ID, [{ code: 'document.visibilityState' }])
+  try {
+    return String(await withTimeout(visibilityRead, PAGE_VISIBILITY_READ_LIMIT_MS, 'Reading the page visibility'))
+  } catch (readError) {
+    return `visibility unreadable: ${readError instanceof Error ? readError.message : String(readError)}`
+  }
+}
+
+// Only Linux has /proc; elsewhere the pid and the page visibility alone are recorded.
+export async function rendererEvidence(contents: WebContents): Promise<RendererEvidence> {
   const pid = contents.getOSProcessId()
-  if (process.platform !== 'linux') return { pid, statusLines: [], pidNamespace: '', appPidNamespace: '' }
+  const pageVisibility = await readPageVisibility(contents)
+  if (process.platform !== 'linux') return { pid, pageVisibility, statusLines: [], pidNamespace: '', appPidNamespace: '' }
 
   return {
     pid,
+    pageVisibility,
     statusLines: sandboxStatusLines(pid),
     pidNamespace: readOr(() => readlinkSync(`/proc/${pid}/ns/pid`), 'namespace unreadable'),
     appPidNamespace: readOr(() => readlinkSync('/proc/self/ns/pid'), 'namespace unreadable'),

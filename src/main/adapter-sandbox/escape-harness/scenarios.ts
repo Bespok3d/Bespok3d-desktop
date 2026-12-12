@@ -160,7 +160,7 @@ async function runPlannedStep(sandbox: AdapterSandbox, plan: ScenarioPlan, rende
 async function runOneStep(sandbox: AdapterSandbox, plan: ScenarioPlan, rendererPid: number | undefined): Promise<RendererEvidence | null> {
   await runPlannedStep(sandbox, plan, rendererPid)
   const contents = adapterContents()
-  const renderer = contents === undefined ? null : rendererEvidence(contents)
+  const renderer = contents === undefined ? null : await rendererEvidence(contents)
   await sleep(plan.holdMs ?? 0)
 
   return renderer

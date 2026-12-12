@@ -13,6 +13,8 @@ const SHORT_STEP_LIMIT_MS = 3000
 export const TEARDOWN_SETTLE_MS = 500
 // Chromium ends a renderer some time after its window goes; the check polls until then.
 export const RENDERER_EXIT_LIMIT_MS = 5000
+// The page visibility is read from the renderer after the step, while it still runs.
+export const PAGE_VISIBILITY_READ_LIMIT_MS = 5000
 export const SANDBOXED_STEP_LIMITS_MS = {
   'escape': ESCAPE_STEP_LIMIT_MS,
   'reboot': ESCAPE_STEP_LIMIT_MS,
@@ -31,7 +33,7 @@ const SCENARIO_OPEN_LIMIT_MS = 2 * IDENTITY_READ_LIMIT_MS + 2 * HANDSHAKE_LIMIT_
 export const ELECTRON_START_AND_QUIT_MS = 30_000
 
 function scenarioLimitMs(stepLimitMs: number): number {
-  return SCENARIO_OPEN_LIMIT_MS + stepLimitMs + TEARDOWN_SETTLE_MS + RENDERER_EXIT_LIMIT_MS
+  return SCENARIO_OPEN_LIMIT_MS + stepLimitMs + PAGE_VISIBILITY_READ_LIMIT_MS + TEARDOWN_SETTLE_MS + RENDERER_EXIT_LIMIT_MS
 }
 
 function addMs(totalMs: number, partMs: number): number {

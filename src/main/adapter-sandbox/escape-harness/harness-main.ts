@@ -7,8 +7,7 @@ import { readFileSync, writeFileSync } from 'fs'
 
 import { app } from 'electron'
 
-import { keepAdapterRendererForeground, registerAdapterScheme } from '../index'
-import { NO_RENDERER_BACKGROUNDING } from '../renderer-priority'
+import { registerAdapterScheme } from '../index'
 
 import { startEscapeListeners } from './listeners'
 import { runScenarios, type HarnessConfig } from './scenarios'
@@ -29,8 +28,7 @@ async function runHarness(config: HarnessConfig): Promise<void> {
   const scenarios = await runScenarios({ config, listeners }).finally(() => listeners.close())
   const platform = { os: process.platform, arch: process.arch, electron: process.versions.electron }
   const noSandboxSwitch = app.commandLine.hasSwitch('no-sandbox')
-  const rendererBackgroundingOff = app.commandLine.hasSwitch(NO_RENDERER_BACKGROUNDING)
-  writeReport(config.reportPath, { platform, mode: config.mode, noSandboxSwitch, rendererBackgroundingOff, userData: app.getPath('userData'), scenarios })
+  writeReport(config.reportPath, { platform, mode: config.mode, noSandboxSwitch, userData: app.getPath('userData'), scenarios })
   app.exit(0)
 }
 
@@ -52,7 +50,6 @@ function startHarness(): void {
 }
 
 registerAdapterScheme()
-keepAdapterRendererForeground()
 // No dock icon and no focus steal on macOS: the harness must never show anything.
 if (process.platform === 'darwin') app.setActivationPolicy('prohibited')
 // A scenario destroys its window; the harness keeps running until every scenario is done.

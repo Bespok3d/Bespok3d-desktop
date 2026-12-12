@@ -24,8 +24,10 @@ export interface SandboxWindowOptions {
 
 function hiddenWindow({ lockedSession, preloadPath }: SandboxWindowOptions): BrowserWindow {
   return new BrowserWindow({
+    // The page must start shown even though the window never does. Chromium moves the renderer of a
+    // hidden page to the background priority band, where it misses the handshake and step limits on a
+    // busy machine; backgroundThrottling below only stops later hiding, it never un-hides a page.
     show: false,
-    paintWhenInitiallyHidden: false,
     skipTaskbar: true,
     webPreferences: {
       session: lockedSession,
