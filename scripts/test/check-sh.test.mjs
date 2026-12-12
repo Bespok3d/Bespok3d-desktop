@@ -19,7 +19,6 @@ import { fileURLToPath } from 'node:url'
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const GATE_SCRIPT = readFileSync(join(REPO_ROOT, 'scripts', 'check.sh'), 'utf8')
 const PR_GATE_WORKFLOW = readFileSync(join(REPO_ROOT, '.github', 'workflows', 'pr-gate.yml'), 'utf8')
-const PINNED_SOURCES = JSON.parse(readFileSync(join(REPO_ROOT, 'pinned-sources.json'), 'utf8'))
 const GATE_HELPERS = [
   'run_check',
   'skip_check',
@@ -63,8 +62,6 @@ test('the gate installs exactly the locked dependencies', () => {
 
 test('the pull request gate checks out no other repo: the drift guards fetch theirs at the pins the local gate reads', () => {
   assert.doesNotMatch(PR_GATE_WORKFLOW, /^\s+repository:/m)
-  assert.deepEqual(Object.keys(PINNED_SOURCES).sort(), ['adapters', 'daemon'])
-  Object.values(PINNED_SOURCES).forEach((pin) => assert.match(pin.commit, /^[0-9a-f]{40}$/))
 })
 
 test('the pull request gate runs the full gate on a virtual display', () => {

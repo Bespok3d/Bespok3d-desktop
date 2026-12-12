@@ -20,6 +20,7 @@ interface LinuxTarget {
 }
 
 interface BuildConfig {
+  files: string[]
   linux: { target: LinuxTarget[] }
   flatpak: { runtimeVersion: string; baseVersion: string; finishArgs: string[] }
 }
@@ -31,6 +32,12 @@ function buildConfig(): BuildConfig {
 function packageScripts(): Record<string, string> {
   return JSON.parse(readFileSync(PACKAGE_JSON, 'utf8')).scripts
 }
+
+describe('the files packed into the app', () => {
+  it('leave out the other repos the drift guards fetch at their pins', () => {
+    expect(buildConfig().files).toContain('!.pinned-sources/**')
+  })
+})
 
 describe('the Linux packaging targets', () => {
   it('keeps the AppImage out of the flatpak-only script, so a macOS cut still builds Linux', () => {

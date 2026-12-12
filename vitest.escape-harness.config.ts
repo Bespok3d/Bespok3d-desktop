@@ -14,6 +14,8 @@ export default defineConfig({
   test: {
     ...unitTestConfig.test,
     include: [ESCAPE_HARNESS_TESTS],
+    // The harness reads no other repo, so it never waits on fetching the pinned sources.
+    globalSetup: [],
     exclude: configDefaults.exclude,
     forceRerunTriggers: [...configDefaults.forceRerunTriggers, ...SANDBOX_SOURCES],
   },
