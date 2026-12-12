@@ -472,8 +472,12 @@ fi
 
 # Before anything is bumped, built or published: the bundle names the list key at the main-index pin,
 # so a pin whose key is not the one live on main-index main would ship a publisher the online index
-# no longer signs with.
-run node "$LIST_KEY_CHECK"
+# no longer signs with. 'publish' on its own signs nothing, so it checks no signing key.
+if [ "$do_bump" = false ] && [ "$do_publish" = true ]; then
+  run env -u REGISTRY_SIGNING_KEY -u BESPOK3D_REGISTRY_SIGNING_KEY node "$LIST_KEY_CHECK"
+else
+  run node "$LIST_KEY_CHECK"
+fi
 
 if [ "$do_bump" = true ]; then
   if [ "$TARGET" = staging ] && [ "$do_publish" = true ] && [ "$DRY_RUN" = false ]; then
