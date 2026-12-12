@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-314 exported components + hooks across 22 areas.
+315 exported components + hooks across 22 areas.
 
 ## Common primitives
 
@@ -226,6 +226,7 @@ as you touch the file.
 - `FieldInput` (component) - [components/plugin-store/config/field-input.tsx](../src/renderer/src/components/plugin-store/config/field-input.tsx) - `formValues` are the plugin's other settings as the form holds them, for a field whose check
 - `FilterShoulder` (component) - [components/plugin-store/browse/FilterShoulder.tsx](../src/renderer/src/components/plugin-store/browse/FilterShoulder.tsx) - The left filter shoulder, opened by the funnel. Channels here is the explicit override that surfaces
 - `HistoryZone` (component) - [components/plugin-store/panel/install-log/history.tsx](../src/renderer/src/components/plugin-store/panel/install-log/history.tsx)
+- `HostnameField` (component) - [components/plugin-store/config/hostname-field.tsx](../src/renderer/src/components/plugin-store/config/hostname-field.tsx) - A name the printer takes on a network. Leaving the field turns what was typed into the hostname
 - `InstallErrorModal` (component) - [components/plugin-store/panel/gates/InstallErrorModal.tsx](../src/renderer/src/components/plugin-store/panel/gates/InstallErrorModal.tsx)
 - `InstallLogModal` (component) - [components/plugin-store/panel/install-log/log-modal.tsx](../src/renderer/src/components/plugin-store/panel/install-log/log-modal.tsx) - The structured report in a dismissable modal, opened from the history list and the install zone.
 - `InstallLogShell` (component) - [components/plugin-store/panel/install-log/shell.tsx](../src/renderer/src/components/plugin-store/panel/install-log/shell.tsx) - Shared frame for the install-log modals (the structured report and the live run): the install-log

@@ -78,4 +78,20 @@ describe('declaredDefaults with the printer name', () => {
 
     expect(declaredDefaults(entry, 'unU1')).toEqual({ LOCATION: 'unU1' })
   })
+
+  it('makes a hostname setting from the printer name and the suffix', () => {
+    const entry = entryWith({
+      config: [{ key: 'TS_HOSTNAME', type: 'hostname', default: 'bespok3d-printer', defaultFrom: 'printer-name', defaultSuffix: '-printer' }],
+    } as Partial<MergedEntry>)
+
+    expect(declaredDefaults(entry, 'unU1')).toEqual({ TS_HOSTNAME: 'unu1-printer' })
+  })
+
+  it('keeps the fixed hostname when the printer name has nothing a hostname can hold', () => {
+    const entry = entryWith({
+      config: [{ key: 'TS_HOSTNAME', type: 'hostname', default: 'bespok3d-printer', defaultFrom: 'printer-name', defaultSuffix: '-printer' }],
+    } as Partial<MergedEntry>)
+
+    expect(declaredDefaults(entry, '!!!')).toEqual({ TS_HOSTNAME: 'bespok3d-printer' })
+  })
 })

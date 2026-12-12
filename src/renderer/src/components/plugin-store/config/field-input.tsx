@@ -4,6 +4,8 @@ import type { PluginConfigField } from '../../../data/types'
 import { masksValue, toggleOffValue, toggleOnValue } from '../../../data/plugin-config'
 import { Toggle } from '../../common/Toggle'
 import { AddressField } from './address-field'
+import { HOSTNAME_TYPE } from '../../../../../main/store/hostname-label'
+import { HostnameField } from './hostname-field'
 import { UrlField } from './url-field'
 
 function SecretInput({ field, value, onChange }: {
@@ -40,6 +42,7 @@ export function FieldInput({ field, value, formValues, onChange }: {
   if (masksValue(field)) return <SecretInput field={field} value={value} onChange={onChange} />
   if (field.type === 'address') return <AddressField field={field} value={value} formValues={formValues} onChange={onChange} />
   if (field.type === 'url') return <UrlField field={field} value={value} onChange={onChange} />
+  if (field.type === HOSTNAME_TYPE) return <HostnameField field={field} value={value} onChange={onChange} />
   const numeric = field.type === 'number' || field.type === 'http-port'
 
   return (

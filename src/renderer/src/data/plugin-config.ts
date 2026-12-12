@@ -3,11 +3,13 @@
 // The plugin config-field types: what a manifest's `config[]` declares, passed through the
 // index untouched and consumed by the store's config forms. Split from types.ts by concern.
 import { PRINTER_NAME_DEFAULT } from '../../../main/store/printer-name-default'
+import type { HOSTNAME_TYPE } from '../../../main/store/hostname-label'
 
 // 'address' is a host and a port; 'url' is a whole address, protocol and all, kept exactly as typed
 // because the service may live behind a name and a certificate. A manifest asks for 'url' outright:
 // it is what the plugin writes to the printer, so only the plugin knows its own side accepts one.
-export type PluginConfigType = 'text' | 'number' | 'select' | 'toggle' | 'http-port' | 'address' | 'url'
+// 'hostname' is the name the printer takes on a network, shown as the network will write it.
+export type PluginConfigType = 'text' | 'number' | 'select' | 'toggle' | 'http-port' | 'address' | 'url' | typeof HOSTNAME_TYPE
 
 // Which scope a config value sensibly lives in: shared across every printer, or one value per
 // printer. A manifest declares it per field as a HINT (it presets the scope control, never locks
@@ -38,6 +40,8 @@ export interface PluginConfigField {
   // Starts the setting from the name this computer gave the printer instead of `default`, which
   // stays for an app too old to know the word (resolved by pluginWithPrinterName).
   defaultFrom?: typeof PRINTER_NAME_DEFAULT
+  // Added after the printer's name in that default ("-printer"); a 'hostname' field then tidies the whole.
+  defaultSuffix?: string
   portSetting?: PortSetting
   // A password, an API key: the field masks what is typed and what is shown back (see masksValue).
   secret?: boolean

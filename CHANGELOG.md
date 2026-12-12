@@ -74,6 +74,11 @@ that port was dropped from the check and the plugin could not connect.
 A plugin can now ask for the name you gave the printer in the app. Its setting then starts filled
 with that name, like "Workshop U1", and you can still change it. Each printer keeps its own value.
 
+A setting that names the printer on a network, like the Tailscale machine name, starts from the
+printer's name in the form the network takes: "unU1" becomes "unu1-printer". When you type your
+own name, the field shows the final name as soon as you leave it, so "Workshop U1" becomes
+"workshop-u1" before you save. A name with nothing usable in it empties the field.
+
 ### Plugins from other people carry their own badge
 
 The Bespok3d list also holds plugins other people wrote. Before, they showed the Bespok3d badge.

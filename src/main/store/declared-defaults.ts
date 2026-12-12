@@ -3,7 +3,7 @@
 import type { MergedEntry } from '../registry/model'
 import { isRecord } from '../is-record'
 import type { PluginVars } from './vars-to-send'
-import { PRINTER_NAME_DEFAULT } from './printer-name-default'
+import { PRINTER_NAME_DEFAULT, printerNameDefault } from './printer-name-default'
 
 // The same text the daemon writes a setting as (user_vars._setting_as_text): a toggle's JSON true is
 // the manifest's "true", and a missing value is an empty string.
@@ -46,7 +46,9 @@ function printerNameDefaults(entry: MergedEntry, printerName: string): PluginVar
   if (printerName === '') return {}
   const fields = recordsIn(entry.config).filter((field) => hasTextKey(field, 'key') && field.defaultFrom === PRINTER_NAME_DEFAULT)
 
-  return Object.fromEntries(fields.map((field) => [String(field.key), printerName]))
+  const named = fields.map((field) => [String(field.key), printerNameDefault(field, printerName)])
+
+  return Object.fromEntries(named.filter(([, value]) => value !== ''))
 }
 
 function variableDefaults(entry: MergedEntry): PluginVars {
