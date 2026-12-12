@@ -8,6 +8,7 @@ import { useBugReport } from '../../safety/useBugReport'
 import { BugReportModal } from '../../safety/BugReportModal'
 import { isPackageRefusal, refusalReason } from './refusal'
 import { isMalformedPackage, malformedPackageDetail, type MalformedPackageDetail } from './malformed'
+import { missingSettings } from '../../../../../../main/store/missing-setting'
 import { knownFailureKey } from '../../../../utils/knownFailures'
 
 // Shown when an install OR uninstall fails, replacing the terse footer line. Progressive disclosure for
@@ -20,7 +21,9 @@ import { knownFailureKey } from '../../../../utils/knownFailures'
 // its already-user-facing reason as the primary guidance with no expander. A MALFORMED package (the
 // daemon's integrity 409: the .b3 carried files its signed manifest does not vouch for) is a packaging
 // defect, not a printer fault and not retry-able, so it says so, lists the offending files behind the
-// toggle, and offers no Retry.
+// toggle, and offers no Retry. A MISSING SETTING (the printer needs a value the install did not carry)
+// is not a plugin defect at all: it names the settings to fill in, and offers no Retry, since the
+// same values would be refused again.
 type Translate = ReturnType<typeof useI18n>['t']
 
 interface ErrorCopy {
@@ -50,6 +53,22 @@ function malformedCopy(t: Translate, plugin: Plugin, detail: MalformedPackageDet
     subtitle: t('install_malformed.subtitle'),
     guidance: t('install_malformed.guidance'),
     tech: malformedTech(t, detail),
+    showRetry: false,
+  }
+}
+
+// A setting is named by the label its form shows; a name the plugin gives no form field keeps its own.
+function settingLabel(plugin: Plugin, settingName: string): string {
+  return plugin.config?.find((field) => field.key === settingName)?.label ?? settingName
+}
+
+function missingSettingCopy(t: Translate, plugin: Plugin, settingNames: readonly string[]): ErrorCopy {
+  const settings = settingNames.map((settingName) => settingLabel(plugin, settingName)).join(', ')
+
+  return {
+    title: t('install_missing_setting.title', { name: plugin.title }),
+    subtitle: t('install_missing_setting.subtitle'),
+    guidance: t('install_missing_setting.guidance', { settings }),
     showRetry: false,
   }
 }
@@ -85,17 +104,21 @@ function genericCopy(t: Translate, plugin: Plugin, kind: 'install' | 'uninstall'
 
 function errorCopy(t: Translate, plugin: Plugin, kind: 'install' | 'uninstall', errorMsg: string, malformed: MalformedPackageDetail | null): ErrorCopy {
   if (malformed) return malformedCopy(t, plugin, malformed)
+  const missing = missingSettings(errorMsg)
+  if (missing) return missingSettingCopy(t, plugin, missing)
   if (isPackageRefusal(errorMsg)) return refusedCopy(t, plugin, errorMsg)
 
   return genericCopy(t, plugin, kind, errorMsg)
 }
 
-// The shareable report shows the decoded packaging fault for a malformed package (its raw message is a
-// JSON blob behind a prefix), and the raw daemon text for every other failure.
+// The shareable report shows the decoded fault for a malformed package or a missing setting (their raw
+// messages are a JSON blob behind a prefix), and the raw daemon text for every other failure.
 function reportDetail(errorMsg: string, malformed: MalformedPackageDetail | null): string {
-  if (!malformed) return errorMsg
+  if (malformed) return `malformed package (${malformed.reason}):\n${malformed.paths.join('\n')}`
+  const missing = missingSettings(errorMsg)
+  if (missing) return `missing settings: ${missing.join(', ')}`
 
-  return `malformed package (${malformed.reason}):\n${malformed.paths.join('\n')}`
+  return errorMsg
 }
 
 export function InstallErrorModal({ plugin, printer, kind, errorMsg, onRetry, onClose }: {

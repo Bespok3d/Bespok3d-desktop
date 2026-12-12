@@ -7,12 +7,15 @@
 import type { InstallLog, InstallLogPhase, PluginRecoveryResult } from '@bespok3d/contract'
 import type { PrinterRecord } from '../printers'
 import { PACKAGE_REFUSED_PREFIX } from './package-refused'
+import { missingSettings } from './missing-setting'
 
 // The sentence to show the user for a package that was not sent. A refusal is already written for a
 // human at the point it is thrown; the prefix in front of it is only there so the renderer can tell a
 // refusal from a daemon failure, and it has no business in anything the user reads.
 export function refusalSentence(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error)
+  const settings = missingSettings(message)
+  if (settings) return `Needs a value for: ${settings.join(', ')}`
 
   return message.startsWith(PACKAGE_REFUSED_PREFIX) ? message.slice(PACKAGE_REFUSED_PREFIX.length) : message
 }

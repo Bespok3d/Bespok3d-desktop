@@ -5,6 +5,7 @@ import type { PluginRecoveryResult } from '@bespok3d/contract'
 import type { PrinterRecord } from '../printers'
 import { failedLogsAfter, refusalSentence, refusedAttempt } from './failed-installs'
 import { PackageRefusedError } from './package-refused'
+import { missingSettingMessage } from './missing-setting'
 
 const ATTEMPTED_AT = 1_750_000_000_000
 
@@ -27,6 +28,10 @@ describe('refusalSentence', () => {
     expect(refusalSentence(new PackageRefusedError('the package served for "camera" contains plugin "spoolman" instead'))).toBe(
       'the package served for "camera" contains plugin "spoolman" instead',
     )
+  })
+
+  it('names the settings with no value, not the marker that carries them', () => {
+    expect(refusalSentence(new Error(missingSettingMessage(['SPOOLMAN_SERVER', 'TOKEN'])))).toBe('Needs a value for: SPOOLMAN_SERVER, TOKEN')
   })
 
   it('leaves an ordinary failure alone', () => {

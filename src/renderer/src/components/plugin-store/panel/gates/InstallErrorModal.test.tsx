@@ -8,6 +8,7 @@ import { makePlugin } from '../../../../test/fixtures'
 import { InstallErrorModal } from './InstallErrorModal'
 import { PACKAGE_REFUSED_PREFIX } from '../../../../../../main/store/package-refused'
 import { malformedPackageMessage } from '../../../../../../main/store/malformed-package'
+import { missingSettingMessage } from '../../../../../../main/store/missing-setting'
 import { makeT } from '../../../../i18n'
 
 const en = makeT('en')
@@ -62,5 +63,16 @@ describe('InstallErrorModal', () => {
     expect(screen.queryByText('Retry')).toBeNull()
     await user.click(screen.getByText('Technical details'))
     expect(screen.getByText(new RegExp(escapeRegExp(offending)))).toBeInTheDocument()
+  })
+
+  // Bespok3d-desktop#77: a setting with no value read as "a problem with the plugin itself".
+  it('names the missing setting by its form label, says nothing was installed, and offers no Retry', () => {
+    const needsHost = makePlugin({ id: 'panda-breath', title: 'Panda Breath', config: [{ key: 'PANDA_HOST', label: 'Panda Breath address', type: 'text', scope: 'printer' }] })
+    const errorMsg = `Error invoking remote method 'store:install': Error: ${missingSettingMessage(['PANDA_HOST', 'API_KEY'])}`
+    setup(<InstallErrorModal plugin={needsHost} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByText('Panda Breath needs a setting first')).toBeInTheDocument()
+    expect(screen.getByText(/needs a value for: Panda Breath address, API_KEY\./)).toBeInTheDocument()
+    expect(screen.queryByText(/problem with the plugin itself/)).toBeNull()
+    expect(screen.queryByText('Retry')).toBeNull()
   })
 })

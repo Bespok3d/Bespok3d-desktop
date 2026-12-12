@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, it, expect } from 'vitest'
+import { makeT } from '../../i18n'
+import { diagnosisText } from './diagnosis'
+
+const en = makeT('en')
+
+describe('diagnosisText', () => {
+  // Bespok3d-desktop#77: a batch row refused for a setting with no value showed the daemon's raw words.
+  it('names the settings a plugin in a batch needs a value for', () => {
+    const reason = 'install error: MissingSettingError: panda-breath needs a value for: PANDA_HOST, API_KEY'
+
+    expect(diagnosisText(en, reason)).toBe(en('diagnosis.missing_setting', { settings: 'PANDA_HOST, API_KEY' }))
+  })
+
+  it('keeps a reason it does not know as the printer wrote it', () => {
+    expect(diagnosisText(en, 'install error: OSError: disk full')).toBe('install error: OSError: disk full')
+  })
+})

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { DaemonHttpError } from './client'
 import { malformedPackageMessage } from '../store/malformed-package'
+import { missingSettingMessage } from '../store/missing-setting'
 import { isRecord } from '../is-record'
 
 // The user-facing name of a blocked-action token (ADR-0037: the daemon and jinni emit machine
@@ -36,11 +37,11 @@ function incompatiblePairMessage(side: string, required: string, running: string
 
 // A daemon 4xx carries a reason for the install/uninstall error zone: a structured 409 (a printer
 // whose two halves do not fit together, a print-blocked refusal carrying action TOKENS, a conflict,
-// dependents, an unmet requirement, or a malformed-package integrity refusal), or a plain-string
-// detail. Surface a readable message instead
-// of the raw "daemon 4xx: {json}". The proactive UI lock is localized in the renderer; this
-// hard-refusal path mirrors the existing English strings here. An integrity refusal is different: it
-// carries a machine reason token plus the offending paths, encoded for the renderer to name and list.
+// dependents, an unmet requirement, a setting with no value, or a malformed-package integrity
+// refusal), or a plain-string detail. Surface a readable message instead of the raw
+// "daemon 4xx: {json}". The proactive UI lock is localized in the renderer; this hard-refusal path
+// mirrors the existing English strings here. An integrity refusal is different: it carries a
+// machine reason token plus the offending paths, encoded for the renderer to name and list.
 // Returns null for any other error so it propagates.
 export function daemonGuardMessage(error: unknown): string | null {
   if (!(error instanceof DaemonHttpError)) return null
@@ -63,6 +64,9 @@ export function daemonGuardMessage(error: unknown): string | null {
   }
   if (detail.error === 'requirement' && Array.isArray(detail.missing)) {
     return `Requires a plugin that provides: ${detail.missing.join(', ')}`
+  }
+  if (detail.error === 'missing_setting' && Array.isArray(detail.missing)) {
+    return missingSettingMessage(detail.missing.map(String))
   }
   if (detail.error === 'integrity' && typeof detail.reason === 'string') {
     const paths = Array.isArray(detail.paths) ? detail.paths.map(String) : []

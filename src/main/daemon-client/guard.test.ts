@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { DaemonHttpError } from './transport'
 import { daemonGuardMessage } from './guard'
 import { MALFORMED_PACKAGE_PREFIX } from '../store/malformed-package'
+import { missingSettingMessage } from '../store/missing-setting'
 
 describe('daemonGuardMessage', () => {
   it('reads a required-service 409 into a line naming the missing service', () => {
@@ -54,5 +55,13 @@ describe('daemonGuardMessage', () => {
 
   it('returns null for a non-daemon error so it propagates', () => {
     expect(daemonGuardMessage(new Error('socket hang up'))).toBeNull()
+  })
+})
+
+describe('daemonGuardMessage for a setting with no value', () => {
+  it('encodes a missing-setting 409 with the names of the settings that have no value', () => {
+    const error = new DaemonHttpError(409, { error: 'missing_setting', plugin_id: 'panda-breath', missing: ['PANDA_HOST'] }, 'daemon 409')
+
+    expect(daemonGuardMessage(error)).toBe(missingSettingMessage(['PANDA_HOST']))
   })
 })
