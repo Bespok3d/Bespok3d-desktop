@@ -28,6 +28,11 @@ it stops before removing anything.
 A card with an update waiting shows the version on the printer and the one it becomes, like
 "v0.1.2 → v0.1.3".
 
+### Talk to us on Discord
+
+Settings, About now has a Discord link. It is the place to ask questions and talk about Bespok3d.
+Botspok3d is there: it knows all the docs, answers questions, helps sort issues and reports bugs.
+
 ## 0.7.7-beta - 2026-11-30
 
 ### Settings open with the usual shortcut

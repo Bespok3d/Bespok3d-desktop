@@ -67,3 +67,6 @@ full text is in [LICENSE](LICENSE).
 By contributing you agree that your contribution is licensed under those same terms. You keep the
 copyright in what you write. There is no copyright assignment and no contributor licence agreement to
 sign.
+
+Questions while contributing? Ask on the [Bespok3d Discord](https://discord.gg/ErHMzNCHrE).
+Botspok3d there knows all the docs and answers questions.

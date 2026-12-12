@@ -77,6 +77,13 @@ describe('AboutPane', () => {
     expect(b3d.openUrl).toHaveBeenCalledWith(ABOUT_LINK_URLS[linkName])
   })
 
+  it('invites people to the Discord, where Botspok3d answers questions', async () => {
+    var { user, b3d } = setup(<AboutPane />)
+    expect(screen.getByText(en('about.community'))).toBeTruthy()
+    await user.click(screen.getByRole('link', { name: en('about.discord') }))
+    expect(b3d.openUrl).toHaveBeenCalledWith('https://discord.gg/ErHMzNCHrE')
+  })
+
   it('opens the support link at its mapped address', async () => {
     var { user, b3d } = setup(<AboutPane />)
     await user.click(screen.getByRole('button', { name: en('about.buy_coffee') }))

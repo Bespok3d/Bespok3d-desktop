@@ -7,9 +7,10 @@ export const ABOUT_LINK_URLS = {
   docs: `${SOURCE_REPOSITORY_URL}/wiki`,
   github: SOURCE_REPOSITORY_URL,
   report_issue: `${SOURCE_REPOSITORY_URL}/issues`,
+  discord: 'https://discord.gg/ErHMzNCHrE',
   buy_coffee: 'https://buymeacoffee.com/unlucio',
 } as const
 
 export type AboutLinkName = keyof typeof ABOUT_LINK_URLS
 
-export const ABOUT_LINK_ROW_ORDER: AboutLinkName[] = ['release_notes', 'docs', 'github', 'report_issue']
+export const ABOUT_LINK_ROW_ORDER: AboutLinkName[] = ['release_notes', 'docs', 'github', 'report_issue', 'discord']

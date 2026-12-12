@@ -137,6 +137,11 @@ not, see <https://www.gnu.org/licenses/>. The full text is in [LICENSE](LICENSE)
 Bespok3d is a project of the Bespok3d Organisation, which is not a legal entity. Copyright is held by
 the individual authors named above.
 
+## Questions and help
+
+Talk about Bespok3d on the [Bespok3d Discord](https://discord.gg/ErHMzNCHrE).
+Botspok3d is there: it knows all the docs, answers questions, helps sort issues and reports bugs.
+
 ## Support this project
 
 Bespok3d is built and maintained in the open, on stock printer firmware. If it saved you an

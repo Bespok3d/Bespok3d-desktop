@@ -36,6 +36,7 @@ export function AboutPane() {
         <p>{t('about.warranty')}</p>
         <p>{t('about.source')}</p>
         <p>{t('about.made_with')}</p>
+        <p>{t('about.community')}</p>
         <div className="about-links">
           {ABOUT_LINK_ROW_ORDER.map((linkName) => (
             <a key={linkName} href={ABOUT_LINK_URLS[linkName]} onClick={openAboutLink(linkName)}>
