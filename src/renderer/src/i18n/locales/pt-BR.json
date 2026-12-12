@@ -372,6 +372,7 @@
   "uninstall_error.guidance": "Sua impressora está intacta: o plugin continua instalado e funcionando. Você pode tentar remover de novo, ou relatar o problema para que seja corrigido.",
   "install_refused.title": "{name} não foi instalado",
   "install_refused.subtitle": "Este pacote falhou em uma checagem de segurança. Sua impressora não foi alterada.",
+  "install_placement_refused.subtitle": "A impressora recusou este plugin antes de instalá-lo.",
   "install_malformed.title": "{name} está empacotado incorretamente",
   "install_malformed.subtitle": "O pacote do plugin foi montado errado, então sua impressora o recusou com segurança. Sua impressora não foi alterada.",
   "install_malformed.guidance": "Esta cópia do plugin inclui arquivos que não fazem parte do conteúdo assinado dela, então não é confiável e não foi instalada. Isso é um defeito no empacotamento do plugin, não um problema da sua impressora, e reinstalar não vai resolver. É preciso uma versão corrigida do autor do plugin. Os arquivos listados abaixo são os que não pertencem ao pacote; compartilhá-los ajuda o autor a corrigir.",

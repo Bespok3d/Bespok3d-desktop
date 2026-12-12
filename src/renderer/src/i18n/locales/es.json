@@ -372,6 +372,7 @@
   "uninstall_error.guidance": "Tu impresora está intacta: el plugin sigue instalado y funcionando. Puedes intentar quitarlo de nuevo, o informar del problema para que se arregle.",
   "install_refused.title": "{name} no se ha instalado",
   "install_refused.subtitle": "Este paquete no ha pasado una comprobación de seguridad. Tu impresora no se ha modificado.",
+  "install_placement_refused.subtitle": "La impresora rechazó este plugin antes de instalarlo.",
   "install_malformed.title": "{name} está mal empaquetado",
   "install_malformed.subtitle": "El paquete del plugin está mal construido, así que tu impresora lo ha rechazado por seguridad. Tu impresora no se ha modificado.",
   "install_malformed.guidance": "Esta copia del plugin incluye archivos que no forman parte de su contenido firmado, así que no es de fiar y no se ha instalado. Es un defecto de cómo se empaquetó el plugin, no un problema de tu impresora, y reinstalar no lo arreglará. Necesita una versión corregida del autor del plugin. Los archivos listados abajo son los que sobran; compartirlos ayuda al autor a arreglarlo.",

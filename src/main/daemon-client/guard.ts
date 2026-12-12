@@ -4,6 +4,7 @@ import { DaemonHttpError } from './client'
 import { malformedPackageMessage } from '../store/malformed-package'
 import { MISSING_SETTING_CODE } from '@bespok3d/contract'
 import { missingSettingMessage } from '../store/missing-setting'
+import { PLACEMENT_REFUSED_PREFIX } from '../store/package-refused'
 import { isRecord } from '../is-record'
 
 // The user-facing name of a blocked-action token (ADR-0037: the daemon and jinni emit machine
@@ -38,8 +39,8 @@ function incompatiblePairMessage(side: string, required: string, running: string
 
 // A daemon 4xx carries a reason for the install/uninstall error zone: a structured 409 (a printer
 // whose two halves do not fit together, a print-blocked refusal carrying action TOKENS, a conflict,
-// dependents, an unmet requirement, a setting with no value, or a malformed-package integrity
-// refusal), or a plain-string detail. Surface a readable message instead of the raw
+// dependents, an unmet requirement, a setting with no value, a malformed-package integrity
+// refusal, or a package that does more on the printer than it may), or a plain-string detail. Surface a readable message instead of the raw
 // "daemon 4xx: {json}". The proactive UI lock is localized in the renderer; this hard-refusal path
 // mirrors the existing English strings here. An integrity refusal is different: it carries a
 // machine reason token plus the offending paths, encoded for the renderer to name and list.
@@ -68,6 +69,11 @@ export function daemonGuardMessage(error: unknown): string | null {
   }
   if (detail.error === MISSING_SETTING_CODE && Array.isArray(detail.missing)) {
     return missingSettingMessage(detail.missing.map(String))
+  }
+  // The daemon writes the placement sentence whole (ADR-0037's exception: its wording depends on the
+  // manifest). A blank one falls through, so the raw error stays visible rather than an empty reason.
+  if (detail.error === 'placement' && typeof detail.message === 'string' && detail.message.trim()) {
+    return `${PLACEMENT_REFUSED_PREFIX}${detail.message}`
   }
   if (detail.error === 'integrity' && typeof detail.reason === 'string') {
     const paths = Array.isArray(detail.paths) ? detail.paths.map(String) : []

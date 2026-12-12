@@ -38,6 +38,7 @@ import { fetchCapabilities, installPlugin, fetchDaemonStatus, fetchPluginConfig,
 import { getManagedRecord } from '../daemon-client/status'
 import { watchInstallProgress } from '../daemon-client/feeds/install-progress'
 import { daemonGuardMessage } from '../daemon-client/guard'
+import { PLACEMENT_REFUSED_PREFIX } from './package-refused'
 import { malformedPackageMessage } from './malformed-package'
 
 const LISTED_ENTRY: MergedEntry = {
@@ -337,6 +338,16 @@ describe('what a single install leaves behind when the plugin did not install', 
     // filed with its own reason, the same two sentences a batch writes for the same pair.
     expect(failedLogsWritten()[DEP_ID].phases[0].items[0].output).toMatch(/contains plugin "camera"/)
     expect(failedLogsWritten()['idle-timeout'].phases[0].items[0].output).toMatch(/which it needs, was not installed either/)
+  })
+
+  it('names a dependency the printer refused in the printer\'s own sentence, not its raw answer', async () => {
+    const refusal = `${PLACEMENT_REFUSED_PREFIX}${DEP_ID} does more on the printer than it asks permission for.`
+    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
+    const daemonAnswer = new Error('daemon 409: {"detail":{"error":"placement"}}')
+    vi.mocked(installPlugin).mockRejectedValue(daemonAnswer)
+    vi.mocked(daemonGuardMessage).mockImplementation((error) => (error === daemonAnswer ? refusal : null))
+    await expect(installWithDependency()).rejects.toThrow(refusal)
+    expect(failedLogsWritten()[DEP_ID].phases[0].items[0].output).toBe(`${DEP_ID} does more on the printer than it asks permission for.`)
   })
 
   it('throws away the downloaded copy of the package it refused', async () => {

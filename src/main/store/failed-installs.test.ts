@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import type { PluginRecoveryResult } from '@bespok3d/contract'
 import type { PrinterRecord } from '../printers'
 import { failedLogsAfter, refusalSentence, refusedAttempt } from './failed-installs'
-import { PackageRefusedError } from './package-refused'
+import { PackageRefusedError, PLACEMENT_REFUSED_PREFIX } from './package-refused'
 import { missingSettingMessage } from './missing-setting'
 
 const ATTEMPTED_AT = 1_750_000_000_000
@@ -27,6 +27,12 @@ describe('refusalSentence', () => {
   it('shows a refusal without the marker the renderer uses to spot one', () => {
     expect(refusalSentence(new PackageRefusedError('the package served for "camera" contains plugin "spoolman" instead'))).toBe(
       'the package served for "camera" contains plugin "spoolman" instead',
+    )
+  })
+
+  it('shows a placement refusal without its marker', () => {
+    expect(refusalSentence(new Error(`${PLACEMENT_REFUSED_PREFIX}curl-a has a broken list of printer-specific versions of its files.`))).toBe(
+      'curl-a has a broken list of printer-specific versions of its files.',
     )
   })
 

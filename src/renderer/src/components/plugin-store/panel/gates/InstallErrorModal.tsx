@@ -6,7 +6,7 @@ import type { Plugin, Printer } from '../../../../data/types'
 import { buildBugReport, repoIssueUrl } from '../../safety/bug-report'
 import { useBugReport } from '../../safety/useBugReport'
 import { BugReportModal } from '../../safety/BugReportModal'
-import { isPackageRefusal, refusalReason } from './refusal'
+import { isPackageRefusal, isPlacementRefusal, placementReason, refusalReason } from './refusal'
 import { isMalformedPackage, malformedPackageDetail, type MalformedPackageDetail } from './malformed'
 import { missingSettings } from '../../../../../../main/store/missing-setting'
 import { knownFailureKey } from '../../../../utils/knownFailures'
@@ -24,7 +24,9 @@ import { settingLabels } from '../../../../data/plugin-config'
 // defect, not a printer fault and not retry-able, so it says so, lists the offending files behind the
 // toggle, and offers no Retry. A MISSING SETTING (the printer needs a value the install did not carry)
 // is not a plugin defect at all: it names the settings to fill in, and offers no Retry, since the
-// same values would be refused again.
+// same values would be refused again. A PLACEMENT refusal (the printer will not take the package as it
+// stands) shows the daemon's sentence as the guidance and offers no Retry: the same package is refused
+// the same way every time.
 type Translate = ReturnType<typeof useI18n>['t']
 
 interface ErrorCopy {
@@ -78,6 +80,15 @@ function refusedCopy(t: Translate, plugin: Plugin, errorMsg: string): ErrorCopy 
   }
 }
 
+function placementCopy(t: Translate, plugin: Plugin, errorMsg: string): ErrorCopy {
+  return {
+    title: t('install_refused.title', { name: plugin.title }),
+    subtitle: t('install_placement_refused.subtitle'),
+    guidance: placementReason(errorMsg),
+    showRetry: false,
+  }
+}
+
 // A failure the app knows (the printer did not answer, say) is told in its own words; any other keeps
 // the generic advice, with the raw words behind the Technical-details toggle either way.
 function failureGuidance(t: Translate, prefix: string, errorMsg: string): string {
@@ -102,6 +113,7 @@ function errorCopy(t: Translate, plugin: Plugin, kind: 'install' | 'uninstall', 
   if (malformed) return malformedCopy(t, plugin, malformed)
   const missing = missingSettings(errorMsg)
   if (missing) return missingSettingCopy(t, plugin, missing)
+  if (isPlacementRefusal(errorMsg)) return placementCopy(t, plugin, errorMsg)
   if (isPackageRefusal(errorMsg)) return refusedCopy(t, plugin, errorMsg)
 
   return genericCopy(t, plugin, kind, errorMsg)

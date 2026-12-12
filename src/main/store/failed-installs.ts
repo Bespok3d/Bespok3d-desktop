@@ -6,8 +6,10 @@
 // this computer. The trace is kept until that plugin installs, so it outlives the modal that showed it.
 import type { InstallLog, InstallLogPhase, PluginRecoveryResult } from '@bespok3d/contract'
 import type { PrinterRecord } from '../printers'
-import { PACKAGE_REFUSED_PREFIX } from './package-refused'
+import { PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX } from './package-refused'
 import { missingSettings } from './missing-setting'
+
+const REFUSAL_MARKERS = [PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX]
 
 // The sentence to show the user for a package that was not sent. A refusal is already written for a
 // human at the point it is thrown; the prefix in front of it is only there so the renderer can tell a
@@ -17,7 +19,9 @@ export function refusalSentence(error: unknown): string {
   const settings = missingSettings(message)
   if (settings) return `Needs a value for: ${settings.join(', ')}`
 
-  return message.startsWith(PACKAGE_REFUSED_PREFIX) ? message.slice(PACKAGE_REFUSED_PREFIX.length) : message
+  const marker = REFUSAL_MARKERS.find((prefix) => message.startsWith(prefix))
+
+  return marker ? message.slice(marker.length) : message
 }
 
 // One plugin the app would not send, said in the same words the printer uses for a plugin it could not

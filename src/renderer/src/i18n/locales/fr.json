@@ -372,6 +372,7 @@
   "uninstall_error.guidance": "Votre imprimante est inchangée : le plugin est toujours installé et fonctionne. Vous pouvez réessayer de le retirer, ou signaler le problème pour qu'il soit corrigé.",
   "install_refused.title": "{name} n'a pas été installé",
   "install_refused.subtitle": "Ce paquet a échoué à une vérification de sécurité. Votre imprimante n'a pas été modifiée.",
+  "install_placement_refused.subtitle": "L'imprimante a refusé ce plugin avant de l'installer.",
   "install_malformed.title": "{name} est mal empaqueté",
   "install_malformed.subtitle": "Le paquet du plugin est mal construit, votre imprimante l'a donc refusé par sécurité. Votre imprimante n'a pas été modifiée.",
   "install_malformed.guidance": "Cette copie du plugin contient des fichiers qui ne font pas partie de son contenu signé ; elle ne peut donc pas être considérée comme fiable et n'a pas été installée. C'est un défaut d'empaquetage du plugin, pas un problème de votre imprimante, et réinstaller n'y changera rien. Il faut une version corrigée de la part de l'auteur du plugin. Les fichiers listés ci-dessous sont ceux qui n'ont rien à y faire ; les partager aide l'auteur à corriger.",

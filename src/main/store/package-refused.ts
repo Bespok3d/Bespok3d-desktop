@@ -10,6 +10,11 @@
 // into the renderer test bundle.
 export const PACKAGE_REFUSED_PREFIX = 'PACKAGE_REFUSED: '
 
+// Marks a package the PRINTER will not take as it stands: it asks to do more than it may, or for
+// something this printer does not offer. The bytes are fine, so the renderer must not call it a failed
+// security check; the sentence after the prefix is the daemon's own and is shown as it is.
+export const PLACEMENT_REFUSED_PREFIX = 'PLACEMENT_REFUSED: '
+
 // Thrown when a package must not be installed. Distinct from a transport or daemon failure: nothing
 // went wrong with the machinery, the package itself failed a security check and retrying will not help.
 export class PackageRefusedError extends Error {

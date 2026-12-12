@@ -372,6 +372,7 @@
   "uninstall_error.guidance": "Dein Drucker ist unverändert: das Plugin ist weiterhin installiert und funktioniert. Du kannst es erneut entfernen oder das Problem melden, damit es behoben werden kann.",
   "install_refused.title": "{name} wurde nicht installiert",
   "install_refused.subtitle": "Dieses Paket ist bei einer Sicherheitsprüfung durchgefallen. Dein Drucker wurde nicht verändert.",
+  "install_placement_refused.subtitle": "Der Drucker hat dieses Plugin vor der Installation abgelehnt.",
   "install_malformed.title": "{name} ist falsch paketiert",
   "install_malformed.subtitle": "Das Paket des Plugins ist fehlerhaft gebaut, darum hat dein Drucker es sicherheitshalber abgelehnt. Dein Drucker wurde nicht verändert.",
   "install_malformed.guidance": "Diese Kopie des Plugins enthält Dateien, die nicht zu ihrem signierten Inhalt gehören. Ihr kann deshalb nicht vertraut werden, und sie wurde nicht installiert. Das ist ein Fehler in der Paketierung des Plugins, kein Problem mit deinem Drucker, und eine Neuinstallation behebt ihn nicht. Es braucht eine korrigierte Version vom Autor des Plugins. Die unten aufgeführten Dateien sind die, die nicht dazugehören; sie zu teilen hilft dem Autor bei der Korrektur.",

@@ -66,8 +66,9 @@ async function installDepsInOrder(
     .then(() => withoutFilesThePrinterHolds(record, depId, depArchive))
     .then((depUpload) => installPlugin(record, depUpload, depId))
     .catch((error) => {
-      recordFailedInstall(record.id, depId, error)
-      throw new DependencyDidNotInstall(depId, error)
+      const failure = namedRefusal(error)
+      recordFailedInstall(record.id, depId, failure)
+      throw new DependencyDidNotInstall(depId, failure)
     })
 
   return installDepsInOrder(win, record, pluginId, rest)
@@ -214,14 +215,20 @@ function recordFailedInstall(printerId: string, pluginId: string, failure: unkno
   updatePrinter(printerId, (current) => ({ failedInstallLogs: failedLogsAfter(current, [attempt], [], Date.now()) }))
 }
 
+// A daemon 4xx carries its reason as JSON; the readable sentence replaces it. Any other error is kept.
+function namedRefusal(error: unknown): unknown {
+  const message = daemonGuardMessage(error)
+
+  return message ? new Error(message) : error
+}
+
 export function installGuarded(
   ...args: Parameters<typeof runStoreInstall>
 ): Promise<{ installedIds: string[]; log: InstallLog }> {
   const [, printerId, pluginId] = args
 
   return runStoreInstall(...args).catch((error) => {
-    const message = daemonGuardMessage(error)
-    const failure = message ? new Error(message) : error
+    const failure = namedRefusal(error)
 
     recordFailedInstall(printerId, pluginId, failure)
     // An install the user asked for did not land. The kind of failure only: the message names the

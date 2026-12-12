@@ -371,6 +371,7 @@
   "uninstall_error.guidance": "Your printer is unchanged: the plugin is still installed and working. You can try removing it again, or report the problem so it can be fixed.",
   "install_refused.title": "{name} was not installed",
   "install_refused.subtitle": "This package failed a security check. Your printer was not changed.",
+  "install_placement_refused.subtitle": "The printer refused this plugin before installing it.",
   "install_malformed.title": "{name} is packaged incorrectly",
   "install_malformed.subtitle": "The plugin's package is built wrong, so your printer safely refused it. Your printer was not changed.",
   "install_malformed.guidance": "This copy of the plugin includes files that are not part of its signed contents, so it cannot be trusted and was not installed. That is a defect in how the plugin was packaged, not a problem with your printer, and reinstalling will not fix it. It needs a corrected release from the plugin's author. The files listed below are the ones that do not belong; sharing them helps the author fix it.",

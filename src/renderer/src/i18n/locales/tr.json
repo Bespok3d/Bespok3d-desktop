@@ -372,6 +372,7 @@
   "uninstall_error.guidance": "Yazıcınız olduğu gibi duruyor: eklenti hâlâ yüklü ve çalışıyor. Yeniden kaldırmayı deneyebilir ya da düzeltilebilmesi için sorunu bildirebilirsiniz.",
   "install_refused.title": "{name} yüklenmedi",
   "install_refused.subtitle": "Bu paket bir güvenlik denetiminden geçemedi. Yazıcınız değiştirilmedi.",
+  "install_placement_refused.subtitle": "Yazıcı bu eklentiyi yüklemeden önce reddetti.",
   "install_malformed.title": "{name} hatalı paketlenmiş",
   "install_malformed.subtitle": "Eklentinin paketi yanlış oluşturulmuş; bu yüzden yazıcınız onu güvenle reddetti. Yazıcınız değiştirilmedi.",
   "install_malformed.guidance": "Eklentinin bu kopyası, imzalı içeriğinin parçası olmayan dosyalar içeriyor; bu yüzden ona güvenilemez ve yüklenmedi. Bu, yazıcınızla ilgili bir sorun değil, eklentinin paketlenme biçimindeki bir kusurdur ve yeniden yüklemek bunu düzeltmez. Eklentinin yazarından düzeltilmiş bir sürüm gerekiyor. Aşağıda listelenen dosyalar pakete ait olmayanlardır; bunları paylaşmak yazarın sorunu düzeltmesine yardımcı olur.",

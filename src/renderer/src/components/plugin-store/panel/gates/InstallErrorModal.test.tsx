@@ -6,7 +6,7 @@ import { screen } from '@testing-library/react'
 import { setup } from '../../../../test/harness'
 import { makePlugin } from '../../../../test/fixtures'
 import { InstallErrorModal } from './InstallErrorModal'
-import { PACKAGE_REFUSED_PREFIX } from '../../../../../../main/store/package-refused'
+import { PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX } from '../../../../../../main/store/package-refused'
 import { malformedPackageMessage } from '../../../../../../main/store/malformed-package'
 import { missingSettingMessage } from '../../../../../../main/store/missing-setting'
 import { makeT } from '../../../../i18n'
@@ -53,6 +53,16 @@ describe('InstallErrorModal', () => {
     expect(screen.getByText('USB Camera was not installed')).toBeInTheDocument()
     expect(screen.getByText(/does not check out against any key this app trusts/)).toBeInTheDocument()
     expect(screen.queryByText('Technical details')).toBeNull()
+  })
+
+  it('shows a placement refusal in the printer\'s own words, never as a failed security check, and offers no Retry', () => {
+    const sentence = 'USB Camera needs to run a service as the klipper user, which this printer does not offer.'
+    const errorMsg = `Error invoking remote method 'store:install': Error: ${PLACEMENT_REFUSED_PREFIX}${sentence}`
+    setup(<InstallErrorModal plugin={plugin} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByText('USB Camera was not installed')).toBeInTheDocument()
+    expect(screen.getByText(sentence)).toBeInTheDocument()
+    expect(screen.queryByText(/security check/)).toBeNull()
+    expect(screen.queryByText('Retry')).toBeNull()
   })
 
   it('renders a malformed package as a packaging defect, lists the offending files behind the toggle, and offers no Retry', async () => {

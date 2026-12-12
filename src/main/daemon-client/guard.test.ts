@@ -6,6 +6,7 @@ import { DaemonHttpError } from './transport'
 import { daemonGuardMessage } from './guard'
 import { MALFORMED_PACKAGE_PREFIX } from '../store/malformed-package'
 import { missingSettingMessage } from '../store/missing-setting'
+import { PLACEMENT_REFUSED_PREFIX } from '../store/package-refused'
 
 describe('daemonGuardMessage', () => {
   it('reads a required-service 409 into a line naming the missing service', () => {
@@ -56,6 +57,21 @@ describe('daemonGuardMessage', () => {
 
   it('returns null for a non-daemon error so it propagates', () => {
     expect(daemonGuardMessage(new Error('socket hang up'))).toBeNull()
+  })
+})
+
+describe('daemonGuardMessage for a package the printer will not place', () => {
+  it('marks a placement 409 as a placement refusal carrying the daemon\'s sentence', () => {
+    const sentence = 'fake-camera has a broken list of printer-specific versions of its files, so it cannot be installed. Its maker needs to fix the plugin.'
+    const error = new DaemonHttpError(409, { error: 'placement', message: sentence }, 'daemon 409')
+
+    expect(daemonGuardMessage(error)).toBe(`${PLACEMENT_REFUSED_PREFIX}${sentence}`)
+  })
+
+  it('leaves a placement 409 with no sentence to the raw error rather than an empty reason', () => {
+    const error = new DaemonHttpError(409, { error: 'placement', message: ' ' }, 'daemon 409')
+
+    expect(daemonGuardMessage(error)).toBeNull()
   })
 })
 

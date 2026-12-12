@@ -372,6 +372,7 @@
   "uninstall_error.guidance": "你的打印机没有变化：该插件仍然安装着并正常工作。你可以再次尝试移除，或报告此问题以便修复。",
   "install_refused.title": "{name} 没有被安装",
   "install_refused.subtitle": "该软件包未通过安全检查。你的打印机没有被更改。",
+  "install_placement_refused.subtitle": "打印机在安装前拒绝了此插件。",
   "install_malformed.title": "{name} 的打包不正确",
   "install_malformed.subtitle": "该插件的软件包构建有误，你的打印机安全地拒绝了它。你的打印机没有被更改。",
   "install_malformed.guidance": "这份插件副本包含不属于其签名内容的文件，因此不可信任，也没有被安装。这是插件打包方式的缺陷，不是你打印机的问题，重新安装也无法解决。它需要插件作者发布修正后的版本。下方列出的就是那些不该存在的文件；分享它们有助于作者修复问题。",
