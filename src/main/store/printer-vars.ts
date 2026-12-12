@@ -23,7 +23,7 @@ async function printerVarsOf(record: PrinterRecord, pluginId: string): Promise<P
 // the catalog does not list has none to give.
 export async function withPrinterVars<Request extends PluginRequest>(record: PrinterRecord, request: Request, entry: MergedEntry | undefined): Promise<Request> {
   const printerVars = await printerVarsOf(record, request.pluginId)
-  const defaults = entry ? declaredDefaults(entry) : {}
+  const defaults = entry ? declaredDefaults(entry, record.nick) : {}
 
   return { ...request, vars: varsToSend(request.vars, printerVars, defaults) }
 }

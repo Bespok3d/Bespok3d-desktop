@@ -12,7 +12,7 @@ describe('declaredDefaults', () => {
   it('writes a toggle default as the text the daemon writes', () => {
     const entry = entryWith({ config: [{ key: 'CAMERA_FREEZE_RECOVERY', type: 'toggle', default: true }] } as Partial<MergedEntry>)
 
-    expect(declaredDefaults(entry)).toEqual({ CAMERA_FREEZE_RECOVERY: 'true' })
+    expect(declaredDefaults(entry, '')).toEqual({ CAMERA_FREEZE_RECOVERY: 'true' })
   })
 
   it('leaves out a required setting, whose default is only a placeholder', () => {
@@ -21,13 +21,13 @@ describe('declaredDefaults', () => {
       requires: { variables: [{ name: 'SPOOLMAN_SERVER', required: true }] },
     } as Partial<MergedEntry>)
 
-    expect(declaredDefaults(entry)).toEqual({})
+    expect(declaredDefaults(entry, '')).toEqual({})
   })
 
   it('keeps the camera toggle default as the manifest writes it', () => {
     const entry = entryWith({ config: [{ key: 'CAMERA_FREEZE_RECOVERY', type: 'toggle', onValue: '1', offValue: '0', default: '1' }] } as Partial<MergedEntry>)
 
-    expect(declaredDefaults(entry)).toEqual({ CAMERA_FREEZE_RECOVERY: '1' })
+    expect(declaredDefaults(entry, '')).toEqual({ CAMERA_FREEZE_RECOVERY: '1' })
   })
 
   it('counts any truthy required flag as required, the way the daemon does', () => {
@@ -36,7 +36,7 @@ describe('declaredDefaults', () => {
       requires: { variables: [{ name: 'MQTT_TOPIC', required: 1 }] },
     } as Partial<MergedEntry>)
 
-    expect(declaredDefaults(entry)).toEqual({})
+    expect(declaredDefaults(entry, '')).toEqual({})
   })
 
   it('lets a declared variable default win over the config field default', () => {
@@ -45,11 +45,37 @@ describe('declaredDefaults', () => {
       requires: { variables: [{ name: 'PORT', default: 8080 }] },
     } as Partial<MergedEntry>)
 
-    expect(declaredDefaults(entry)).toEqual({ PORT: '8080' })
+    expect(declaredDefaults(entry, '')).toEqual({ PORT: '8080' })
   })
 
   it('skips a field without a default and a config that is not a list', () => {
-    expect(declaredDefaults(entryWith({ config: [{ key: 'PORT', type: 'text' }] } as Partial<MergedEntry>))).toEqual({})
-    expect(declaredDefaults(entryWith({ config: 'broken' } as unknown as Partial<MergedEntry>))).toEqual({})
+    expect(declaredDefaults(entryWith({ config: [{ key: 'PORT', type: 'text' }] } as Partial<MergedEntry>), '')).toEqual({})
+    expect(declaredDefaults(entryWith({ config: 'broken' } as unknown as Partial<MergedEntry>), '')).toEqual({})
+  })
+})
+
+describe('declaredDefaults with the printer name', () => {
+  it('starts a setting that asks for the printer name from the name this computer gave the printer', () => {
+    const entry = entryWith({
+      config: [{ key: 'SPOOLMAN_LOCATION', type: 'text', default: '', defaultFrom: 'printer-name' }],
+      requires: { variables: [{ name: 'SPOOLMAN_LOCATION', default: '' }] },
+    } as Partial<MergedEntry>)
+
+    expect(declaredDefaults(entry, 'unU1')).toEqual({ SPOOLMAN_LOCATION: 'unU1' })
+  })
+
+  it('keeps the fixed default when the printer has no name', () => {
+    const entry = entryWith({ config: [{ key: 'LOCATION', type: 'text', default: 'Shelf', defaultFrom: 'printer-name' }] } as Partial<MergedEntry>)
+
+    expect(declaredDefaults(entry, '')).toEqual({ LOCATION: 'Shelf' })
+  })
+
+  it('fills a required setting with the printer name, since the name is a real value', () => {
+    const entry = entryWith({
+      config: [{ key: 'LOCATION', type: 'text', defaultFrom: 'printer-name' }],
+      requires: { variables: [{ name: 'LOCATION', required: true }] },
+    } as Partial<MergedEntry>)
+
+    expect(declaredDefaults(entry, 'unU1')).toEqual({ LOCATION: 'unU1' })
   })
 })

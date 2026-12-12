@@ -11,6 +11,11 @@ the printer, the same way the Spoolman address is. Before, it was tried from thi
 name like "PandaBreath.local" looked fine even when the printer could not reach it. Now the line
 under the field says when nothing answered the printer, so you know to type the IP instead.
 
+### Plugins can start a setting from the printer's name
+
+A plugin can now ask for the name you gave the printer in the app. Its setting then starts filled
+with that name, like "Workshop U1", and you can still change it. Each printer keeps its own value.
+
 ### Plugins from other people carry their own badge
 
 The Bespok3d list also holds plugins other people wrote. Before, they showed the Bespok3d badge.

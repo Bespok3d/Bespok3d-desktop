@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useI18n } from '../../i18n/context'
 import type { Printer, PluginConfigField } from '../../data/types'
 import { managedPrinterId } from '../../data/printers'
 import type { PluginVarsSave, ScopeChoice } from '../../data/plugin-vars'
 import type { Collection } from '../../data/collections'
 import { useCatalog } from '../../data/catalog'
+import { pluginsWithPrinterName } from '../../data/printer-name-default'
 import { emptyStoreReason, offersSignIn } from '../../data/source-failure'
 import type { EmptyStoreReason } from '../../data/source-failure'
 import { PanelSpinner } from '../common/feedback/PanelSpinner'
@@ -105,7 +106,8 @@ export function PluginStore({ printer, density, grouped = false, onPrinterUpdate
   const [sortDir, setSortDir] = useState<SortDir>('asc')
   const [panelCollection, setPanelCollection] = useState<Collection | null>(null)
   const [refreshing, setRefreshing] = useState(false)
-  const { plugins: catalogPlugins, collections, loading, refresh, sources, failures, needsNewerApp } = useCatalog()
+  const { plugins: listedPlugins, collections, loading, refresh, sources, failures, needsNewerApp } = useCatalog()
+  const catalogPlugins = useMemo(() => pluginsWithPrinterName(listedPlugins, printer?.nick), [listedPlugins, printer?.nick])
   const channelPrefs = useChannelPrefs()
   const { disabledChannels, ceilingFor } = channelPrefs
   const { liveInstalledIds, liveInstalledVersions, liveDeactivatedIds, pluginHistory, onOperationDone, safetyNotice, dismissSafetyNotice } = useInstallState(printer, onPrinterUpdate, installingSelected || uninstallingSelected || updatingAll)

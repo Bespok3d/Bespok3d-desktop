@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The plugin config-field types: what a manifest's `config[]` declares, passed through the
 // index untouched and consumed by the store's config forms. Split from types.ts by concern.
+import { PRINTER_NAME_DEFAULT } from '../../../main/store/printer-name-default'
 
 // 'address' is a host and a port; 'url' is a whole address, protocol and all, kept exactly as typed
 // because the service may live behind a name and a certificate. A manifest asks for 'url' outright:
@@ -27,6 +28,9 @@ export interface PluginConfigField {
   userEditable?: boolean
   onValue?: string
   offValue?: string
+  // Starts the setting from the name this computer gave the printer instead of `default`, which
+  // stays for an app too old to know the word (resolved by pluginWithPrinterName).
+  defaultFrom?: typeof PRINTER_NAME_DEFAULT
 }
 
 // A toggle saves the text its manifest names for on and off ("1" and "0", say); a manifest that names
@@ -58,6 +62,12 @@ function domainType(wireField: IndexConfigField): PluginConfigType {
   return wireField.type
 }
 
+// A setting that starts from the printer's name is one value per printer unless the manifest says
+// otherwise: saved for every printer, the first printer's name would follow the plugin onto the rest.
+function implicitScope(wireField: IndexConfigField): PluginConfigScope {
+  return wireField.defaultFrom === PRINTER_NAME_DEFAULT ? 'printer' : 'global'
+}
+
 export function withExplicitScope(wireField: IndexConfigField): PluginConfigField {
-  return { ...wireField, scope: wireField.scope ?? 'global', type: domainType(wireField) }
+  return { ...wireField, scope: wireField.scope ?? implicitScope(wireField), type: domainType(wireField) }
 }

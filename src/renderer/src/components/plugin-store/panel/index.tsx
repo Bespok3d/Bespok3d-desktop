@@ -9,6 +9,7 @@ import { IconClose } from '../../../design-system/icons'
 import { Markdown } from '../../common/content/Markdown'
 import { docAssetsFor } from '../../../data/catalog/shape'
 import { useCatalog } from '../../../data/catalog'
+import { pluginWithPrinterName } from '../../../data/printer-name-default'
 import { usePluginOps, type UsePluginOpsResult } from '../../../hooks/pluginOps'
 import { InstallZone, HistoryZone, InstallLogView, InstallRunModal } from './install-log'
 import type { PluginHistoryEntry } from '../state'
@@ -229,7 +230,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
   const { selectedKey, setSelectedKey, selectedVariant, channelFilter, pickChannel, pickSource } = useVariantSelection(plugin, ceiling, disabledChannels ?? [], installedSource, installedChannel, initialVariantKey, onChannelPref)
   // Everything about settings reads the picked version, not the merged listing: the fields shown, the
   // install gate's "is it filled in", and whether there is a Config tab at all.
-  const picked = pluginAsPickedVersion(plugin, selectedVariant)
+  const picked = pluginWithPrinterName(pluginAsPickedVersion(plugin, selectedVariant), printer?.nick)
   const multiFields = picked.config
   const configState = usePanelConfigState({ plugin: picked, plugins, installed, installedIds: allInstalledIds ?? [], savedVars: savedPluginVars, printerId, scopeFor, onSaveVars })
   const { multiVars, multiScopes, portClaim } = configState

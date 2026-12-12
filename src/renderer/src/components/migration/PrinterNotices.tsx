@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Printer } from '../../data/types'
 import { useCatalog } from '../../data/catalog'
+import { pluginsWithPrinterName } from '../../data/printer-name-default'
 import { installedOnPrinter } from '../../data/channels/updates'
 import { useChannelPrefs } from '../common/hooks/useChannelPrefs'
 import type { PluginMigration } from '../plugin-store/migrations'
@@ -22,7 +23,8 @@ export function PrinterNotices({ printer, savedPluginVars, onUpdateDaemon, onMig
   onMigrate: (printerId: string, migration: PluginMigration) => void
   standingBanners: ReactNode
 }) {
-  const { plugins, collections } = useCatalog()
+  const { plugins: listedPlugins, collections } = useCatalog()
+  const plugins = useMemo(() => pluginsWithPrinterName(listedPlugins, printer?.nick), [listedPlugins, printer?.nick])
   const { ceilingFor, disabledChannels } = useChannelPrefs()
   const [explaining, setExplaining] = useState(false)
   // The change is offered as the version the user's own channel ceiling allows, exactly like any

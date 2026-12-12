@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { migrationOffer, migrationNoticeShows } from './offer'
 import { installedOnPrinter } from '../../data/channels/updates'
 import { makeCollection, makePlugin, makePrinter } from '../../test/fixtures'
+import { pluginsWithPrinterName } from '../../data/printer-name-default'
 
 // klipper-motion as it actually is: a plugin through 0.1.3, a collection of the base-layer plugins
 // from 0.1.4 on. The arriving plugins are the ones that need the newer daemon.
@@ -135,5 +136,15 @@ describe('a plugin that changes without leaving the printer', () => {
 
   it('offers nothing to a printer that has already made the change', () => {
     expect(offerFor(rfidPrinter({ installedVersions: { 'rfid-ntag': '0.1.14' } }), [], [RFID, RFID_READER])).toBeNull()
+  })
+})
+
+describe('migrationOffer with a setting that starts from the printer name', () => {
+  it('installs the arriving plugin with the printer name in that setting', () => {
+    const location = { key: 'LOCATION', label: 'Location', type: 'text' as const, default: '', defaultFrom: 'printer-name' as const, scope: 'printer' as const }
+    const catalog = pluginsWithPrinterName([{ ...TOOLHEAD, config: [location] }, SHAPER], 'unU1')
+    const offer = offerFor(junior({ nick: 'unU1' }), [MOTION], catalog)
+    const toolheadSpec = offer?.migration.arrivingSpecs.find((spec) => spec.pluginId === 'u1-base-toolhead')
+    expect(toolheadSpec?.vars).toEqual({ LOCATION: 'unU1' })
   })
 })

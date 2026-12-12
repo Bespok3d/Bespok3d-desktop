@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useMemo } from 'react'
 import { useCatalog } from '../../data/catalog'
+import { pluginsWithPrinterName } from '../../data/printer-name-default'
 import { useChannelPrefs } from '../common/hooks/useChannelPrefs'
 import { installedOnPrinter } from '../../data/channels/updates'
 import type { Printer } from '../../data/types'
@@ -21,10 +23,11 @@ export function UpdateConfirmGate({ pending, printers, onConfirm, onCancel }: {
   onConfirm: (plan: UpdateAllPlan) => void
   onCancel: () => void
 }) {
-  const { plugins, collections } = useCatalog()
+  const { plugins: listedPlugins, collections } = useCatalog()
   const { ceilingFor, disabledChannels } = useChannelPrefs()
-  const { capture, confirmPicked, confirmCaptured, cancelCapture } = useValuesCapture(pending, plugins, onConfirm, onCancel)
   const printer = printers.find((candidate) => candidate.id === pending?.printerId)
+  const plugins = useMemo(() => pluginsWithPrinterName(listedPlugins, printer?.nick), [listedPlugins, printer?.nick])
+  const { capture, confirmPicked, confirmCaptured, cancelCapture } = useValuesCapture(pending, plugins, onConfirm, onCancel)
   if (!pending || !printer) return null
   if (capture) {
     return <BatchConfigModal plugins={capture.plugins} savedVars={{}} knownValues={capture.known} purpose="update" busy={false} onCancel={cancelCapture} onConfirm={confirmCaptured} />
