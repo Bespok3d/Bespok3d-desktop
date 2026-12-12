@@ -5,8 +5,8 @@ import type { Plugin } from '../../../data/types'
 import type { ScopeChoice } from '../../../data/plugin-vars'
 import { seedFieldScopes } from '../../../data/plugin-vars'
 import { useI18n } from '../../../i18n/context'
-import { gatedInstallSpecs, batchStartingValues, editedCapturedValues, pluginsWithSettings, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
-import type { BatchInstallContext, CapturedPluginValues } from './batch-install'
+import { gatedInstallSpecs, captureStart, editedCapturedValues, pluginsWithSettings, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
+import type { BatchInstallContext, CaptureStart, CapturedPluginValues } from './batch-install'
 import { installedUiPortHolders } from './batch-ports'
 import type { PortHolder } from './batch-ports'
 
@@ -35,7 +35,7 @@ export interface CollectionInstall {
 export function useCollectionInstall(deps: BatchInstallContext): CollectionInstall {
   const [pendingMembers, setPendingMembers] = useState<Plugin[] | null>(null)
   const [configScopes, setConfigScopes] = useState<Record<string, ScopeChoice>>({})
-  const [configStartValues, setConfigStartValues] = useState<CapturedPluginValues>({})
+  const [configStart, setConfigStart] = useState<CaptureStart>({ installValues: {}, shownValues: {} })
   const { t } = useI18n()
 
   function runInstall(members: Plugin[], captured: CapturedPluginValues = {}) {
@@ -44,7 +44,7 @@ export function useCollectionInstall(deps: BatchInstallContext): CollectionInsta
     const specs = gatedInstallSpecs(t, memberIds, deps, captured)
     if (specs.length === 0) return
 
-    deps.onInstallSelected(deps.printerId, specs, editedCapturedValues(captured, configStartValues))
+    deps.onInstallSelected(deps.printerId, specs, editedCapturedValues(captured, configStart.shownValues))
   }
 
   function installMembers(missing: Plugin[]) {
@@ -55,7 +55,7 @@ export function useCollectionInstall(deps: BatchInstallContext): CollectionInsta
       return
     }
     setConfigScopes(seedFieldScopes(capturedConfigFields(withSettings), deps.scopeFor))
-    setConfigStartValues(batchStartingValues(missing.map((member) => member.id), deps))
+    setConfigStart(captureStart(missing, deps))
     setPendingMembers(missing)
   }
 
@@ -69,7 +69,7 @@ export function useCollectionInstall(deps: BatchInstallContext): CollectionInsta
 
   return {
     configPlugins: pendingMembers ? pluginsWithSettings(pendingMembers) : null,
-    configStartValues,
+    configStartValues: configStart.installValues,
     configPortHolders: installedUiPortHolders(deps),
     configScopes,
     setConfigScope: (fieldKey, choice) => setConfigScopes((current) => ({ ...current, [fieldKey]: choice })),

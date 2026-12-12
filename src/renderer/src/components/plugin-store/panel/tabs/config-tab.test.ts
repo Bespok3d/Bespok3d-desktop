@@ -128,6 +128,16 @@ describe('usePanelConfigState waiting for the printer', () => {
     expect(panel.result.current.heldValuesPending).toBe(false)
   })
 
+  it('does not wait for the printer on a plugin with no settings to ask, so its Update goes out at once', () => {
+    installB3d({ store: { pluginConfig: vi.fn().mockReturnValue(new Promise(() => {})) } })
+    const bare = makePlugin({ id: 'bare', title: 'Bare' })
+    const panel = renderHook(() => usePanelConfigState({
+      plugin: bare, plugins: [bare], installed: true, installedIds: ['bare'], savedVars: {}, printerId: 'printer-1',
+    }))
+
+    expect(panel.result.current.heldValuesPending).toBe(false)
+  })
+
   it('asks the printer again after values are applied, so a setting it now holds is no longer new', async () => {
     const pluginConfig = vi.fn().mockResolvedValueOnce({}).mockResolvedValue({ SPOOLMAN_SERVER: 'localhost' })
     installB3d({ store: { pluginConfig } })

@@ -5,7 +5,7 @@ import type { Plugin, PluginConfigField } from '../../../../data/types'
 import type { PluginVarsSave, ScopeChoice } from '../../../../data/plugin-vars'
 import { seedFieldScopes } from '../../../../data/plugin-vars'
 import { initialConfigValues } from '../../config/config-form'
-import { unseenSettings, userGivenValues } from '../../config/values'
+import { askableSettings, unseenSettings, userGivenValues } from '../../config/values'
 import { useAsyncResource } from '../../../common/hooks/useAsyncResource'
 import type { PortClaimPlan } from '../../../../data/ports'
 import { httpPortField, httpPortValue, uiPortFields, suggestedPort, portClaimPlan, portSwapNote, steppedDownPort } from '../../../../data/ports'
@@ -120,5 +120,5 @@ export function usePanelConfigState(input: {
     if (plugin.config) saveConfigVars(sendVars)
   }
 
-  return { multiVars, sendVars, setMultiVars, multiScopes, setFieldScope, portClaim, claimFormPort, saveConfigVars, persistInstallVars, unseenSettings: notYetShown, newSettings, heldValuesPending: printerHeld.asking }
+  return { multiVars, sendVars, setMultiVars, multiScopes, setFieldScope, portClaim, claimFormPort, saveConfigVars, persistInstallVars, unseenSettings: notYetShown, newSettings, heldValuesPending: printerHeld.asking && askableSettings(plugin.config).length > 0 }
 }

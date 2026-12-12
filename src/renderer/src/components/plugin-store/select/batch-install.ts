@@ -105,6 +105,19 @@ export function batchStartingValues(memberIds: string[], context: BatchMemberCon
   return Object.fromEntries(specs.map((spec) => [spec.pluginId, spec.vars ?? {}]))
 }
 
+// Where a capture screen for these members starts: the values each would install with, and every
+// field as the screen shows it. A value still equal to the shown one is not one the user gave.
+export interface CaptureStart {
+  installValues: CapturedPluginValues
+  shownValues: CapturedPluginValues
+}
+
+export function captureStart(members: Plugin[], context: BatchMemberContext): CaptureStart {
+  const installValues = batchStartingValues(members.map((member) => member.id), context)
+
+  return { installValues, shownValues: initialBatchValues(pluginsWithSettings(members), context.savedVars, installValues) }
+}
+
 // One batch spec per selected plugin: its config values (saved or captured) plus the deps a fresh
 // install needs. The daemon's update_batch applies these with a single service restart.
 export function buildInstallSpecs(

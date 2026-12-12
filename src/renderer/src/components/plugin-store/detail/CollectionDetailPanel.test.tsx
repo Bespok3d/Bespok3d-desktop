@@ -183,10 +183,11 @@ describe('CollectionDetailPanel install gate', () => {
 // Instead of "Install all" the panel offers one migration run: the retired plugin off the printer,
 // the members on, and afterwards a plain-terms note that the features now come from the members.
 describe('CollectionDetailPanel migration settings', () => {
-  it('carries a setting left as shown from the retired plugin, and keeps one the user changed', async () => {
+  it('carries settings left as shown from the retired plugin, a blank one too, and keeps one the user changed', async () => {
     const intervalField = { key: 'POLL_SECONDS', label: 'Poll interval', type: 'text' as const, scope: 'global' as const, default: '5' }
     const hostField = { key: 'READER_HOST', label: 'Reader host', type: 'text' as const, scope: 'global' as const, default: 'reader.local' }
-    const polled = makePlugin({ id: 'rfid-polled', name: 'rfid-polled', title: 'Polled Reader', config: [intervalField, hostField] })
+    const tokenField = { key: 'READER_TOKEN', label: 'Reader token', type: 'text' as const, scope: 'global' as const }
+    const polled = makePlugin({ id: 'rfid-polled', name: 'rfid-polled', title: 'Polled Reader', config: [intervalField, hostField, tokenField] })
     const onMigrateSelected = vi.fn()
     const { user } = renderPanel({
       plugins: [...CATALOG, polled],
@@ -201,7 +202,7 @@ describe('CollectionDetailPanel migration settings', () => {
     await user.type(hostInput, 'shelf.local')
     await user.click(within(modal).getByRole('button', { name: 'Install 1' }))
     const [, migration] = onMigrateSelected.mock.calls[0]
-    expect(migration.settingsToCarry).toEqual({ 'rfid-polled': ['POLL_SECONDS'] })
+    expect(migration.settingsToCarry).toEqual({ 'rfid-polled': ['POLL_SECONDS', 'READER_TOKEN'] })
     expect(migration.arrivingSpecs[0].vars.READER_HOST).toBe('shelf.local')
   })
 })
