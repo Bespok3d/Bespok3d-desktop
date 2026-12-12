@@ -728,6 +728,7 @@
   "store.config_applied_marker": "このコンピューターから {date} に送信されました。それ以降、プリンターが別の場所で変更された可能性があります。",
   "store.config_loading": "プリンターから現在の値を読み取っています...",
   "store.update_config": "プリンター上の設定を更新",
+  "store.config_missing_setting": "プリンターには次の値が必要です: {settings}。入力してから、もう一度設定を更新してください。",
   "store.make_primary": "プライマリにする",
   "store.make_secondary": "セカンダリにする",
   "store.scope_all_printers": "すべてのプリンター",

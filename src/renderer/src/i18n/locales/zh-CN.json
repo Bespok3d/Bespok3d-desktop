@@ -728,6 +728,7 @@
   "store.config_applied_marker": "于 {date} 从此电脑发送。此后打印机可能已在别处被更改。",
   "store.config_loading": "正在从打印机读取当前值...",
   "store.update_config": "更新打印机上的配置",
+  "store.config_missing_setting": "打印机需要以下值：{settings}。请填写后再次更新配置。",
   "store.make_primary": "设为主界面",
   "store.make_secondary": "设为次要界面",
   "store.scope_all_printers": "所有打印机",

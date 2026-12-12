@@ -8,10 +8,20 @@ const en = makeT('en')
 
 describe('diagnosisText', () => {
   // Bespok3d-desktop#77: a batch row refused for a setting with no value showed the daemon's raw words.
-  it('names the settings a plugin in a batch needs a value for', () => {
-    const reason = 'install error: MissingSettingError: panda-breath needs a value for: PANDA_HOST, API_KEY'
+  it('names the settings a plugin in a batch needs a value for, read from the printer code', () => {
+    const reason = 'missing_setting: ["PANDA_HOST", "API_KEY"]'
 
     expect(diagnosisText(en, reason)).toBe(en('diagnosis.missing_setting', { settings: 'PANDA_HOST, API_KEY' }))
+  })
+
+  it('keeps a setting name holding a comma whole', () => {
+    expect(diagnosisText(en, 'missing_setting: ["A, B"]')).toBe(en('diagnosis.missing_setting', { settings: 'A, B' }))
+  })
+
+  it('never reads the settings out of an English sentence', () => {
+    const sentence = 'install error: MissingSettingError: panda-breath needs a value for: PANDA_HOST'
+
+    expect(diagnosisText(en, sentence)).toBe(sentence)
   })
 
   it('keeps a reason it does not know as the printer wrote it', () => {

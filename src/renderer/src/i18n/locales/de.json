@@ -728,6 +728,7 @@
   "store.config_applied_marker": "Von diesem Computer am {date} gesendet. Der Drucker wurde seitdem möglicherweise anderswo geändert.",
   "store.config_loading": "Aktuelle Werte werden vom Drucker gelesen...",
   "store.update_config": "Konfiguration auf dem Drucker aktualisieren",
+  "store.config_missing_setting": "Der Drucker braucht einen Wert für: {settings}. Trage ihn ein und aktualisiere dann die Konfiguration erneut.",
   "store.make_primary": "Als primär festlegen",
   "store.make_secondary": "Als sekundär festlegen",
   "store.scope_all_printers": "Alle Drucker",

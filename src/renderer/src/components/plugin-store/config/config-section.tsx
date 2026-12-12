@@ -8,10 +8,11 @@ import { PRIMARY_PORT } from '../../../data/ports/allocator'
 import type { PortClaim } from '../../../data/ports'
 import { httpPortError, httpPortValue } from '../../../data/ports'
 import { configAddressError } from '../../../data/address'
-import { masksValue, toggleOffValue, toggleOnValue } from '../../../data/plugin-config'
+import { masksValue, settingLabels, toggleOffValue, toggleOnValue } from '../../../data/plugin-config'
 import { useI18n } from '../../../i18n/context'
 import { formatDateTime } from '../../../utils/datetime'
 import { knownFailureKey } from '../../../utils/knownFailures'
+import { missingSettings } from '../../../../../main/store/missing-setting'
 import { Button } from '../../common/Button'
 import { Explainer } from '../../common/content/Explainer'
 import { useAsyncAction } from '../../common/hooks/useAsyncAction'
@@ -111,8 +112,11 @@ function TruthMarker({ tier, appliedAt }: { tier?: ConfigTruthTier; appliedAt?: 
 }
 
 // This view has no report, so a known failure keeps its raw words one click away for whoever must quote them.
-function ApplyFailure({ applyError }: { applyError: string }) {
+// A setting the printer refused for having no value is no fault at all: it is named, to be filled in.
+function ApplyFailure({ applyError, fields }: { applyError: string; fields: PluginConfigField[] }) {
   const { t } = useI18n()
+  const settingNames = missingSettings(applyError)
+  if (settingNames) return <>{t('store.config_missing_setting', { settings: settingLabels(fields, settingNames) })}</>
   const messageKey = knownFailureKey(applyError)
   if (!messageKey) return <>{applyError}</>
 
@@ -211,7 +215,7 @@ export function PluginConfigSection({ fields, current, tier, appliedAt, installe
       {!editing && <TruthMarker tier={tier} appliedAt={appliedAt} />}
       {portError && editing && <p className="config-error">{portError}</p>}
       {swap && editing && <p className="config-swap-note">{t(installed ? 'store.port_swap_note' : 'store.port_swap_note_install', { other: swap.name, port: swap.port })}</p>}
-      {applyError && editing && <p className="config-error"><ApplyFailure applyError={applyError} /></p>}
+      {applyError && editing && <p className="config-error"><ApplyFailure applyError={applyError} fields={fields} /></p>}
       {installed && editing && dirty && (
         <div className="config-actions">
           <Button variant="outline" onClick={cancel} disabled={applying}>{t('btn.cancel')}</Button>

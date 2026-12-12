@@ -7,6 +7,7 @@ import { setup } from '../../../test/harness'
 import type { PluginConfigField } from '../../../data/types'
 import { PluginConfigSection } from './config-section'
 import { makeT } from '../../../i18n'
+import { missingSettingMessage } from '../../../../../main/store/missing-setting'
 
 const en = makeT('en')
 
@@ -67,6 +68,17 @@ describe('PluginConfigSection', () => {
     expect(screen.queryByText(unansweredCall)).toBeNull()
     await user.click(screen.getByTitle(en('explainer.show')))
     expect(screen.getByText(unansweredCall)).toBeInTheDocument()
+  })
+
+  // A config save the printer refused for a setting with no value showed the raw "daemon 409: {json}".
+  it('names the setting the printer needs a value for by the label its form shows', async () => {
+    var refused = `Error invoking remote method 'store:reconfigure': Error: ${missingSettingMessage(['SPOOLMAN_SERVER'])}`
+    var { user, container } = installedSection(vi.fn(), vi.fn().mockRejectedValue(new Error(refused)))
+
+    await pickHttps(user, container)
+    await user.click(screen.getByRole('button', { name: en('store.update_config') }))
+
+    expect(await screen.findByText(en('store.config_missing_setting', { settings: 'Server' }))).toBeInTheDocument()
   })
 })
 

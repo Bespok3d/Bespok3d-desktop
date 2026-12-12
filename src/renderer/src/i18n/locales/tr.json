@@ -728,6 +728,7 @@
   "store.config_applied_marker": "{date} tarihinde bu bilgisayardan gönderildi. Yazıcı o zamandan beri başka bir yerde değiştirilmiş olabilir.",
   "store.config_loading": "Yazıcıdan güncel değerler okunuyor...",
   "store.update_config": "Yazıcıdaki yapılandırmayı güncelle",
+  "store.config_missing_setting": "Yazıcının şunun için bir değere ihtiyacı var: {settings}. Doldurun, sonra yapılandırmayı yeniden güncelleyin.",
   "store.make_primary": "Birincil yap",
   "store.make_secondary": "İkincil yap",
   "store.scope_all_printers": "Tüm yazıcılar",

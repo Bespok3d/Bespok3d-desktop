@@ -728,6 +728,7 @@
   "store.config_applied_marker": "Envoyé depuis cet ordinateur le {date}. L'imprimante a peut-être été modifiée ailleurs depuis.",
   "store.config_loading": "Lecture des valeurs actuelles depuis l'imprimante...",
   "store.update_config": "Mettre à jour la config sur l'imprimante",
+  "store.config_missing_setting": "L'imprimante a besoin d'une valeur pour : {settings}. Renseignez-la, puis mettez à jour la config à nouveau.",
   "store.make_primary": "Définir comme principal",
   "store.make_secondary": "Définir comme secondaire",
   "store.scope_all_printers": "Toutes les imprimantes",

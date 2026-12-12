@@ -10,6 +10,7 @@ import { isPackageRefusal, refusalReason } from './refusal'
 import { isMalformedPackage, malformedPackageDetail, type MalformedPackageDetail } from './malformed'
 import { missingSettings } from '../../../../../../main/store/missing-setting'
 import { knownFailureKey } from '../../../../utils/knownFailures'
+import { settingLabels } from '../../../../data/plugin-config'
 
 // Shown when an install OR uninstall fails, replacing the terse footer line. Progressive disclosure for
 // the 3 user tiers: a plain headline + reassurance + retry for the novice; the plain guidance for the
@@ -57,13 +58,8 @@ function malformedCopy(t: Translate, plugin: Plugin, detail: MalformedPackageDet
   }
 }
 
-// A setting is named by the label its form shows; a name the plugin gives no form field keeps its own.
-function settingLabel(plugin: Plugin, settingName: string): string {
-  return plugin.config?.find((field) => field.key === settingName)?.label ?? settingName
-}
-
 function missingSettingCopy(t: Translate, plugin: Plugin, settingNames: readonly string[]): ErrorCopy {
-  const settings = settingNames.map((settingName) => settingLabel(plugin, settingName)).join(', ')
+  const settings = settingLabels(plugin.config, settingNames)
 
   return {
     title: t('install_missing_setting.title', { name: plugin.title }),

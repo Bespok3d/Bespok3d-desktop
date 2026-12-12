@@ -15,6 +15,9 @@ need. A plugin you add from a file now keeps those values too.
 When the printer refuses an install because a setting has no value, the app now says which
 setting is missing. Before, it said there was a problem with the plugin itself.
 
+Saving a plugin's settings on its Config tab now says the same: which setting still needs a
+value, by the name the form shows. Before, it showed the printer's raw answer.
+
 ### New settings show up on update
 
 When an update brings a setting you have never seen, optional ones too, the update asks you

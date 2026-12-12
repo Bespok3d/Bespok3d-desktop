@@ -728,6 +728,7 @@
   "store.config_applied_marker": "{date}에 이 컴퓨터에서 전송되었습니다. 그 이후 프린터가 다른 곳에서 변경되었을 수 있습니다.",
   "store.config_loading": "프린터에서 현재 값을 읽는 중...",
   "store.update_config": "프린터의 구성 업데이트",
+  "store.config_missing_setting": "프린터에 다음 값이 필요합니다: {settings}. 입력한 뒤 구성을 다시 업데이트하세요.",
   "store.make_primary": "기본으로 설정",
   "store.make_secondary": "보조로 설정",
   "store.scope_all_printers": "모든 프린터",

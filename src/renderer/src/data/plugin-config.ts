@@ -129,3 +129,13 @@ export interface IndexVariable {
   default?: string | number | boolean
   secret?: boolean
 }
+
+// The settings the printer asked a value for, each named by the label its form shows; a name the
+// plugin gives no form field keeps its own.
+export function settingLabels(fields: readonly PluginConfigField[] | undefined, settingNames: readonly string[]): string {
+  return settingNames.map((settingName) => settingLabel(fields, settingName)).join(', ')
+}
+
+function settingLabel(fields: readonly PluginConfigField[] | undefined, settingName: string): string {
+  return fields?.find((field) => field.key === settingName)?.label ?? settingName
+}

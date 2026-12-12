@@ -1,11 +1,17 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Marks a thrown message as the daemon refusing an install because a setting the plugin needs has no
-// value. That is not a problem with the plugin and not a printer fault: the user has a value to fill
-// in. Like malformed-package.ts this is kept import-free so the renderer (plugin-store/panel/gates/
-// InstallErrorModal.tsx) can share the parser, and the setting names ride across Electron's IPC as JSON
-// after it, since only the message string survives the main/renderer boundary.
+// Marks a thrown message as the daemon refusing an install or a config save because a setting the
+// plugin needs has no value, and reads the same refusal out of a batch row's reason. That is not a
+// problem with the plugin and not a printer fault: the user has a value to fill in. Like
+// malformed-package.ts this is kept import-free so the renderer (the install error modal, the Config
+// tab and the batch results) can share the parser, and the setting names ride across Electron's IPC as
+// JSON after it, since only the message string survives the main/renderer boundary.
 export const MISSING_SETTING_PREFIX = 'MISSING_SETTING: '
+
+// The daemon's code for this refusal: the `error` of a single install's or reconfigure's 409, and
+// the start of a batch row's reason, which then carries the setting names as JSON.
+export const MISSING_SETTING_CODE = 'missing_setting'
+const BATCH_REASON_PREFIX = `${MISSING_SETTING_CODE}: `
 
 export function missingSettingMessage(settings: readonly string[]): string {
   return `${MISSING_SETTING_PREFIX}${JSON.stringify(settings)}`
@@ -17,7 +23,20 @@ export function missingSettingMessage(settings: readonly string[]): string {
 export function missingSettings(message: string): string[] | null {
   const at = message.indexOf(MISSING_SETTING_PREFIX)
   if (at < 0) return null
-  const parsed = tryParseJson(message.slice(at + MISSING_SETTING_PREFIX.length))
+
+  return settingNames(message.slice(at + MISSING_SETTING_PREFIX.length))
+}
+
+// The names of the settings a batch row says the printer refused its plugin for. Null for any other
+// reason, and for the English sentence a daemon before this code wrote, which then shows as written.
+export function batchMissingSettings(reason: string): string[] | null {
+  if (!reason.startsWith(BATCH_REASON_PREFIX)) return null
+
+  return settingNames(reason.slice(BATCH_REASON_PREFIX.length))
+}
+
+function settingNames(encoded: string): string[] | null {
+  const parsed = tryParseJson(encoded)
 
   return Array.isArray(parsed) ? parsed.map(String) : null
 }

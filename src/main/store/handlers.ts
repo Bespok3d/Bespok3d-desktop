@@ -6,12 +6,13 @@ import { updatePrinter, appendPluginCapture, pluginCaptures } from '../printers'
 import type { ReleaseChannel } from '../settings'
 import type { InstallLog } from '@bespok3d/contract'
 import type { BatchResult } from '../daemon-client/batch-result'
-import { fetchCapabilities, fetchPluginConfig, reconfigurePlugin, recoverAfterReboot } from '../daemon-client/client'
+import { fetchCapabilities, fetchPluginConfig, recoverAfterReboot } from '../daemon-client/client'
 import { getManagedRecord, parseCaps, DAEMON_QUERY_TIMEOUT_MS } from '../daemon-client/status'
 import { recordAppliedVars } from './record-sync'
 import { watchPluginLog, unwatchPluginLog } from '../daemon-client/feeds/plugin-log'
 import { sendProgress } from './progress'
 import { installGuarded } from './install'
+import { reconfigureGuarded } from './reconfigure'
 import { runStoreUninstall, runStoreUninstallBatch } from './uninstall'
 import { runStoreUpdateBatch, runStoreInstallBatch, type PluginUpdateSpec } from './update-batch'
 import { streamRecoverProgress } from './batch-progress'
@@ -73,7 +74,7 @@ export function registerStoreHandlers(getMainWindow: () => BrowserWindow): void 
     const win = getMainWindow()
     const record = getManagedRecord(printerId)
     sendProgress(win, printerId, pluginId, 'Updating config on printer…')
-    const log: InstallLog = await reconfigurePlugin(record, pluginId, vars)
+    const log: InstallLog = await reconfigureGuarded(record, pluginId, vars)
     sendProgress(win, printerId, pluginId, 'Refreshing…')
     const parsed = parseCaps(await fetchCapabilities(record), record)
     updatePrinter(printerId, (current) => ({ ...parsed, ...recordAppliedVars(current, pluginId, vars, new Date().toISOString()) }))

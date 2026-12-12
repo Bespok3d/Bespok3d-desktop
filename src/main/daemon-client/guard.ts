@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { DaemonHttpError } from './client'
 import { malformedPackageMessage } from '../store/malformed-package'
-import { missingSettingMessage } from '../store/missing-setting'
+import { MISSING_SETTING_CODE, missingSettingMessage } from '../store/missing-setting'
 import { isRecord } from '../is-record'
 
 // The user-facing name of a blocked-action token (ADR-0037: the daemon and jinni emit machine
@@ -65,7 +65,7 @@ export function daemonGuardMessage(error: unknown): string | null {
   if (detail.error === 'requirement' && Array.isArray(detail.missing)) {
     return `Requires a plugin that provides: ${detail.missing.join(', ')}`
   }
-  if (detail.error === 'missing_setting' && Array.isArray(detail.missing)) {
+  if (detail.error === MISSING_SETTING_CODE && Array.isArray(detail.missing)) {
     return missingSettingMessage(detail.missing.map(String))
   }
   if (detail.error === 'integrity' && typeof detail.reason === 'string') {
