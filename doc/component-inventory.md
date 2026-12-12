@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-313 exported components + hooks across 22 areas.
+314 exported components + hooks across 22 areas.
 
 ## Common primitives
 
@@ -201,6 +201,7 @@ as you touch the file.
 - `MigrationBanner` (component) - [components/migration/MigrationBanner.tsx](../src/renderer/src/components/migration/MigrationBanner.tsx) - The change, put in front of the user instead of left behind a badge they can ignore. A plugin
 - `MigrationDialog` (component) - [components/migration/MigrationDialog.tsx](../src/renderer/src/components/migration/MigrationDialog.tsx) - What the change is, before it runs, in the publisher's own words: the plugin it is about, whatever
 - `PrinterNotices` (component) - [components/migration/PrinterNotices.tsx](../src/renderer/src/components/migration/PrinterNotices.tsx) - The one notice line above the panes. A plugin caught mid-takeover outranks the standing banners
+- `useMigrationValues` (hook) - [components/migration/migration-values.ts](../src/renderer/src/components/migration/migration-values.ts) - The values step a change of shape goes through once the user starts it: a plugin taking over with a
 
 ## Feature: notifications
 
