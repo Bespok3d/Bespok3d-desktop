@@ -34,6 +34,12 @@ it could refuse a release that fits your printer, or send one that does not.
 When a plugin cannot install because a plugin it needs failed first, the error window now names
 that plugin and its own reason. Before, it blamed the plugin you picked.
 
+### New printer kinds need no app update
+
+When you add a printer the scan found, the app picks its adapter from what each adapter says
+about its own printers. A new kind of printer is recognized as soon as its adapter is out, with
+no app update.
+
 ### Plugin settings are asked before install
 
 Pressing Install on a plugin that needs settings now opens its settings first, so you can fill

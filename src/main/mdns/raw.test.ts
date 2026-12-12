@@ -46,7 +46,7 @@ function u1TxtRecord(): { answers: MdnsRecord[]; additionals: MdnsRecord[] } {
 describe('a Windows or Linux scan names the printer it found', () => {
   beforeEach(() => vi.mocked(emitDiscovered).mockClear())
 
-  // The adapter is chosen from this model string by guessAdapter, covered in printerDiscovery.test.ts.
+  // The adapter is matched on this model string by each adapter's discovery rules.
   it('reports the Snapmaker U1 by name, not as an anonymous network device', () => {
     handleResponse(makeContext(), u1TxtRecord())
     const found = vi.mocked(emitDiscovered).mock.calls[0][1] as { model: string }

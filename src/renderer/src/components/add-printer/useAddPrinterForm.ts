@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect } from 'react'
+import { matchedAdapterId } from '@bespok3d/contract/adapter-sdk'
 import type { Printer } from '../../data/types'
 import type { DiscoveredPrinterRecord } from '../../env'
-import { guessAdapter } from '../../data/printerDiscovery'
 import { buildPrinter } from '../../data/printers'
 import { useScanPick } from './discovery/useScanPick'
 import type { Tab } from './TabBar'
@@ -37,11 +37,10 @@ function firstAdapterId(adapters: AdapterInfo[]): string {
   return adapters[0]?.id ?? ''
 }
 
-// The guess is only a pre-selection, so it never survives being wrong: an id this build did not
-// register is not offered in the list, and picking it would enroll against an adapter that is not
-// there. The first registered adapter is the honest fallback.
-function offeredAdapterId(adapters: AdapterInfo[], guessed: string): string {
-  return adapters.some((adapter) => adapter.id === guessed) ? guessed : firstAdapterId(adapters)
+// Each adapter's own discovery rules say which devices are its kind, so a new printer kind needs no
+// app release. A device no adapter recognizes gets the first one, which the user can change.
+function pickedAdapterId(adapters: AdapterInfo[], picked: DiscoveredPrinterRecord): string {
+  return matchedAdapterId(adapters, picked) ?? firstAdapterId(adapters)
 }
 
 // Owns the whole "add a printer" form: the scan-vs-manual tab, the manual fields, and the
@@ -70,9 +69,9 @@ export function useAddPrinterForm(
   function adaptFormToPick() {
     if (!picked) return
     setNick('')
-    setAdapterId(offeredAdapterId(adapters, guessAdapter(picked.vendor, picked.model, picked.host)))
+    setAdapterId(pickedAdapterId(adapters, picked))
   }
-  // Keyed on the list too: a device picked before the list arrived over IPC gets its guess re-applied
+  // Keyed on the list too: a device picked before the list arrived over IPC gets its match re-applied
   // against the real list instead of being left on whatever was first.
   useEffect(adaptFormToPick, [picked, adapters])
 

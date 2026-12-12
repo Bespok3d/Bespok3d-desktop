@@ -7,7 +7,7 @@
 import { createHash } from 'crypto'
 import type AdmZip from 'adm-zip'
 import { checkAdapterManifest } from '@bespok3d/contract/adapter-sdk'
-import type { AdapterMetadata, CheckedAdapterManifest } from '@bespok3d/contract/adapter-sdk'
+import type { AdapterDiscoveryRule, AdapterMetadata, CheckedAdapterManifest } from '@bespok3d/contract/adapter-sdk'
 import type { PackageFileSource } from '../adapter-sandbox/sdk-handlers'
 import { isRecord } from '../is-record'
 import { fingerprintOfValidSigner, OFFICIAL_LIST_PUBLIC_KEY } from '../registry/resolve/verify'
@@ -26,6 +26,7 @@ export interface AdapterDescription {
   title: string
   fingerprint: string
   metadata: AdapterMetadata
+  discovery: AdapterDiscoveryRule[]
 }
 
 export interface OpenedAdapter extends AdapterCopyId, AdapterDescription {
@@ -66,7 +67,7 @@ export async function openAdapterPackage(archiveBytes: Buffer, expected: Adapter
   return {
     id: manifest.id,
     version: manifest.version,
-    ...adapterDescription(manifest, checked.metadata),
+    ...adapterDescription(manifest, checked),
     sdkVersion: checked.sdkVersion,
     clientSource: clientSourceOf(manifest.id, checked.client, listedBytes),
     archiveBytes,
@@ -202,8 +203,8 @@ function clientSourceOf(adapterId: string, clientPath: string, members: Map<stri
   return clientBytes.toString('utf8')
 }
 
-function adapterDescription(manifest: AdapterManifest, metadata: AdapterMetadata): AdapterDescription {
+function adapterDescription(manifest: AdapterManifest, checked: CheckedAdapterManifest): AdapterDescription {
   if (typeof manifest.title !== 'string' || typeof manifest.fingerprint !== 'string') return refuse('adapter_no_title', { adapter: manifest.id })
 
-  return { title: manifest.title, fingerprint: manifest.fingerprint, metadata }
+  return { title: manifest.title, fingerprint: manifest.fingerprint, metadata: checked.metadata, discovery: checked.discovery }
 }
