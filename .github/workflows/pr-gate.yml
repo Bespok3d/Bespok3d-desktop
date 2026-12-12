@@ -36,6 +36,8 @@ jobs:
       - name: Install the login shells the SSH tests cover
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends csh tcsh ksh zsh fish
 
+      # `full`, because the default runs only the checks for files changed since the last commit, and
+      # a fresh checkout has none: the tests, the type check and the build would never run here.
       - name: Run the gate
         working-directory: Bespok3d-desktop
-        run: bash scripts/check.sh
+        run: bash scripts/check.sh full
