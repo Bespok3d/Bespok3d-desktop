@@ -55,6 +55,16 @@ test('the gate names no /tmp path another run could share', () => {
   assert.doesNotMatch(GATE_SCRIPT, /\/tmp\b/)
 })
 
+test('the gate installs exactly the locked dependencies', () => {
+  assert.match(GATE_SCRIPT, /npm --prefix "\$APP_DIR" ci\b/)
+  assert.doesNotMatch(GATE_SCRIPT, /npm --prefix "\$APP_DIR" install\b/)
+})
+
+test('the pull request gate checks out the daemon and the adapters the drift guards read', () => {
+  assert.match(PR_GATE_WORKFLOW, /^\s+repository: Bespok3d\/daemon\n\s+ref: [0-9a-f]{40}\n\s+path: daemon$/m)
+  assert.match(PR_GATE_WORKFLOW, /^\s+repository: Bespok3d\/adapters\n\s+ref: [0-9a-f]{40}\n\s+path: adapters$/m)
+})
+
 test('the pull request gate runs the full gate on a virtual display', () => {
   assert.match(PR_GATE_WORKFLOW, /^\s+run: xvfb-run --auto-servernum bash scripts\/check\.sh full$/m)
 })

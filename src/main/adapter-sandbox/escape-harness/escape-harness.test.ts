@@ -6,7 +6,7 @@
 // run a step.
 import { mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
-import { join } from 'path'
+import { join, sep } from 'path'
 
 import { ADAPTER_SDK_VERSION } from '@bespok3d/contract/adapter-sdk'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -165,6 +165,14 @@ function describeLinuxSandbox(): void {
   })
 }
 
+function describeRunIsolation(): void {
+  it('gives each run a userData folder of its own inside the work folder', () => {
+    const userDataFolders = HARNESS_MODES.map((mode) => harnessReport(mode).userData)
+    expect(new Set(userDataFolders).size).toBe(HARNESS_MODES.length)
+    userDataFolders.forEach((userData) => expect(userData.startsWith(`${harness.workDir}${sep}`)).toBe(true))
+  })
+}
+
 async function runEveryMode(): Promise<void> {
   harness.workDir = mkdtempSync(join(tmpdir(), 'b3d-escape-harness-'))
   const bundles = await buildHarness(harness.workDir)
@@ -184,5 +192,6 @@ describe.skipIf(!HARNESS_CAN_RUN)('adapter sandbox escape harness (real Electron
   describe('a client whose printer reboots', describeReboot)
   describe('a client that dies, hangs or overruns', describeLosses)
   describe('a client the app cannot trust', describeRefusals)
+  describe('every harness run', describeRunIsolation)
   describe.runIf(process.platform === 'linux')('the OS sandbox on Linux', describeLinuxSandbox)
 })

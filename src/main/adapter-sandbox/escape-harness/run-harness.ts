@@ -3,7 +3,7 @@
 // Runs the built escape harness in the real Electron binary and returns its report. The harness
 // writes the report to a file, so Electron's own console output can never be mistaken for it.
 import { execFile } from 'child_process'
-import { existsSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'fs'
 import { createRequire } from 'module'
 import { join } from 'path'
 import { promisify } from 'util'
@@ -16,6 +16,7 @@ export interface HarnessReport {
   platform: { os: string, arch: string, electron: string }
   mode: HarnessMode
   noSandboxSwitch: boolean
+  userData: string
   scenarios: ScenarioReport[]
 }
 
@@ -70,10 +71,13 @@ function readReport(mode: HarnessMode, reportPath: string): HarnessReport {
 // The run is stopped through an abort signal, not execFile's timeout: Electron quits on the timeout's
 // SIGTERM with exit code 0, so a stopped run looked like a finished one with no report. SIGKILL,
 // because an abort does not wait for the exit and a busy main thread would never act on SIGTERM.
+// Each run gets a userData folder of its own: runs sharing Electron's default one share its profile
+// lock and caches, so one run could change what the next one finds.
 export async function runHarness(bundles: HarnessBundles, workDir: string, mode: HarnessMode, runLimitMs = harnessRunLimitMs(mode)): Promise<HarnessReport> {
   const configPath = join(workDir, `${mode}-config.json`)
   const reportPath = join(workDir, `${mode}-report.json`)
-  const config: HarnessConfig = { mode, reportPath, ...bundles }
+  const userDataPath = mkdtempSync(join(workDir, `${mode}-user-data-`))
+  const config: HarnessConfig = { mode, reportPath, userDataPath, ...bundles }
   writeFileSync(configPath, JSON.stringify(config))
   await runFile(ELECTRON_BINARY, [...MODE_SWITCHES[mode], bundles.mainPath], {
     env: electronEnvironment(mode, configPath),

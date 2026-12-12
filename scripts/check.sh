@@ -77,7 +77,7 @@ fi
 if [ ! -d "$APP_DIR/node_modules" ]; then
     echo ""
     echo "  Installing npm dependencies..."
-    npm --prefix "$APP_DIR" install --silent
+    npm --prefix "$APP_DIR" ci --silent
 fi
 
 # The detectors that enforce a workspace-wide rule live in one place and are invoked by every repo's

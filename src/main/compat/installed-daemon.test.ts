@@ -1,6 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { existsSync, readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import type { AdapterRun } from '../adapters/adapter-run'
@@ -17,6 +16,7 @@ import type { BundledPackage } from '../store/bundled-package'
 import { refreshKeptDaemon } from './kept-daemon'
 import { fakeSessions, resetAdapterRunFakes } from '../adapters/adapter-run.test.helpers'
 import { openFakeRun, printerFileSays } from '../adapters/fake-run.test.helpers'
+import { siblingSource } from '../sibling-source.test.helpers'
 
 const PRINTER_BESPOK3D_ROOT = '/opt/bespok3d-example'
 const FIXTURE_DAEMON_VERSION_FILE = '/opt/acme/b3d/var/lib/daemon/version.py'
@@ -57,8 +57,8 @@ describe('the daemon the printer has on its disk', () => {
     await expect(installedDaemonVersion(printerWhoseVersionFileSays(''), PRINTER_BESPOK3D_ROOT)).resolves.toBeNull()
   })
 
-  it.skipIf(!existsSync(DAEMON_VERSION_SOURCE))('is still read from the version file the daemon ships', async () => {
-    var printer = printerWhoseVersionFileSays(readFileSync(DAEMON_VERSION_SOURCE, 'utf-8'))
+  it('is still read from the version file the daemon ships', async () => {
+    var printer = printerWhoseVersionFileSays(siblingSource(DAEMON_VERSION_SOURCE, 'daemon'))
 
     await expect(installedDaemonVersion(printer, PRINTER_BESPOK3D_ROOT)).resolves.toMatch(/^\d+\.\d+\.\d+/)
   })

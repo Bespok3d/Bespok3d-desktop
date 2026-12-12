@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { existsSync, readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { describe, it, expect } from 'vitest'
+import { siblingSource } from '../../../main/sibling-source.test.helpers'
 import { failureInUserWords, knownFailureKey } from './knownFailures'
 import { ENROLLMENT_ALREADY_RUNNING, RESET_ACCESS_ALREADY_RUNNING } from '../../../main/ops/reset-access-busy'
 
@@ -10,7 +10,7 @@ const U1_PREFLIGHT = fileURLToPath(new URL('../../../../../adapters/snapmaker-u1
 const EXTENDED_FIRMWARE_THROW = /throw new Error\('([^']*Extended firmware[^']*)'\)/
 
 function adapterExtendedFirmwareRefusal(): string {
-  return readFileSync(U1_PREFLIGHT, 'utf-8').match(EXTENDED_FIRMWARE_THROW)?.[1] ?? ''
+  return siblingSource(U1_PREFLIGHT, 'adapters').match(EXTENDED_FIRMWARE_THROW)?.[1] ?? ''
 }
 
 function bracketedKey(messageKey: string): string {
@@ -18,7 +18,7 @@ function bracketedKey(messageKey: string): string {
 }
 
 describe('the known failures', () => {
-  it.skipIf(!existsSync(U1_PREFLIGHT))('still recognise the words the U1 adapter refuses an Extended-firmware printer with', () => {
+  it('still recognise the words the U1 adapter refuses an Extended-firmware printer with', () => {
     var adapterRefusal = adapterExtendedFirmwareRefusal()
 
     expect(adapterRefusal).not.toBe('')

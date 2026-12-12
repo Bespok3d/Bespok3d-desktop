@@ -21,6 +21,9 @@ const PACKAGE = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')
 const LOCKFILE = JSON.parse(readFileSync(join(REPO_ROOT, 'package-lock.json'), 'utf8'))
 const ELECTRON_DIR = join(REPO_ROOT, 'node_modules', 'electron')
 const NODE_MODULES_SEGMENT = 'node_modules/'
+// npm 11.16 first read allowScripts. 11.17 and 11.18 made prune, dedupe, link and bundled
+// dependencies obey it too, so an older npm can still run a script the list never allowed.
+const NPM_FLOOR = '>=11.18.0'
 
 function packageNameFromLockPath(lockPath) {
   return lockPath.slice(lockPath.lastIndexOf(NODE_MODULES_SEGMENT) + NODE_MODULES_SEGMENT.length)
@@ -39,6 +42,10 @@ test('installing the app fetches the Electron binary', () => {
 test('npm fails the install on a dependency install script nobody allowed or denied', () => {
   const npmSettings = readFileSync(join(REPO_ROOT, '.npmrc'), 'utf8')
   assert.match(npmSettings, /^strict-allow-scripts=true$/m)
+})
+
+test('the app requires an npm that enforces the install-script list', () => {
+  assert.equal(PACKAGE.engines?.npm, NPM_FLOOR)
 })
 
 test('every install-script entry is a plain yes or no, which is all npm takes as a decision', () => {

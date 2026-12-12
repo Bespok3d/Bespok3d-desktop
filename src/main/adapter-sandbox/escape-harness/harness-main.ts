@@ -27,7 +27,8 @@ async function runHarness(config: HarnessConfig): Promise<void> {
   const listeners = await startEscapeListeners()
   const scenarios = await runScenarios({ config, listeners }).finally(() => listeners.close())
   const platform = { os: process.platform, arch: process.arch, electron: process.versions.electron }
-  writeReport(config.reportPath, { platform, mode: config.mode, noSandboxSwitch: app.commandLine.hasSwitch('no-sandbox'), scenarios })
+  const noSandboxSwitch = app.commandLine.hasSwitch('no-sandbox')
+  writeReport(config.reportPath, { platform, mode: config.mode, noSandboxSwitch, userData: app.getPath('userData'), scenarios })
   app.exit(0)
 }
 
@@ -36,8 +37,15 @@ function failHarness(config: HarnessConfig, harnessError: unknown): void {
   app.exit(HARNESS_FAILED_EXIT)
 }
 
+// Electron reads both paths only before ready, and sessionData is set too so no cache lands elsewhere.
+function isolateUserData(userDataPath: string): void {
+  app.setPath('userData', userDataPath)
+  app.setPath('sessionData', userDataPath)
+}
+
 function startHarness(): void {
   const config = readConfig()
+  isolateUserData(config.userDataPath)
   runHarness(config).catch((harnessError: unknown) => failHarness(config, harnessError))
 }
 

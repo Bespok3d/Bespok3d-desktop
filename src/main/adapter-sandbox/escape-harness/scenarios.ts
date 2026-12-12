@@ -33,6 +33,7 @@ export interface HarnessConfig {
   newerClientPath: string
   preloadPath: string
   reportPath: string
+  userDataPath: string
   holdMs?: number
 }
 
