@@ -31,6 +31,10 @@
 // This rail's job is the app-side orchestration: did buildBundle() discover the right plugins, produce
 // the right catalog entries, and stage the right doc files.
 //
+// WHAT IT BUILDS FROM. The plugin, daemon and adapter commits pinned-sources.json names, laid out by
+// pinned-workspace.mjs, never the sibling clones: a release ships those same commits, and the pins are
+// there in a bare clone of this repo too, so no rail here stands down for want of a sibling.
+//
 // Run with: node --test scripts/test/app-bundle.test.mjs
 
 import { execFileSync } from 'node:child_process'
@@ -41,16 +45,14 @@ import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { buildBundle, buildIndex, canonicalSourcePerId, findManifestDirs, firstSourcePerName } from '../app-bundle.mjs'
+import { REGISTRY_PUBLISHER, buildBundle, buildIndex, canonicalSourcePerId, findManifestDirs, firstSourcePerName } from '../app-bundle.mjs'
 import { SIGNING_KEY_VAR } from '../bundle-signing.mjs'
 import {
   GOLDEN_DIR,
-  PLUGIN_SOURCES_DIR,
   REFRESH_COMMAND,
   buildGoldenBundle,
   goldenDevCuration,
   goldenIndexText,
-  hasPluginSources,
   packedArchiveStems,
   readGoldenArchives,
   readGoldenIndexText,
@@ -63,13 +65,9 @@ import {
   builderCore,
   builderDependency,
   makeScratchOutputDir,
+  pinnedWorkspace,
+  shellFunction,
 } from './builder-checkout.mjs'
-
-// A checkout of this repo ALONE has no plugin repos beside it, so the rails that build a real bundle
-// have nothing to build one from. That is a supported checkout (the contributor who cloned only the
-// app), not a red gate on their first run: they stand down and say why. Inside the workspace the tree
-// is there and they run, so this can never quietly stand in for the real thing.
-const NEEDS_PLUGIN_SOURCES = hasPluginSources() ? {} : { skip: `no plugin repos at ${PLUGIN_SOURCES_DIR}` }
 
 // One real bundle for the whole file: a run writes ~60MB of packages,
 // and every rail below asks a different question of the same build.
@@ -83,7 +81,7 @@ function bundledOnce() {
 
 async function buildBundleForRails() {
   const outputDir = makeScratchOutputDir('app-bundle-')
-  const built = await buildGoldenBundle(outputDir)
+  const built = await buildGoldenBundle(outputDir, pinnedWorkspace())
 
   return { ...built, outputDir }
 }
@@ -187,16 +185,15 @@ function appPinnedPublicKey() {
   return keyBlock[0]
 }
 
-test('buildBundle (dev channel) reproduces the pre-consolidation monorepo golden', { timeout: 300_000, ...NEEDS_PLUGIN_SOURCES }, async () => {
+test('buildBundle (dev channel) reproduces the pre-consolidation monorepo golden', { timeout: 600_000 }, async () => {
   const { packages, index, sources, outputDir } = await bundledOnce()
 
   assert.deepEqual(withoutVolatileValues(index), withoutVolatileValues(loadGolden('index.json')))
 
-  // The buy-back for blanking `publisher` above, and a stronger claim than the frozen literal made:
-  // an UNSIGNED build (this one carries no signing key) advertises the org's published list key, so
-  // an offline bundle names the same identity the online index does rather than a typed-in constant.
-  const core = await builderCore()
-  assert.equal(index.publisher, await core.publicKeyFingerprint(readFileSync(LIST_PUBLIC_KEY_PATH, 'utf8')))
+  // An UNSIGNED build reads its publisher from the list key of the workspace it is built from. The
+  // pinned workspace holds no main-index, so the build names the placeholder in every clone; the key
+  // the app trusts is pinned against the list key by the drift test further down.
+  assert.equal(index.publisher, REGISTRY_PUBLISHER)
 
   // Every catalog entry names the identity the build derived, never the placeholder its source repo
   // shipped: an entry offering a package under a publisher the package itself does not name is two
@@ -227,9 +224,9 @@ test('buildBundle (dev channel) reproduces the pre-consolidation monorepo golden
 // plugins as they are now: an app built against a stale fixture advertises versions the store cannot
 // hand out. This is that check, and it is only sane BECAUSE the refresh command exists: the fix is one
 // command, never a hand-edit of the fixture.
-const STALE_GOLDEN_MESSAGE = `the committed golden no longer matches the plugin manifests. Run \`${REFRESH_COMMAND}\` and commit the result with the manifest change that caused it.`
+const STALE_GOLDEN_MESSAGE = `the committed golden no longer matches the plugins at the pinned commits. Run \`${REFRESH_COMMAND}\` and commit the result with the pin move in pinned-sources.json that caused it.`
 
-test('the committed golden is what the refresh command produces', { timeout: 300_000, ...NEEDS_PLUGIN_SOURCES }, async () => {
+test('the committed golden is what the refresh command produces', { timeout: 600_000 }, async () => {
   const { index } = await bundledOnce()
 
   // Content first, so a drift reports as a readable field diff rather than as two walls of JSON, then
@@ -249,19 +246,6 @@ test('the golden describes the plugin set its own fixture names', () => {
   assert.deepEqual([...new Set(described)].sort(), [...goldenDevCuration().bundle].sort(), STALE_GOLDEN_MESSAGE)
 })
 
-// The golden rails above need the sibling plugins/ tree and stand down without it, so a bare app-only
-// checkout has nothing guarding the one pair of packages enrollment cannot run without. This needs only
-// the daemon and adapters siblings staged (not the plugins/ tree), builds the release channel alone (the
-// daemon plus each adapter package, no plugin sources), and fails the moment one drops out of
-// bundle.json or discovery stops finding its staged source: the two ways "the bundled set loses a
-// package" happens in practice.
-const DAEMON_PACKAGE_DIR = join(WORKSPACE_DIR, 'daemon', 'dist', 'package')
-const ADAPTERS_PACKAGE_DIR = join(WORKSPACE_DIR, 'adapters', 'dist', 'package')
-const NEEDS_STAGED_SYSTEM_PACKAGES =
-  existsSync(DAEMON_PACKAGE_DIR) && existsSync(ADAPTERS_PACKAGE_DIR)
-    ? {}
-    : { skip: 'daemon/adapters not staged; run scripts/pack-plugins.sh first' }
-
 // The adapter is never a store install, so it rides in the index's adapters[] section, and the app
 // opens the .b3 that entry points at as its offline floor: the entry has to name a packed archive and
 // that archive's own fingerprint, or enrollment with no network has nothing it can open.
@@ -274,9 +258,13 @@ function assertShipsTheU1Adapter(index, packages) {
   assert.equal(adapterEntries[0].fingerprint, packed.fingerprint, 'the U1 adapter entry does not carry its packed fingerprint')
 }
 
+// The one pair of packages enrollment cannot run without. This builds the release channel alone (the
+// pinned daemon plus each pinned adapter package, no plugin sources), and fails the moment one drops
+// out of bundle.json or discovery stops finding its staged source: the two ways "the bundled set loses
+// a package" happens in practice.
 test(
   'the release bundle always carries the packages enrollment depends on',
-  { timeout: 120_000, ...NEEDS_STAGED_SYSTEM_PACKAGES },
+  { timeout: 600_000 },
   async () => {
     const bundleList = JSON.parse(readFileSync(join(APP_REPO_DIR, 'scripts', 'bundle.json'), 'utf8')).bundle
     assert.deepEqual([...bundleList].sort(), ['bespok3d-daemon', 'snapmaker-u1'])
@@ -287,10 +275,12 @@ test(
       format: 'object',
     })
     const outputDir = makeScratchOutputDir('release-bundle-')
+    // Laid out before the key is set, so the staging tools the workspace runs never see it.
+    const workspaceRoot = pinnedWorkspace()
     const savedKey = process.env[SIGNING_KEY_VAR]
     process.env[SIGNING_KEY_VAR] = generated.privateKey.armor()
     try {
-      const { index, packages } = await buildBundle({ sourceRoot: APP_REPO_DIR, outputDir, channel: 'release' })
+      const { index, packages } = await buildBundle({ sourceRoot: APP_REPO_DIR, workspaceRoot, outputDir, channel: 'release' })
       const shippedNames = index.plugins.map((entry) => entry.name)
 
       assert.ok(shippedNames.includes('bespok3d-daemon'), 'release bundle lost the daemon package enrollment needs')
@@ -313,14 +303,14 @@ test(
 // (or leaks into) whatever the ambient shell happens to have set.
 test(
   'a release build refuses to ship an unsigned bundled package',
-  { timeout: 120_000, ...NEEDS_STAGED_SYSTEM_PACKAGES },
+  { timeout: 600_000 },
   async () => {
     const outputDir = makeScratchOutputDir('unsigned-release-')
     const savedKey = process.env[SIGNING_KEY_VAR]
     delete process.env[SIGNING_KEY_VAR]
     try {
       await assert.rejects(
-        buildBundle({ sourceRoot: APP_REPO_DIR, outputDir, channel: 'release' }),
+        buildBundle({ sourceRoot: APP_REPO_DIR, workspaceRoot: pinnedWorkspace(), outputDir, channel: 'release' }),
         (error) => error.message.includes(SIGNING_KEY_VAR),
       )
     } finally {
@@ -331,11 +321,11 @@ test(
 )
 
 // Item 6 acceptance, half two: the refusal is release-only, so a keyless local/dev build must keep
-// working. The empty devCuration override skips bundle.dev.json and the sibling plugins/ tree, so this
-// needs only the same staged daemon+adapters packages as the refusal test above.
+// working. The empty devCuration override skips bundle.dev.json and the plugin sources, so this packs
+// only the same staged daemon+adapters packages as the refusal test above.
 test(
   'a keyless dev build still succeeds',
-  { timeout: 120_000, ...NEEDS_STAGED_SYSTEM_PACKAGES },
+  { timeout: 600_000 },
   async () => {
     const outputDir = makeScratchOutputDir('keyless-dev-')
     const savedKey = process.env[SIGNING_KEY_VAR]
@@ -343,6 +333,7 @@ test(
     try {
       const { packages } = await buildBundle({
         sourceRoot: APP_REPO_DIR,
+        workspaceRoot: pinnedWorkspace(),
         outputDir,
         channel: 'dev',
         devCuration: { bundle: [], variantDirs: [] },
@@ -480,8 +471,7 @@ function contestedClaims(firstListed, secondListed) {
 // Runs the shell's own resolver, lifted verbatim out of pack-plugins.sh so an edit to it is an edit
 // to what this test asserts.
 function shellResolvedDir(mapLines, wantedId) {
-  const resolver = readFileSync(join(APP_REPO_DIR, 'scripts', 'pack-plugins.sh'), 'utf8')
-    .match(/^plugin_src_dir\(\) \{$.*?^\}$/ms)[0]
+  const resolver = shellFunction(readFileSync(join(APP_REPO_DIR, 'scripts', 'pack-plugins.sh'), 'utf8'), 'plugin_src_dir')
   const mapPath = join(mkdtempSync(join(tmpdir(), 'b3d-plugin-map-')), 'plugin-map.tsv')
   writeFileSync(mapPath, mapLines.map((line) => `${line}\n`).join(''))
 
@@ -563,12 +553,19 @@ test('discovery still stops at a plugin manifest, so a payload manifest is never
 // The bundle list is a claim, not a wish: an id that resolves to no source dir refuses the build
 // (variantSource's missing-dir refusal, extended to the id list), never exits 0 with the plugin
 // quietly missing - a silent shrink the next golden refresh would write back as the correct claim.
-test('a bundle-list id with no matching source refuses the build instead of packing without it', { ...NEEDS_PLUGIN_SOURCES }, async () => {
+test('a bundle-list id with no matching source refuses the build instead of packing without it', { timeout: 600_000 }, async () => {
   const curation = goldenDevCuration()
   const outputDir = makeScratchOutputDir('app-bundle-ghost-')
 
   await assert.rejects(
-    buildBundle({ sourceRoot: APP_REPO_DIR, outputDir, channel: 'dev', devCuration: { ...curation, bundle: [...curation.bundle, 'ghost-plugin'] } }),
+    buildBundle({
+      sourceRoot: APP_REPO_DIR,
+      workspaceRoot: pinnedWorkspace(),
+      outputDir,
+      channel: 'dev',
+      devCuration: { ...curation, bundle: [...curation.bundle, 'ghost-plugin'] },
+      standInUnbakedPayloads: true,
+    }),
     /names ghost-plugin, which match no plugin source/,
   )
 })
@@ -576,9 +573,6 @@ test('a bundle-list id with no matching source refuses the build instead of pack
 // Runs the shell's own two prunes in the order the script runs them, lifted verbatim out of
 // pack-plugins.sh, over a scratch dist dir: other versions of what was just packed, then every package
 // no kept id names.
-function shellFunction(script, functionName) {
-  return script.match(new RegExp(`^${functionName}\\(\\) \\{$.*?^\\}$`, 'ms'))[0]
-}
 
 function packagesLeftAfterPrune(packageFiles, keptIds, packedVersions = []) {
   const script = readFileSync(join(APP_REPO_DIR, 'scripts', 'pack-plugins.sh'), 'utf8')

@@ -7,10 +7,11 @@
 // Why THIS golden is refreshable and b3-builder's equivalence golden is not: b3-builder's is real
 // output captured from the legacy publishing scripts before they were deleted, so the capture tool no
 // longer exists and a regenerated fixture could not make the claim that rail makes. This one snapshots
-// the manifests the sibling plugin repos carry RIGHT NOW, and those repos are still here, so a plugin
-// release is answered by regenerating the fixture and never by hand-editing it.
+// the manifests the plugin repos carry at the commits pinned-sources.json names, and those commits can
+// always be fetched again, so moving a pin is answered by regenerating the fixture and never by
+// hand-editing it.
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,7 +23,6 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 export const APP_REPO_DIR = dirname(HERE)
 export const WORKSPACE_DIR = dirname(APP_REPO_DIR)
 export const B3_BUILDER_DIR = join(APP_REPO_DIR, 'node_modules', '@bespok3d', 'builder')
-export const PLUGIN_SOURCES_DIR = join(WORKSPACE_DIR, 'plugins')
 export const GOLDEN_DIR = join(HERE, 'test', 'golden', 'monorepo')
 export const GOLDEN_INDEX_PATH = join(GOLDEN_DIR, 'index.json')
 export const GOLDEN_ARCHIVES_PATH = join(GOLDEN_DIR, 'packed-archives.json')
@@ -39,30 +39,33 @@ export function goldenDevCuration() {
 // string: a fix instruction that has drifted from the command that exists is worse than none.
 export const REFRESH_COMMAND = 'npm run golden:refresh'
 
-// A checkout of this repo alone has no plugin repos beside it to build a bundle from. That is a
-// supported checkout (a contributor cloning only the app), not a broken one.
-export function hasPluginSources() {
-  return existsSync(PLUGIN_SOURCES_DIR)
-}
-
 // The golden pins an UNSIGNED build. A signed build derives its publisher from whichever key the shell
 // happens to carry, so without this a refresh (or a rail) run from a publishing shell would rewrite the
 // fixture for that one key, and the next run from any other shell would disagree with it.
-export async function buildGoldenBundle(outputDir) {
+// pinnedWorkspaceDir is a committed-only workspace from materializePinnedWorkspace: its plugins carry
+// no baked payloads (a bake needs Docker), so each declared payload is stood in for.
+export async function buildGoldenBundle(outputDir, pinnedWorkspaceDir) {
   const shellSigningKey = process.env[SIGNING_KEY_VAR]
   delete process.env[SIGNING_KEY_VAR]
   try {
-    return await buildBundle({ sourceRoot: APP_REPO_DIR, outputDir, channel: 'dev', devCuration: goldenDevCuration() })
+    return await buildBundle({
+      sourceRoot: APP_REPO_DIR,
+      workspaceRoot: pinnedWorkspaceDir,
+      outputDir,
+      channel: 'dev',
+      devCuration: goldenDevCuration(),
+      standInUnbakedPayloads: true,
+    })
   } finally {
     if (shellSigningKey !== undefined) process.env[SIGNING_KEY_VAR] = shellSigningKey
   }
 }
 
-// A package fingerprint is a hash of the plugin's files AS THEY SIT ON DISK, so it moves whenever anyone
-// edits a plugin repo working copy, released or not. The fixture holds a placeholder in its place: a
-// rail that pinned the real hash went red for whoever happened to have an unsaved experiment in a
-// sibling repo, which is the same "my local file turned your check red" defect as reading a
-// developer's own bundle.dev.json. The -dev.N build number needs no placeholder: every golden build
+// A package fingerprint is a hash of the package's files AS THEY SIT ON DISK. The pinned trees are the
+// same everywhere, but the staged daemon carries the Python packages pip installed for it, whose bytes
+// change with pip's own version and wheel builds, so the fixture holds a placeholder in its place: a
+// rail that pinned the real hash would go red on whichever machine resolved a different wheel. The
+// -dev.N build number needs no placeholder: every golden build
 // starts from an empty output dir, so each number is handed out fresh and the same every run.
 const PACKAGE_FINGERPRINT = /"fingerprint":"[0-9a-f]{64}"/g
 const PACKAGE_FINGERPRINT_PLACEHOLDER = '"fingerprint":"working-copy"'

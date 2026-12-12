@@ -209,6 +209,8 @@ if [ "$RUN_SHELL" -eq 1 ]; then
     # app-bundle.mjs's relocation rail (relay stage 4): proves buildBundle() still reproduces the
     # pre-consolidation monorepo bundle against the golden relocated from b3-builder.
     run_check "app-bundle relocation rail" node --test "$REPO_ROOT/scripts/test/app-bundle.test.mjs"
+    # The pinned workspace rail: a release bundles the plugin, daemon and adapter commits the pins name.
+    run_check "pinned workspace rail" node --test "$REPO_ROOT/scripts/test/pinned-workspace.test.mjs"
 
     # The signing rail: builds the bundle under a throwaway key and reads the signatures back out of the
     # artifacts, so a bundled build that silently packs unsigned (the app can only rate those 'unknown')

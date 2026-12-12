@@ -14,30 +14,32 @@
 
 export const SIGNING_KEY_VAR = 'REGISTRY_SIGNING_KEY'
 
-// The one place the list public key is checked in, in the sibling repo that publishes the online
+// The one place the list public key is checked in, in the workspace repo that publishes the online
 // index. The bundled build reads it rather than keeping its own copy, so the fingerprint the offline
-// index advertises and the one the online index advertises cannot drift apart.
-const LIST_PUBLIC_KEY_RELPATH = ['..', 'main-index', 'keys', 'bespok3d-list.pub.asc']
+// index advertises and the one the online index advertises cannot drift apart. It is read from the
+// workspace the bundle is built from, so a pinned workspace (which holds no main-index) gives the same
+// answer in every clone.
+const LIST_PUBLIC_KEY_RELPATH = ['main-index', 'keys', 'bespok3d-list.pub.asc']
 
 // The publisher is DERIVED, never typed in, and it is derived from the key that ACTUALLY SIGNED this
 // build whenever there is one: a publisher taken from anywhere else is a second claim that can
 // disagree with the signatures beside it, and a build signed by one key while advertising another
 // produces packages the app REFUSES (a mismatched signature is tampering, not a missing badge) while
 // reporting success. An unsigned build has no signature to agree with, so it advertises the org's
-// published list key, and a checkout without the sibling main-index keeps the caller's placeholder.
-export async function listPublisher(fsPromises, join, sourceRoot, builder, placeholderPublisher, signingKey) {
+// published list key, and a workspace without main-index keeps the caller's placeholder.
+export async function listPublisher(fsPromises, join, workspaceRoot, builder, placeholderPublisher, signingKey) {
   if (signingKey) return builder.signingKeyFingerprint(signingKey)
-  const armoredKey = await readListPublicKey(fsPromises, join, sourceRoot)
+  const armoredKey = await readListPublicKey(fsPromises, join, workspaceRoot)
   if (armoredKey === null) return placeholderPublisher
 
   return builder.publicKeyFingerprint(armoredKey)
 }
 
-// A checkout without the sibling main-index has no published identity to advertise, which is a normal
-// state. Anything else (an unreadable key file, a path renamed mid key-rotation) is NOT: swallowing it
-// would advertise the placeholder publisher on a build that is otherwise a real signed release.
-export async function readListPublicKey(fsPromises, join, sourceRoot) {
-  const keyPath = join(sourceRoot, ...LIST_PUBLIC_KEY_RELPATH)
+// A workspace without main-index has no published identity to advertise, which is a normal state.
+// Anything else (an unreadable key file, a path renamed mid key-rotation) is NOT: swallowing it would
+// advertise the placeholder publisher on a build that is otherwise a real signed release.
+export async function readListPublicKey(fsPromises, join, workspaceRoot) {
+  const keyPath = join(workspaceRoot, ...LIST_PUBLIC_KEY_RELPATH)
 
   return fsPromises.readFile(keyPath, 'utf8').catch((readFailure) => {
     if (readFailure.code === 'ENOENT') return null

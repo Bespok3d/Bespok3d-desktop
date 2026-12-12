@@ -26,13 +26,22 @@ import assert from 'node:assert/strict'
 
 import { buildBundle } from '../app-bundle.mjs'
 import { SIGNING_KEY_VAR } from '../bundle-signing.mjs'
-import { PLUGIN_SOURCES_DIR, hasPluginSources } from '../monorepo-golden.mjs'
-import { APP_REPO_DIR, builderCore, builderDependency, makeScratchOutputDir } from './builder-checkout.mjs'
+import { goldenDevCuration } from '../monorepo-golden.mjs'
+import { APP_REPO_DIR, builderCore, builderDependency, makeScratchOutputDir, pinnedWorkspace } from './builder-checkout.mjs'
 
-// A checkout of this repo alone has no plugin repos beside it to build a bundle from, so these rails
-// say so and stand down rather than failing that contributor's first gate run. Inside the workspace the
-// tree is there and they run.
-const NEEDS_PLUGIN_SOURCES = hasPluginSources() ? {} : { skip: `no plugin repos at ${PLUGIN_SOURCES_DIR}` }
+// The plugin set and the commits the golden rails build, so this runs the same in a bare clone of this
+// repo as inside the workspace. A payload that only a Docker bake makes is a stand-in here: the rail is
+// about the bytes signed, not the payload.
+function pinnedDevBuild(outputDir) {
+  return {
+    sourceRoot: APP_REPO_DIR,
+    workspaceRoot: pinnedWorkspace(),
+    outputDir,
+    channel: 'dev',
+    devCuration: goldenDevCuration(),
+    standInUnbakedPayloads: true,
+  }
+}
 
 // One build serves every assertion below: a bundled build packs two dozen plugins and takes seconds,
 // and every claim here is about the same set of artifacts.
@@ -42,10 +51,12 @@ async function buildSignedBundle(openpgp, reusedOutputDir = null) {
     format: 'object',
   })
   const outputDir = reusedOutputDir ?? makeScratchOutputDir('signed-bundle-')
+  // Laid out before the key is set, so the staging tools the workspace runs never see it.
+  const request = pinnedDevBuild(outputDir)
   const previousKey = process.env[SIGNING_KEY_VAR]
   process.env[SIGNING_KEY_VAR] = generated.privateKey.armor()
   try {
-    const built = await buildBundle({ sourceRoot: APP_REPO_DIR, outputDir, channel: 'dev', liveVersions: null })
+    const built = await buildBundle(request)
 
     return { ...built, outputDir, publicKey: generated.publicKey.armor() }
   } finally {
@@ -54,7 +65,7 @@ async function buildSignedBundle(openpgp, reusedOutputDir = null) {
   }
 }
 
-test('a signed bundled build produces packages and an index that verify', { timeout: 300_000, ...NEEDS_PLUGIN_SOURCES }, async (rail) => {
+test('a signed bundled build produces packages and an index that verify', { timeout: 600_000 }, async (rail) => {
   const openpgp = builderDependency('openpgp')
   const AdmZip = builderDependency('adm-zip')
   const core = await builderCore()
@@ -134,7 +145,7 @@ test('a signed bundled build produces packages and an index that verify', { time
 // tampering, which is a hard refusal rather than a missing badge. The same holds one level down: a .b3
 // the rebuild did not repack still carries the previous run's manifest signature, and that signature has
 // to be peeled rather than served.
-test('an unsigned build removes the stale signatures instead of leaving them', { timeout: 300_000, ...NEEDS_PLUGIN_SOURCES }, async () => {
+test('an unsigned build removes the stale signatures instead of leaving them', { timeout: 600_000 }, async () => {
   const AdmZip = builderDependency('adm-zip')
   const signed = await buildSignedBundle(builderDependency('openpgp'))
   assert.equal(existsSync(join(signed.outputDir, 'index.json.sig')), true)
@@ -142,7 +153,7 @@ test('an unsigned build removes the stale signatures instead of leaving them', {
   const previousKey = process.env[SIGNING_KEY_VAR]
   delete process.env[SIGNING_KEY_VAR]
   try {
-    const rebuilt = await buildBundle({ sourceRoot: APP_REPO_DIR, outputDir: signed.outputDir, channel: 'dev', liveVersions: null })
+    const rebuilt = await buildBundle(pinnedDevBuild(signed.outputDir))
     assert.equal(rebuilt.signed, false)
     assert.equal(existsSync(join(signed.outputDir, 'index.json.sig')), false)
     assert.equal(rebuilt.peeled, signed.packages.length, 'every package signed by the previous run must be peeled')

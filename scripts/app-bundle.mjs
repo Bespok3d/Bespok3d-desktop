@@ -31,14 +31,14 @@
 // every field the two flavors share; the app entry adds resolved deps + a disk-relative doc_url +
 // download_url on top, which are the caller-specific flavor and deliberately not shared.
 
-import { basename } from 'node:path'
+import { basename, dirname, resolve } from 'node:path'
 import { SIGNING_KEY_VAR, listPublisher, signPackages, stampPublisher, writeSignedIndex } from './bundle-signing.mjs'
 import { stampDevVersions } from './dev-build-number.mjs'
 import { assertDocVideosWithinCap } from './doc-video-cap.mjs'
 import { isUnreleased, readLiveVersions } from './dev-unreleased.mjs'
 
 const REGISTRY_NAME = 'Bespok3d Official'
-const REGISTRY_PUBLISHER = 'PLACEHOLDER'
+export const REGISTRY_PUBLISHER = 'PLACEHOLDER'
 const INDEX_SCHEMA_VERSION = 1
 const BASE_DEPENDENCY = 'base'
 // Services the DAEMON serves, never a plugin. A manifest that requires one of these is asking for a
@@ -365,11 +365,11 @@ function outranksClaim(holder, contender) {
 // source, in release mode too: its manifest shares its id with the online atom, and a variant is a
 // channel of that id rather than a claim on it. Variants enter only by explicit path, via
 // variantSources.
-async function pluginSources(readFile, readdir, join, repoDir, variantDirPaths) {
+async function pluginSources(readFile, readdir, join, workspaceRoot, variantDirPaths) {
   const roots = [
-    join(repoDir, '..', 'plugins'),
-    join(repoDir, '..', 'daemon', 'dist', 'package'),
-    join(repoDir, '..', 'adapters', 'dist', 'package'),
+    join(workspaceRoot, 'plugins'),
+    join(workspaceRoot, 'daemon', 'dist', 'package'),
+    join(workspaceRoot, 'adapters', 'dist', 'package'),
   ]
   const dirLists = await Promise.all(roots.map((root) => findManifestDirs(readFile, readdir, join, root, DISCOVERY_MAX_DEPTH)))
   const found = await Promise.all(
@@ -467,6 +467,39 @@ function bakeSources(builder, sources) {
   packableSources(sources).forEach((source) => ensureBaked(builder, source))
 }
 
+// A test build over a throwaway pinned workspace cannot bake: a bake needs Docker and the network, and
+// the committed tree at a pin holds no baked payload. It writes a stand-in where the payload would be
+// instead, so the plugin still packs and lands in the same index and archive set a baked build gives.
+// A release never asks for it, so a release still bakes and still refuses an unbaked payload.
+const UNBAKED_STAND_IN_FILE = 'b3-unbaked-stand-in.txt'
+
+async function standInUnbakedPayload(fsPromises, join, builder, source) {
+  const gaps = builder.bakedGaps(source)
+  if (gaps.length === 0) return
+  await fsPromises.mkdir(join(source.dir, 'files'), { recursive: true })
+  await fsPromises.writeFile(join(source.dir, 'files', UNBAKED_STAND_IN_FILE), `${gaps.join('\n')}\n`)
+}
+
+// The stand-ins are written into the source dirs, so they are refused anywhere but a workspace the
+// caller made to throw away: on the sibling repos they would land in a developer's working copy.
+function assertStandInsInThrowawayWorkspace(request) {
+  if (!request.standInUnbakedPayloads) return
+  if (!request.workspaceRoot) {
+    throw new Error('stand-in payloads are only written into a throwaway workspace: pass workspaceRoot')
+  }
+  if (resolve(request.workspaceRoot) === dirname(resolve(request.sourceRoot))) {
+    throw new Error('stand-in payloads are only written into a throwaway workspace, never into the sibling repos')
+  }
+}
+
+async function preparePayloads(request, fsPromises, join, builder, sources) {
+  if (!request.standInUnbakedPayloads) {
+    bakeSources(builder, sources)
+    return
+  }
+  await Promise.all(packableSources(sources).map((source) => standInUnbakedPayload(fsPromises, join, builder, source)))
+}
+
 // Pack via b3-builder's skip-if-unchanged mode: the app's dev/release build glue always wants it, so an
 // iterating build only repacks what actually changed.
 function packSources(builder, sources, outputDir) {
@@ -477,11 +510,11 @@ function packSources(builder, sources, outputDir) {
 
 // The dev build reads Live to know what is not released. A caller that passes its own curation (a
 // test, the golden) keeps the bundle to that curation and reads nothing over the network.
-async function liveVersionsFor(request, fsPromises, join, builder) {
+async function liveVersionsFor(request, workspaceRoot, fsPromises, join, builder) {
   if (request.liveVersions !== undefined) return request.liveVersions
   if (request.channel !== 'dev' || request.devCuration) return null
 
-  return readLiveVersions(fsPromises, join, request.sourceRoot, builder, (line) => process.stderr.write(`${line}\n`))
+  return readLiveVersions(fsPromises, join, workspaceRoot, builder, (line) => process.stderr.write(`${line}\n`))
 }
 
 function autoIncludesUnreleased(request) {
@@ -505,14 +538,15 @@ function stampableSources(request, idSources, variants, releaseIds, liveVersionS
   return candidates.filter((source) => isUnreleased(source.manifest, liveVersionSet))
 }
 
-// The counter key is the source dir relative to the app repo, so the counter file stays valid when the
-// workspace moves.
-function devStampEntries(builder, sourceRoot, relative, stampable) {
+// The counter key is the source dir's place in the workspace, so the counter file stays valid when the
+// build reads a new pinned workspace each time. It keeps the "../" the keys carried when the plugins
+// were always read beside the app repo, so the counters already written still match.
+export function devStampEntries(builder, workspaceRoot, path, stampable) {
   const version = builder.builderVersion()
 
   return stampable.map((source) => ({
     dir: source.dir,
-    key: relative(sourceRoot, source.dir),
+    key: path.join('..', path.relative(workspaceRoot, source.dir)),
     name: source.name,
     version: source.manifest.version,
     fingerprint: builder.pluginFingerprint(source.dir, version),
@@ -565,6 +599,7 @@ function assertSignedForRelease(channel, signingKey, sources) {
 // pack-plugins.sh's build_core delegates to; pruning stale .b3 across repeated invocations stays
 // pack-plugins.sh's own concern, fed by the packed-versions list written here.
 export async function buildBundle(request) {
+  assertStandInsInThrowawayWorkspace(request)
   const { sourceRoot, outputDir, channel, devCuration } = request
   const fsPromises = await import('node:fs/promises')
   const { readFile, readdir, mkdir, stat } = fsPromises
@@ -572,7 +607,8 @@ export async function buildBundle(request) {
   const { join } = path
 
   const scriptDir = join(sourceRoot, 'scripts')
-  const pluginsRoot = join(sourceRoot, '..', 'plugins')
+  const workspaceRoot = request.workspaceRoot ?? join(sourceRoot, '..')
+  const pluginsRoot = join(workspaceRoot, 'plugins')
 
   const releaseIds = new Set(await readBundleList(readFile, join, scriptDir, 'bundle.json'))
   const devBundle = devCuration ?? await readDevCuration(readFile, join, scriptDir)
@@ -585,7 +621,7 @@ export async function buildBundle(request) {
   const variantRelDirs = devBundle.variantDirs ?? []
   const variantDirPaths = new Set(variantRelDirs.map((relDir) => join(pluginsRoot, relDir)))
 
-  const allSources = await pluginSources(readFile, readdir, join, sourceRoot, variantDirPaths)
+  const allSources = await pluginSources(readFile, readdir, join, workspaceRoot, variantDirPaths)
   const listedSources = allSources.filter((source) => bundled.has(source.name))
   assertBundleResolved(bundled, listedSources)
   if (channel === 'dev') {
@@ -597,7 +633,7 @@ export async function buildBundle(request) {
 
   await mkdir(outputDir, { recursive: true })
   const builder = await importBuilderCore()
-  const liveVersionSet = await liveVersionsFor(request, fsPromises, join, builder)
+  const liveVersionSet = await liveVersionsFor(request, workspaceRoot, fsPromises, join, builder)
   const variantNames = new Set(variants.map((variant) => variant.name))
   const extras = autoIncludesUnreleased(request) ? unreleasedExtras(allSources, bundled, variantNames, liveVersionSet) : []
   const idSources = [...listedSources, ...extras]
@@ -606,9 +642,9 @@ export async function buildBundle(request) {
   assertSignedForRelease(channel, signingKey, plainSources)
 
   await assertDocVideosWithinCap(fsPromises, join, packableSources(plainSources))
-  bakeSources(builder, plainSources)
+  await preparePayloads(request, fsPromises, join, builder, plainSources)
   const stampable = stampableSources(request, idSources, variants, releaseIds, liveVersionSet)
-  const versionByDir = await stampDevVersions(fsPromises, join, outputDir, devStampEntries(builder, sourceRoot, path.relative, stampable))
+  const versionByDir = await stampDevVersions(fsPromises, join, outputDir, devStampEntries(builder, workspaceRoot, path, stampable))
   const sources = plainSources.map((source) => withVersion(source, versionByDir.get(source.dir)))
   const packages = packSources(builder, sources, outputDir)
 
@@ -616,7 +652,7 @@ export async function buildBundle(request) {
   // artifacts (the packed manifests, the catalog entries, the index header): a plugin source manifest
   // cannot know which key will sign its release, so it carries a placeholder and the build that signs
   // overwrites it. Stamping precedes signing because the signature covers the manifest bytes it rewrites.
-  const publisher = await listPublisher(fsPromises, join, sourceRoot, builder, REGISTRY_PUBLISHER, signingKey)
+  const publisher = await listPublisher(fsPromises, join, workspaceRoot, builder, REGISTRY_PUBLISHER, signingKey)
   stampPublisher(builder, packages, publisher)
   const { peeled } = await signPackages(builder, packages, signingKey)
 
@@ -640,6 +676,7 @@ async function main() {
       source: { type: 'string' },
       out: { type: 'string' },
       channel: { type: 'string' },
+      workspace: { type: 'string' },
     },
   })
   const ownScriptDir = path.dirname(url.fileURLToPath(import.meta.url))
@@ -647,7 +684,9 @@ async function main() {
   const outputDir = values.out ?? path.join(sourceRoot, 'dist', 'plugins')
   const channel = values.channel === 'dev' ? 'dev' : 'release'
 
-  const { packages, index, signed, peeled } = await buildBundle({ sourceRoot, outputDir, channel })
+  const workspaceRoot = values.workspace ?? path.dirname(sourceRoot)
+
+  const { packages, index, signed, peeled } = await buildBundle({ sourceRoot, workspaceRoot, outputDir, channel })
   process.stdout.write(`Wrote ${path.join(outputDir, 'index.json')} (${index.plugins.length} plugins, ${index.collections.length} collections, ${index.adapters?.length ?? 0} adapters); packed ${packages.length} package(s)\n`)
   // An unsigned bundle is a legitimate build state, but a silent one is how a whole build stayed
   // unsigned unnoticed, so every run says which of the two it produced.

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "Bespok3d Official",
-  "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+  "publisher": "PLACEHOLDER",
   "updated": "2026-12-10",
   "plugins": [
     {
@@ -12,13 +12,27 @@
       "tagline": "Four-lane filament tracking and tool-change macros for the U1.",
       "category": "filament",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-06-08",
       "updated_at": "2026-08-19",
       "requires": {
         "capabilities": [
           "klipper-generic"
+        ],
+        "variables": [
+          {
+            "name": "AFC_TOOLMAP_ASK",
+            "description": "Hold a print before it starts so the web interface can make the lane-to-tool map: on or off.",
+            "required": false,
+            "default": "off"
+          },
+          {
+            "name": "AFC_TOOLMAP_FEED",
+            "description": "Feed the lanes a held print uses that hold no filament, once its map has been made: on or off.",
+            "required": false,
+            "default": "off"
+          }
         ]
       },
       "provides": [
@@ -79,7 +93,7 @@
       "tagline": "The on-printer service that installs plugins and keeps the printer safe.",
       "category": "system",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": false,
       "published_at": "2026-06-14",
       "updated_at": "2026-06-14",
@@ -105,7 +119,7 @@
       "tagline": "HW-accelerated MJPEG and WebRTC streaming for MIPI & USB cameras.",
       "category": "camera",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2025-08-14",
       "updated_at": "2026-11-16",
@@ -187,13 +201,27 @@
       "tagline": "Modern Fluidd v1.38.1: replaces the stock SM build.",
       "category": "ui",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2025-10-12",
       "updated_at": "2026-12-01",
       "requires": {
         "capabilities": [
           "klipper-generic"
+        ],
+        "variables": [
+          {
+            "name": "FLUIDD_PORT",
+            "description": "HTTP port Fluidd is served on. Auto-assigned; the primary UI uses 80.",
+            "required": false,
+            "default": "80"
+          },
+          {
+            "name": "FLUIDD_HIDE_VIRTUAL_TOOLS",
+            "description": "Leave the tool buttons the printer has no lane for out of the tool row: on or off.",
+            "required": false,
+            "default": "off"
+          }
         ]
       },
       "provides": [
@@ -250,13 +278,20 @@
       "tagline": "Choose how long the printer stays awake before it powers its motors down.",
       "category": "tuning",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-07-04",
       "updated_at": "2026-07-04",
       "requires": {
         "capabilities": [
           "klipper-generic"
+        ],
+        "variables": [
+          {
+            "name": "IDLE_TIMEOUT_SECONDS",
+            "description": "Idle timeout in seconds (a positive whole number). 3600 = 1 hour, 7200 = 2 hours.",
+            "required": true
+          }
         ]
       },
       "provides": [
@@ -292,13 +327,26 @@
       "tagline": "Mainsail web interface alongside Fluidd, on your chosen port.",
       "category": "ui",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-01-10",
       "updated_at": "2026-12-01",
       "requires": {
         "capabilities": [
           "klipper-generic"
+        ],
+        "variables": [
+          {
+            "name": "MAINSAIL_PORT",
+            "description": "Port for Mainsail (default: 81). Set to 80 to make Mainsail primary; Fluidd moves to 81.",
+            "required": true
+          },
+          {
+            "name": "MAINSAIL_HIDE_VIRTUAL_TOOLS",
+            "description": "Leave the tool buttons the printer has no lane for out of the Extruder panel: on or off.",
+            "required": false,
+            "default": "off"
+          }
         ]
       },
       "provides": [
@@ -355,13 +403,20 @@
       "tagline": "Get a ping on your phone or chat when a print finishes or fails.",
       "category": "system",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": false,
       "published_at": "2026-06-09",
       "updated_at": "2026-06-09",
       "requires": {
         "capabilities": [
           "klipper-generic"
+        ],
+        "variables": [
+          {
+            "name": "APPRISE_URL",
+            "description": "Apprise URL for your notification service (e.g. ntfy://ntfy.sh/your-topic)",
+            "required": true
+          }
         ]
       },
       "provides": [
@@ -417,13 +472,20 @@
       "tagline": "Stream your printer's framebuffer as MJPEG.",
       "category": "screen",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2025-07-30",
       "updated_at": "2026-11-09",
       "requires": {
         "capabilities": [
           "klipper-generic"
+        ],
+        "variables": [
+          {
+            "name": "REMOTE_SCREEN_NAME",
+            "description": "Display name for the on-device screen mirror in Fluidd/Mainsail (e.g. \"Screen\", \"Printer Screen\", \"UI\").",
+            "required": true
+          }
         ]
       },
       "provides": [
@@ -469,7 +531,7 @@
       "tagline": "Anycubic ACE filament tags, decoded: color, weight, diameter and more.",
       "category": "filament",
       "channel": "rc",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-06-30",
       "updated_at": "2026-09-13",
@@ -500,7 +562,7 @@
       "tagline": "Decode Bambu spools on stock firmware (you supply the key).",
       "category": "filament",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-06-29",
       "updated_at": "2026-11-10",
@@ -542,7 +604,7 @@
       "tagline": "Decode Creality CFS spools on stock firmware (you supply the keys).",
       "category": "filament",
       "channel": "rc",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-06-30",
       "updated_at": "2026-11-10",
@@ -593,7 +655,7 @@
       "tagline": "Reads factory Elegoo spool tags (hold the tag at the reader when loading).",
       "category": "filament",
       "channel": "testing",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-06-29",
       "updated_at": "2026-11-10",
@@ -624,7 +686,7 @@
       "tagline": "Read any plain-JSON NFC filament tag the U1 reader can see.",
       "category": "filament",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-06-29",
       "updated_at": "2026-11-10",
@@ -655,7 +717,7 @@
       "tagline": "NTAG215/OpenSpool RFID: your filament knows what it is.",
       "category": "filament",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2025-09-02",
       "updated_at": "2026-11-10",
@@ -697,7 +759,7 @@
       "tagline": "Decode the OpenPrintTag data format on NTAG (no key).",
       "category": "filament",
       "channel": "testing",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-06-30",
       "updated_at": "2026-11-10",
@@ -728,7 +790,7 @@
       "tagline": "Read OpenTag3D open-standard filament tags on stock firmware.",
       "category": "filament",
       "channel": "testing",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-06-29",
       "updated_at": "2026-11-10",
@@ -755,11 +817,11 @@
       "name": "rfid-tigertag",
       "title": "TigerTag Filament Tag",
       "version": "0.2.0",
-      "description": "Reads TigerTag filament tags (open NTAG21x, no key required) and decodes the physical filament data - colors, diameter, nozzle and bed temperatures, drying temperature, and weight - into the shared rfid_data.json. The brand and material are stored on a TigerTag as numeric ids whose human-name tables are GPLv3, so this decoder ships no GPL table and does not read them; the brand shows as TigerTag and the material as NONE. The product id is surfaced as the SKU. Works on the standard NTAG reader (no key, no reader change). Installs the RFID Spool Reader automatically. Read-only. Testing channel.",
-      "tagline": "Decode open TigerTag NTAG spools (colors, temps, diameter, weight).",
+      "description": "Reads TigerTag filament tags (open NTAG21x, no key required) and decodes the physical filament data - colors, diameter, nozzle and bed temperatures, drying temperature, and weight - into the shared rfid_data.json. The brand and material are stored on a TigerTag as numeric ids; the decoder names them from TigerTag's own public-domain (CC0) tables, bundled in the plugin. The product id is surfaced as the SKU. Works on the standard NTAG reader (no key, no reader change). Installs the RFID Spool Reader automatically. Read-only. Testing channel.",
+      "tagline": "Decode open TigerTag NTAG spools (brand, material, colors, temps, diameter, weight).",
       "category": "filament",
       "channel": "testing",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-06-30",
       "updated_at": "2026-11-10",
@@ -777,7 +839,7 @@
       "download_url": "rfid-tigertag-0.2.0.b3",
       "homepage": "https://tigertag.io",
       "author": "bespoked",
-      "attributions": "# Attributions - rfid-tigertag\n\n**Plugin author:** Bespok3d, tag format published by TigerTag\n\nReads TigerTag filament tags.\n\n| Upstream project | Author | Licence | Needed at runtime | Code ships in this package |\n| --- | --- | --- | --- | --- |\n| TigerTag specification | TigerTag | published specification | no | no |\n",
+      "attributions": "# Attributions - rfid-tigertag\n\n**Plugin author:** Bespok3d, tag format published by TigerTag\n\nReads TigerTag filament tags.\n\n| Upstream project | Author | Licence | Needed at runtime | Code ships in this package |\n| --- | --- | --- | --- | --- |\n| TigerTag specification | TigerTag | published specification | no | no |\n| TigerTag brand and material tables (`database/id_brand.json`, `database/id_material.json`) | TigerSystem (TigerTag-Project/TigerTag-RFID-Guide) | CC0-1.0 | yes | yes (data only, as `tigertag_names.py`) |\n\nThe brand and material names (`tigertag_names.py`) are generated by\n`scripts/refresh_tigertag_names.py` from TigerTag's reference database, which TigerTag\nrelicensed to CC0-1.0 on 2026-07-10. CC0 asks for no notice; this credit is given anyway.\n",
       "license_url": "https://github.com/Bespok3d/material-tags/blob/dev/rfid-tigertag/doc/LICENSE",
       "fingerprint": "working-copy",
       "changelog_url": "rfid-tigertag/doc/CHANGELOG.md"
@@ -790,13 +852,56 @@
       "tagline": "Zero-config Spoolman: active spool always tracked.",
       "category": "filament",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": false,
       "published_at": "2025-09-20",
       "updated_at": "2026-12-01",
       "requires": {
         "capabilities": [
           "klipper-generic"
+        ],
+        "variables": [
+          {
+            "name": "SPOOLMAN_SERVER",
+            "description": "Whole Spoolman address, protocol and all, e.g. https://spoolman.example.org or http://192.168.1.50:8000",
+            "required": true
+          },
+          {
+            "name": "SPOOLMAN_MODE",
+            "description": "How the active spool is chosen: auto (RFID first) or manual.",
+            "required": false,
+            "default": "auto"
+          },
+          {
+            "name": "SPOOLMAN_LOGGING",
+            "description": "Log verbosity: error, info, warn, verbose, or debug.",
+            "required": false,
+            "default": "info"
+          },
+          {
+            "name": "SPOOLMAN_TRACK_LOCATION",
+            "description": "Write this printer's name into a loaded spool's Spoolman location, and clear it on unload.",
+            "required": false,
+            "default": "false"
+          },
+          {
+            "name": "SPOOLMAN_LOCATION",
+            "description": "This printer's name, written to a loaded spool's Spoolman location field.",
+            "required": false,
+            "default": ""
+          },
+          {
+            "name": "SPOOLMAN_OVERRIDES_TAG",
+            "description": "Who wins when a lane has both an RFID tag and a spool picked in Spoolman. Off, the tag wins. On, Spoolman wins.",
+            "required": false,
+            "default": "false"
+          },
+          {
+            "name": "SPOOLMAN_SUBTYPE_SOURCES",
+            "description": "Where the sub-type is read from, first match wins: a sub_type field you added in Spoolman, the variant field the extended firmware writes, or the filament name itself.",
+            "required": false,
+            "default": "sub_type,variant,name_inferred"
+          }
         ]
       },
       "provides": [
@@ -1013,7 +1118,7 @@
       "tagline": "Human-readable printer status as a JSON feed.",
       "category": "sensors",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": false,
       "published_at": "2026-06-08",
       "updated_at": "2026-06-08",
@@ -1046,18 +1151,40 @@
     {
       "name": "tailscale",
       "title": "Tailscale",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "description": "Joins the printer to your Tailscale mesh network (tailnet), so you can reach Fluidd/Mainsail, the camera, and SSH from anywhere without opening a port on your router. Bring your own account: generate an auth key at login.tailscale.com/admin/settings/keys, then paste it below. The printer authorizes itself the way any Tailscale device does; it appears in your tailnet's device list like a laptop or phone. Bespok3d hosts no coordination service and never sees your auth key or traffic. Runs tailscaled as a managed service on top of the tun-module base (a real /dev/net/tun the tailscale0 network interface needs).",
       "tagline": "Reach your printer from anywhere over your Tailscale network.",
       "category": "system",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": false,
       "published_at": "2026-07-05",
-      "updated_at": "2026-07-05",
+      "updated_at": "2026-12-09",
       "requires": {
         "capabilities": [
           "klipper-generic"
+        ],
+        "variables": [
+          {
+            "name": "TS_AUTHKEY",
+            "description": "An auth key from your tailnet's admin console (login.tailscale.com/admin/settings/keys), starting with tskey-auth-.",
+            "required": true
+          },
+          {
+            "name": "TS_HOSTNAME",
+            "description": "The hostname the printer reports to Tailscale.",
+            "required": false
+          },
+          {
+            "name": "TS_SSH",
+            "description": "Enable the built-in Tailscale SSH server.",
+            "required": false
+          },
+          {
+            "name": "TS_HTTPS",
+            "description": "Serve the printer's web interface and Moonraker API over Tailscale HTTPS.",
+            "required": false
+          }
         ]
       },
       "provides": [
@@ -1068,7 +1195,7 @@
       ],
       "conflicts": [],
       "doc_url": "tailscale/doc/README.md",
-      "download_url": "tailscale-0.1.3.b3",
+      "download_url": "tailscale-0.1.4.b3",
       "config": [
         {
           "key": "TS_AUTHKEY",
@@ -1078,6 +1205,44 @@
           "hint": "From your tailnet's admin console (login.tailscale.com/admin/settings/keys, then Generate auth key; a brand-new account lands on an 'add a device' wizard first, open the keys page directly). Turn on Reusable: a reusable key lets you reinstall without generating a new one, and one reusable key can join several printers (each appears as its own device). Bring your own account; Bespok3d hosts nothing.",
           "required": true,
           "scope": "global",
+          "userEditable": true
+        },
+        {
+          "key": "TS_HOSTNAME",
+          "label": "Tailscale hostname",
+          "type": "hostname",
+          "default": "bespok3d-printer",
+          "defaultFrom": "printer-name",
+          "defaultSuffix": "-printer",
+          "placeholder": "bespok3d-printer",
+          "hint": "The printer's name on your tailnet. It starts from the printer's name in the app and shows the final name when you leave the field. This changes MagicDNS for auto-generated machine names.",
+          "scope": "printer",
+          "userEditable": true
+        },
+        {
+          "key": "TS_SSH",
+          "label": "Tailscale SSH",
+          "type": "select",
+          "options": [
+            "off",
+            "on"
+          ],
+          "default": "off",
+          "hint": "Allow SSH over the tailnet according to your Tailscale SSH access policy.",
+          "scope": "printer",
+          "userEditable": true
+        },
+        {
+          "key": "TS_HTTPS",
+          "label": "Tailscale HTTPS",
+          "type": "select",
+          "options": [
+            "off",
+            "on"
+          ],
+          "default": "off",
+          "hint": "Serve the printer's web interface and Moonraker API over HTTPS on the tailnet. Requires MagicDNS and tailnet HTTPS certificates.",
+          "scope": "printer",
           "userEditable": true
         }
       ],
@@ -1097,7 +1262,7 @@
       "tagline": "Adds /dev/net/tun to the printer, the base a mesh VPN builds on.",
       "category": "system",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-07-05",
       "updated_at": "2026-07-05",
@@ -1128,13 +1293,20 @@
       "tagline": "Per-tool colors in the G-code preview, as sliced.",
       "category": "ui",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-07-04",
       "updated_at": "2026-12-05",
       "requires": {
         "capabilities": [
           "klipper-generic"
+        ],
+        "variables": [
+          {
+            "name": "GCODE_COLORS_ENABLED",
+            "description": "Whether the G-code preview fill runs (true) or leaves Fluidd on its fallback palette (false)",
+            "required": true
+          }
         ]
       },
       "provides": [
@@ -1172,13 +1344,20 @@
       "tagline": "Reach your printer from anywhere over a ZeroTier mesh network.",
       "category": "system",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": false,
       "published_at": "2026-07-05",
       "updated_at": "2026-07-05",
       "requires": {
         "capabilities": [
           "klipper-generic"
+        ],
+        "variables": [
+          {
+            "name": "ZT_NETWORK_ID",
+            "description": "The 16 hex digit ZeroTier network id to join, from your ZeroTier Central account (my.zerotier.com).",
+            "required": true
+          }
         ]
       },
       "provides": [
@@ -1220,7 +1399,7 @@
       "tagline": "Every spool, identified: the whole RFID tag-reading stack in one install.",
       "category": "filament",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-06-30",
       "updated_at": "2026-11-10",
@@ -1287,7 +1466,7 @@
       "tagline": "Bespok3d on a stock Snapmaker U1.",
       "category": "system",
       "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "publisher": "PLACEHOLDER",
       "printer_specific": true,
       "published_at": "2026-08-10",
       "updated_at": "2026-12-10",

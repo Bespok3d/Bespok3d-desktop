@@ -142,16 +142,16 @@ stop-and-ask-the-maintainer event. The app specifics:
 
 ## The bundled-plugin golden (refresh it, never hand-edit it)
 
-`scripts/test/golden/monorepo/` holds a snapshot of the offline bundle built from the manifests the
-**sibling plugin repos** carry: `index.json` (the bundled catalog) and `packed-archives.json` (the .b3
-set it packs). A plugin repo releasing a new version therefore turns this repo's `app-bundle
-relocation rail` red, and the sanctioned answer is one command:
+`scripts/test/golden/monorepo/` holds a snapshot of the offline bundle built from the plugin commits
+**`pinned-sources.json`** names: `index.json` (the bundled catalog) and `packed-archives.json` (the .b3
+set it packs). Moving a pin therefore turns this repo's `app-bundle relocation rail` red, and the
+sanctioned answer is one command:
 
 ```sh
-npm run golden:refresh     # rebuilds both fixtures from the current manifests, prints what changed
+npm run golden:refresh     # rebuilds both fixtures from the pinned commits, prints what changed
 ```
 
-Commit the refreshed fixtures with (or right after) the manifest change that caused them. Never
+Commit the refreshed fixtures with the pin move that caused them. Never
 hand-edit them, and never blank the rail to get past it. `scripts/monorepo-golden.mjs` is the single
 producer: the refresh command and the rails both go through it, so the fixture a rail compares against
 is by construction the fixture the command writes.
