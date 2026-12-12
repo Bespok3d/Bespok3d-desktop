@@ -19,12 +19,12 @@ describe('installedUiPortHolders', () => {
   it('names each installed web UI with the port it holds', () => {
     const context = { catalogPlugins: [fluidd, mainsail], installedIds: ['fluidd'], savedVars: { FLUIDD_PORT: '81' }, printerId: 'printer-1', printActive: false, blockedActions: [] }
 
-    expect(installedUiPortHolders(context)).toEqual([{ port: 81, title: 'Fluidd' }])
+    expect(installedUiPortHolders(context)).toEqual([{ pluginId: 'fluidd', port: 81, title: 'Fluidd' }])
   })
 })
 
 describe('batchPortError', () => {
-  const installedHolders = [{ port: 80, title: 'Fluidd' }]
+  const installedHolders = [{ pluginId: 'fluidd', port: 80, title: 'Fluidd' }]
 
   it('refuses a port an installed web UI holds, naming that UI', () => {
     const screen = { members: [mainsail], values: { mainsail: { MAINSAIL_PORT: '80' } }, installedHolders }
@@ -36,6 +36,12 @@ describe('batchPortError', () => {
     const screen = { members: [mainsail, camera], values: { mainsail: { MAINSAIL_PORT: '82' }, camera: { CAMERA_PORT: '82' } }, installedHolders }
 
     expect(batchPortError(englishText, mainsail, mainsail.config ?? [], screen)).toBe('Port 82 is already used by Camera. Pick another port.')
+  })
+
+  it('lets an installed web UI being updated keep the port it holds', () => {
+    const screen = { members: [fluidd], values: { fluidd: { FLUIDD_PORT: '80' } }, installedHolders }
+
+    expect(batchPortError(englishText, fluidd, fluidd.config ?? [], screen)).toBeNull()
   })
 
   it('accepts a free port', () => {

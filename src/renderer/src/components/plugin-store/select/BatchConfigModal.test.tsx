@@ -75,7 +75,7 @@ describe('BatchConfigModal web port another UI holds', () => {
 
   it('refuses a port an installed UI holds and says which one, until a free port is typed', async () => {
     const onConfirm = vi.fn()
-    const { user } = setup(<BatchConfigModal plugins={[mainsail]} savedVars={{}} installedPortHolders={[{ port: 80, title: 'Fluidd' }]} busy={false} onCancel={noop} onConfirm={onConfirm} />)
+    const { user } = setup(<BatchConfigModal plugins={[mainsail]} savedVars={{}} installedPortHolders={[{ pluginId: 'fluidd', port: 80, title: 'Fluidd' }]} busy={false} onCancel={noop} onConfirm={onConfirm} />)
     const install = screen.getByRole('button', { name: 'Install 1' })
     expect(install).toBeEnabled()
     const port = screen.getByRole('spinbutton')

@@ -10,6 +10,7 @@ import type { BatchMemberContext } from '../batch-gate'
 import type { CapturedPluginValues } from './batch-install'
 
 export interface PortHolder {
+  pluginId: string
   port: number
   title: string
 }
@@ -18,7 +19,7 @@ export interface PortHolder {
 export function installedUiPortHolders(context: BatchMemberContext): PortHolder[] {
   const ports = uiPorts(context.catalogPlugins, context.installedIds, context.savedVars)
 
-  return Object.entries(ports).map(([pluginId, port]) => ({ port, title: pluginTitle(context.catalogPlugins, pluginId) }))
+  return Object.entries(ports).map(([pluginId, port]) => ({ pluginId, port, title: pluginTitle(context.catalogPlugins, pluginId) }))
 }
 
 function pluginTitle(plugins: Plugin[], pluginId: string): string {
@@ -41,9 +42,9 @@ export function batchPortError(t: TFunction, member: Plugin, fields: PluginConfi
   if (rangeProblem) return t(rangeProblem.key, rangeProblem.params)
   const port = httpPortValue(fields, ownValues)
   if (port === null) return null
-  const otherMembers = screen.members.filter((candidate) => candidate.id !== member.id)
-  const holders = [...screen.installedHolders, ...otherMembers.flatMap((other) => shownPort(other, screen.values))]
-  const holder = holders.find((candidate) => candidate.port === port)
+  const holders = [...screen.installedHolders, ...screen.members.flatMap((other) => shownPort(other, screen.values))]
+  // An installed plugin being updated holds its own port: that port is never taken from it.
+  const holder = holders.find((candidate) => candidate.port === port && candidate.pluginId !== member.id)
 
   return holder ? t('store.port_taken', { port, other: holder.title }) : null
 }
@@ -53,5 +54,5 @@ function shownPort(member: Plugin, values: CapturedPluginValues): PortHolder[] {
   const portField = httpPortField(member)
   const shown = portField ? values[member.id]?.[portField.key] : undefined
 
-  return shown ? [{ port: Number(shown), title: member.title }] : []
+  return shown ? [{ pluginId: member.id, port: Number(shown), title: member.title }] : []
 }
