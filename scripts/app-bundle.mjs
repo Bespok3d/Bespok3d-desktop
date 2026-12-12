@@ -212,6 +212,13 @@ function isPluginAtom(manifest) {
   return !isCollection(manifest) && !isAdapter(manifest)
 }
 
+// The variables ride the entry: the store asks for them before install, and main sends their defaults.
+function entryRequires(manifest) {
+  const variables = Array.isArray(manifest.requires?.variables) ? manifest.requires.variables : []
+  const declared = { capabilities: manifest.requires?.capabilities ?? [] }
+  return variables.length > 0 ? { ...declared, variables } : declared
+}
+
 function buildIndexEntry(manifest, providers, packageFingerprints) {
   const entry = {
     name: manifest.name,
@@ -225,7 +232,7 @@ function buildIndexEntry(manifest, providers, packageFingerprints) {
     printer_specific: manifest.printer_specific ?? false,
     published_at: manifest.published_at,
     updated_at: manifest.updated_at,
-    requires: { capabilities: manifest.requires?.capabilities ?? [] },
+    requires: entryRequires(manifest),
     provides: (manifest.provides ?? []).map(serviceName),
     deps: resolveStoreDeps(manifest, providers),
     conflicts: manifest.conflicts ?? [],

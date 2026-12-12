@@ -59,6 +59,15 @@ function copyIfPresent(target: Record<string, unknown>, source: StoredManifest, 
   })
 }
 
+// The variables ride the entry: the store asks for them before install, and main sends their defaults.
+function entryRequires(manifest: StoredManifest): Record<string, unknown> {
+  const requires = (manifest.requires as { capabilities?: string[]; variables?: unknown[] } | undefined) ?? {}
+  const variables = Array.isArray(requires.variables) ? requires.variables : []
+  const declared = { capabilities: requires.capabilities ?? [] }
+
+  return variables.length > 0 ? { ...declared, variables } : declared
+}
+
 function buildLocalEntry(manifest: StoredManifest, providers: Record<string, string>): Record<string, unknown> {
   const entry: Record<string, unknown> = {
     name: manifest.name,
@@ -72,7 +81,7 @@ function buildLocalEntry(manifest: StoredManifest, providers: Record<string, str
     printer_specific: (manifest.printer_specific as boolean | undefined) ?? false,
     published_at: manifest.published_at ?? '',
     updated_at: manifest.updated_at ?? '',
-    requires: { capabilities: (manifest.requires as { capabilities?: string[] } | undefined)?.capabilities ?? [] },
+    requires: entryRequires(manifest),
     provides: ((manifest.provides as unknown[]) ?? []).map(serviceName),
     deps: resolveStoreDeps(manifest, providers),
     conflicts: (manifest.conflicts as string[] | undefined) ?? [],

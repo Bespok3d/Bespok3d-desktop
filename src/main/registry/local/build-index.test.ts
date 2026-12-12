@@ -30,6 +30,23 @@ describe('buildLocalIndex', () => {
     expect(local.plugins).toEqual(bundled.plugins)
   })
 
+  it('keeps the variables the printer requires, the same way the bundled index does', () => {
+    const variables = [{ name: 'SIMPLYPRINT_API_KEY', description: 'Your key.', required: false, default: 'none' }]
+    const withVariables = { ...FULL, requires: { capabilities: ['klipper-generic'], variables } }
+    const local = (buildLocalIndex([withVariables as never]) as { plugins: Record<string, unknown>[] }).plugins[0]
+    const bundled = (buildIndex([withVariables]) as { plugins: Record<string, unknown>[] }).plugins[0]
+    expect(local.requires).toEqual({ capabilities: ['klipper-generic'], variables })
+    expect(bundled.requires).toEqual(local.requires)
+  })
+
+  it('drops variables that are not a list, in both indexes', () => {
+    const notAList = { ...FULL, requires: { capabilities: ['klipper-generic'], variables: 'SIMPLYPRINT_API_KEY' } }
+    const local = (buildLocalIndex([notAList as never]) as { plugins: Record<string, unknown>[] }).plugins[0]
+    const bundled = (buildIndex([notAList]) as { plugins: Record<string, unknown>[] }).plugins[0]
+    expect(local.requires).toEqual({ capabilities: ['klipper-generic'] })
+    expect(bundled.requires).toEqual(local.requires)
+  })
+
   it('falls back gracefully on a metadata-thin manifest', () => {
     const thin = { name: 'mini', version: '0.0.1', install: {} }
     const entry = (buildLocalIndex([thin as never]) as { plugins: Record<string, unknown>[] }).plugins[0]
