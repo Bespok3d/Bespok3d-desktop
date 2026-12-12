@@ -42,7 +42,7 @@ function InstalledConfigArea({ plugin, printerId, printerSelected, appliedVars, 
   const pluginId = plugin.id
   const [sessionApplied, setSessionApplied] = useState<{ values: Record<string, string>; at: string } | null>(null)
   const liveConfig = useAsyncResource(
-    () => (printerId ? window.b3d.store.pluginConfig(printerId, pluginId) : Promise.resolve(null)),
+    () => (printerId ? window.b3d.store.pluginConfig(printerId, pluginId).then((answer) => answer?.vars ?? null) : Promise.resolve(null)),
     [printerId, pluginId],
   )
   if (liveConfig.loading) {

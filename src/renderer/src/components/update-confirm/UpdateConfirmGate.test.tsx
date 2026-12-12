@@ -18,7 +18,7 @@ const PENDING = { printerId: PRINTER.id, plan: { updates: [{ pluginId: 'camera',
 
 function renderGate(printerValues: Record<string, string> | null) {
   const onConfirm = vi.fn()
-  const pluginConfig = vi.fn().mockResolvedValue(printerValues)
+  const pluginConfig = vi.fn().mockResolvedValue(printerValues && { vars: printerValues })
   const rendered = setup(
     <UpdateConfirmGate pending={PENDING} printers={[PRINTER]} onConfirm={onConfirm} onCancel={vi.fn()} />,
     { withCatalog: true, catalog: [CAMERA_ENTRY], b3d: { store: { pluginConfig } } },
@@ -48,7 +48,7 @@ describe('UpdateConfirmGate', () => {
   it('carries a takeover\'s setting from the leaving plugin instead of asking for it', async () => {
     const takeover = { migratingPluginId: 'old-camera', comingOffThePrinter: true, arrivingSpecs: [{ pluginId: 'camera' }], settingsToCarry: { camera: ['CAMERA_FREEZE_RECOVERY'] } }
     const pending = { printerId: PRINTER.id, plan: { updates: [], migrations: [takeover] } }
-    const pluginConfig = vi.fn((_printerId: string, pluginId: string) => Promise.resolve(pluginId === 'old-camera' ? { CAMERA_FREEZE_RECOVERY: '1' } : null))
+    const pluginConfig = vi.fn((_printerId: string, pluginId: string) => Promise.resolve(pluginId === 'old-camera' ? { vars: { CAMERA_FREEZE_RECOVERY: '1' } } : null))
     const onConfirm = vi.fn()
     const { user } = setup(
       <UpdateConfirmGate pending={pending} printers={[PRINTER]} onConfirm={onConfirm} onCancel={vi.fn()} />,
@@ -68,10 +68,24 @@ describe('UpdateConfirmGate', () => {
     })
     const { user } = setup(
       <UpdateConfirmGate pending={PENDING} printers={[PRINTER]} onConfirm={vi.fn()} onCancel={vi.fn()} />,
-      { withCatalog: true, catalog: [withNewOption], b3d: { store: { pluginConfig: vi.fn().mockResolvedValue({ CAMERA_FREEZE_RECOVERY: '1' }) } } },
+      { withCatalog: true, catalog: [withNewOption], b3d: { store: { pluginConfig: vi.fn().mockResolvedValue({ vars: { CAMERA_FREEZE_RECOVERY: '1' } }) } } },
     )
     await user.click(await screen.findByRole('button', { name: en('store.update_confirm.confirm') }))
     expect(await screen.findByRole('note')).toHaveTextContent(en('store.new_settings_title'))
     expect(screen.getByRole('note')).toHaveTextContent('New options: Notify address.')
+  })
+
+  it('brings the good news about a new optional setting with no default when the printer says which settings it knows', async () => {
+    const withNewOption = makeIndexEntry({
+      ...CAMERA_ENTRY,
+      config: [...(CAMERA_ENTRY.config ?? []), { key: 'NOTIFY_URL', label: 'Notify address', type: 'text' }],
+    })
+    const printerAnswer = { vars: { CAMERA_FREEZE_RECOVERY: '1' }, declared_settings: ['CAMERA_FREEZE_RECOVERY'] }
+    const { user } = setup(
+      <UpdateConfirmGate pending={PENDING} printers={[PRINTER]} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+      { withCatalog: true, catalog: [withNewOption], b3d: { store: { pluginConfig: vi.fn().mockResolvedValue(printerAnswer) } } },
+    )
+    await user.click(await screen.findByRole('button', { name: en('store.update_confirm.confirm') }))
+    expect(await screen.findByRole('note')).toHaveTextContent('New options: Notify address.')
   })
 })

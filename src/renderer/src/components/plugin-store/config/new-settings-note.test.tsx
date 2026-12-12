@@ -37,7 +37,7 @@ describe('the installed Config tab after an update', () => {
         appliedVars={undefined} appliedVarsAt={undefined}
         multiVars={{}} onMultiVars={() => {}} onApplied={() => {}}
       />,
-      { b3d: { store: { pluginConfig: vi.fn().mockResolvedValue({}) } } },
+      { b3d: { store: { pluginConfig: vi.fn().mockResolvedValue({ vars: {} }) } } },
     )
 
     expect(screen.getByRole('note')).toHaveTextContent('New options: Notify address.')

@@ -616,14 +616,14 @@ describe('settings an update carries when this app holds none', () => {
 
   it('fills a setting the app lacks from the value saved on the printer', async () => {
     stubTheBatchAround(packageWith(HONEST_MANIFEST))
-    vi.mocked(fetchPluginConfig).mockResolvedValue({ SPOOLMAN_SERVER: 'http://spoolman.example:7912' })
+    vi.mocked(fetchPluginConfig).mockResolvedValue({ vars: { SPOOLMAN_SERVER: 'http://spoolman.example:7912' } })
     await updateBatch()
     expect(varsSentToThePrinter()).toEqual({ SPOOLMAN_SERVER: 'http://spoolman.example:7912' })
   })
 
   it('sends the app value over the printer value', async () => {
     stubTheBatchAround(packageWith(HONEST_MANIFEST))
-    vi.mocked(fetchPluginConfig).mockResolvedValue({ SPOOLMAN_SERVER: 'http://old.example:7912' })
+    vi.mocked(fetchPluginConfig).mockResolvedValue({ vars: { SPOOLMAN_SERVER: 'http://old.example:7912' } })
     await runStoreUpdateBatch({} as BrowserWindow, 'printer-1', [{ pluginId: 'idle-timeout', vars: { SPOOLMAN_SERVER: 'http://new.example:7912' } }])
     expect(varsSentToThePrinter()).toEqual({ SPOOLMAN_SERVER: 'http://new.example:7912' })
   })

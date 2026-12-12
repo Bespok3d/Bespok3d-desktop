@@ -3,6 +3,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
+import type { PluginConfigResult } from '@bespok3d/contract'
 import { makePlugin } from '../../../../test/fixtures'
 import { saveValuesToScopes, effectiveScope, localScopeKey } from '../../../../data/plugin-vars'
 import type { ScopedPluginVars, PluginVarsSave } from '../../../../data/plugin-vars'
@@ -97,7 +98,7 @@ describe('usePanelConfigState values an Update sends', () => {
   })
 
   it('an update that brings a setting the printer never held shows it as new and sends what the form shows', async () => {
-    installB3d({ store: { pluginConfig: vi.fn().mockResolvedValue({}) } })
+    installB3d({ store: { pluginConfig: vi.fn().mockResolvedValue({ vars: {} }) } })
     const panel = openWith(true)
 
     await waitFor(() => expect(panel.result.current.newSettings).toEqual([SERVER_FIELD]))
@@ -105,7 +106,7 @@ describe('usePanelConfigState values an Update sends', () => {
   })
 
   it('a setting the printer already holds is not new and keeps the printer value', async () => {
-    const pluginConfig = vi.fn().mockResolvedValue({ SPOOLMAN_SERVER: 'spoolman.example' })
+    const pluginConfig = vi.fn().mockResolvedValue({ vars: { SPOOLMAN_SERVER: 'spoolman.example' } })
     installB3d({ store: { pluginConfig } })
     const panel = openWith(true)
 
@@ -153,12 +154,12 @@ describe('usePanelConfigState when the printer does not say what it holds', () =
 
 describe('usePanelConfigState waiting for the printer', () => {
   it('counts the settings as unknown while the printer has not answered yet', async () => {
-    const answer = { resolve: (_held: Record<string, string>) => {} }
+    const answer = { resolve: (_held: PluginConfigResult) => {} }
     installB3d({ store: { pluginConfig: vi.fn().mockReturnValue(new Promise((resolve) => { answer.resolve = resolve })) } })
     const panel = openWith(true)
 
     expect(panel.result.current.heldValuesPending).toBe(true)
-    await act(async () => answer.resolve({ SPOOLMAN_SERVER: 'spoolman.example' }))
+    await act(async () => answer.resolve({ vars: { SPOOLMAN_SERVER: 'spoolman.example' } }))
     expect(panel.result.current.heldValuesPending).toBe(false)
   })
 
@@ -173,7 +174,7 @@ describe('usePanelConfigState waiting for the printer', () => {
   })
 
   it('asks the printer again after values are applied, so a setting it now holds is no longer new', async () => {
-    const pluginConfig = vi.fn().mockResolvedValueOnce({}).mockResolvedValue({ SPOOLMAN_SERVER: 'localhost' })
+    const pluginConfig = vi.fn().mockResolvedValueOnce({ vars: {} }).mockResolvedValue({ vars: { SPOOLMAN_SERVER: 'localhost' } })
     installB3d({ store: { pluginConfig } })
     const panel = openWith(true)
     await waitFor(() => expect(panel.result.current.newSettings).toEqual([SERVER_FIELD]))

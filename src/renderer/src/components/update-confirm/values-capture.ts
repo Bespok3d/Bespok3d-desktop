@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from 'react'
+import type { PluginConfigResult } from '@bespok3d/contract'
 import type { Plugin } from '../../data/types'
 import type { PluginMigration, UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
@@ -10,7 +11,7 @@ import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { editedCapturedValues, initialBatchValues } from '../plugin-store/select/batch-install'
 import type { PrinterVars } from '../../../../main/store/vars-to-send'
 import { batchPlugins, knownPluginValues, newOptionalByPlugin, shownSettings, pluginsToAskThePrinter, planWithCapturedValues, planWithDependencySpecs } from './missing-values'
-import type { HeldPluginValues, KnownPluginValues, PrinterPluginValues, ShownSettings } from './missing-values'
+import type { HeldPluginConfigs, KnownPluginValues, PrinterPluginValues, ShownSettings } from './missing-values'
 
 // An Update all the user confirmed, held while they give the values some of its plugins still need
 // and see the settings a newer version added.
@@ -24,9 +25,9 @@ export interface ValuesCapture {
   newOptional: ShownSettings
 }
 
-// The printer's answer as it came: its saved values, null from an older daemon with no answer for
-// this, or 'unreadable' when it would not answer.
-type PrinterAnswer = Record<string, string> | null | 'unreadable'
+// The printer's answer as it came: its saved values and the settings the installed version declares,
+// null from an older daemon with no answer for this, or 'unreadable' when it would not answer.
+type PrinterAnswer = PluginConfigResult | null | 'unreadable'
 
 function printerAnswerOf(printerId: string, pluginId: string): Promise<PrinterAnswer> {
   return window.b3d.store.pluginConfig(printerId, pluginId).catch((): PrinterAnswer => 'unreadable')
@@ -41,15 +42,17 @@ async function printerAnswersFor(printerId: string, pluginIds: string[]): Promis
 // Read the way main reads it when the batch goes out: a printer that does not answer gets no
 // defaults, so the user is asked for a required value instead of the printer refusing the plugin.
 function asPrinterVars(answer: PrinterAnswer): PrinterVars {
-  return answer ?? {}
+  if (answer === 'unreadable') return answer
+
+  return answer?.vars ?? {}
 }
 
-function isHeldValues(entry: [string, PrinterAnswer]): entry is [string, Record<string, string>] {
+function isHeldConfig(entry: [string, PrinterAnswer]): entry is [string, PluginConfigResult] {
   return entry[1] !== null && entry[1] !== 'unreadable'
 }
 
-function heldValuesOf(answers: Record<string, PrinterAnswer>): HeldPluginValues {
-  return Object.fromEntries(Object.entries(answers).filter(isHeldValues))
+function heldConfigsOf(answers: Record<string, PrinterAnswer>): HeldPluginConfigs {
+  return Object.fromEntries(Object.entries(answers).filter(isHeldConfig))
 }
 
 // The leaving plugin's values go in before the step, so a setting it hands over is not asked again.
@@ -72,10 +75,10 @@ export async function valuesCaptureFor(pending: PendingUpdate, offeredPlan: Upda
   const answers = await printerAnswersFor(pending.printerId, pluginsToAskThePrinter(specs, plugins))
   const printerValues: PrinterPluginValues = Object.fromEntries(Object.entries(answers).map(([pluginId, answer]) => [pluginId, asPrinterVars(answer)]))
   const known = knownPluginValues(specs, plugins, printerValues)
-  const heldValues = heldValuesOf(answers)
-  const shown = shownSettings(plugins, known, heldValues)
+  const heldConfigs = heldConfigsOf(answers)
+  const shown = shownSettings(plugins, known, heldConfigs)
 
-  return { pending, plan, plugins: plugins.filter((plugin) => plugin.id in shown), known, shown, newOptional: newOptionalByPlugin(plugins, heldValues) }
+  return { pending, plan, plugins: plugins.filter((plugin) => plugin.id in shown), known, shown, newOptional: newOptionalByPlugin(plugins, heldConfigs) }
 }
 
 // The step between "Update" and the batch: a plugin with a required setting nobody gave a value to is

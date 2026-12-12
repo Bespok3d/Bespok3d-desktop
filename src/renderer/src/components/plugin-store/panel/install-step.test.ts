@@ -18,12 +18,24 @@ describe('the settings the user has not seen', () => {
     expect(unseenSettings([HOST_FIELD, TOKEN_FIELD, FIXED_FIELD], false)).toEqual([HOST_FIELD, TOKEN_FIELD])
   })
 
-  it('counts only the settings the last install did not send on an installed plugin', () => {
-    expect(unseenSettings([HOST_FIELD, TOKEN_FIELD], true, { HOST: 'panda.local' })).toEqual([TOKEN_FIELD])
+  it('counts only the settings the installed version does not know', () => {
+    expect(unseenSettings([HOST_FIELD, TOKEN_FIELD, NOTE_FIELD], true, { vars: { HOST: 'panda.local' }, declared_settings: ['HOST'] })).toEqual([TOKEN_FIELD, NOTE_FIELD])
   })
 
-  it('does not count an optional setting with no default, which the printer keeps only when typed', () => {
-    expect(unseenSettings([HOST_FIELD, NOTE_FIELD], true, { HOST: 'panda.local' })).toEqual([])
+  it('does not count a setting the installed version knows, even one the user never typed', () => {
+    expect(unseenSettings([HOST_FIELD, NOTE_FIELD], true, { vars: { HOST: 'panda.local' }, declared_settings: ['HOST', 'NOTE'] })).toEqual([])
+  })
+
+  it('counts only the settings the last install did not send when the printer does not say which it knows', () => {
+    expect(unseenSettings([HOST_FIELD, TOKEN_FIELD], true, { vars: { HOST: 'panda.local' } })).toEqual([TOKEN_FIELD])
+  })
+
+  it('falls back to the values held when the printer cannot read the installed version', () => {
+    expect(unseenSettings([HOST_FIELD, TOKEN_FIELD], true, { vars: { HOST: 'panda.local' }, declared_settings: null })).toEqual([TOKEN_FIELD])
+  })
+
+  it('does not count an optional setting with no default when the printer does not say which it knows', () => {
+    expect(unseenSettings([HOST_FIELD, NOTE_FIELD], true, { vars: { HOST: 'panda.local' } })).toEqual([])
   })
 
   it('counts nothing on an installed plugin when the printer cannot say what it holds', () => {

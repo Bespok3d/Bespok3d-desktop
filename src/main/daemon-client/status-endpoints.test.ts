@@ -40,10 +40,10 @@ const record = { id: 'p1', ip: '192.0.2.5', daemonToken: 'T', daemonCert: 'C' } 
 beforeEach(() => { vi.mocked(httpsRequest).mockReset() })
 
 describe('fetchPluginConfig', () => {
-  it('returns the persisted vars from the plugin config route', async () => {
-    answerWith(200, JSON.stringify({ vars: { SPOOLMAN_SERVER: 'http://x:8000' } }))
+  it('returns the persisted vars and the declared settings from the plugin config route', async () => {
+    answerWith(200, JSON.stringify({ vars: { SPOOLMAN_SERVER: 'http://x:8000' }, declared_settings: ['SPOOLMAN_SERVER'] }))
 
-    expect(await fetchPluginConfig(record, 'spoolman')).toEqual({ SPOOLMAN_SERVER: 'http://x:8000' })
+    expect(await fetchPluginConfig(record, 'spoolman')).toEqual({ vars: { SPOOLMAN_SERVER: 'http://x:8000' }, declared_settings: ['SPOOLMAN_SERVER'] })
   })
 
   it('degrades a 404 to null: an unknown plugin or a pre-0.12.12 daemon both mean "no live value"', async () => {

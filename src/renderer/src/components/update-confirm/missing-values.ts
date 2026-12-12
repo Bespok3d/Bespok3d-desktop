@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { PluginConfigResult } from '@bespok3d/contract'
 import type { Plugin, PluginConfigField } from '../../data/types'
 import type { PluginMigration, UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
@@ -19,7 +20,7 @@ export type PrinterPluginValues = Record<string, PrinterVars>
 
 // What the printer said it holds for each plugin, by plugin id: only the plugins whose printer
 // answered with its saved values (not an older daemon with no answer, not one that would not answer).
-export type HeldPluginValues = Record<string, PluginValues>
+export type HeldPluginConfigs = Record<string, PluginConfigResult>
 
 // The settings the values step shows for each plugin of the batch, by plugin id.
 export type ShownSettings = Record<string, PluginConfigField[]>
@@ -77,24 +78,24 @@ export function knownPluginValues(specs: PluginUpdateSpec[], plugins: Plugin[], 
 
 // What the user is shown for one plugin: every required setting when one has no value, which the
 // printer would refuse, and every setting the printer has never held, which a newer version added.
-function settingsToShow(plugin: Plugin, known: PluginValues, heldValues: PluginValues | undefined): PluginConfigField[] {
+function settingsToShow(plugin: Plugin, known: PluginValues, heldConfig: PluginConfigResult | undefined): PluginConfigField[] {
   const lacksRequired = lacksRequiredValue(plugin, known)
-  const newKeys = unseenSettings(plugin.config, true, heldValues).map((field) => field.key)
+  const newKeys = unseenSettings(plugin.config, true, heldConfig).map((field) => field.key)
 
   return (plugin.config ?? []).filter((field) => (lacksRequired && field.required) || newKeys.includes(field.key))
 }
 
 // Only the batch plugins with something to show appear in the values step.
-export function shownSettings(plugins: Plugin[], known: KnownPluginValues, heldValues: HeldPluginValues): ShownSettings {
-  const shown = plugins.map((plugin) => [plugin.id, settingsToShow(plugin, known[plugin.id] ?? {}, heldValues[plugin.id])] as const)
+export function shownSettings(plugins: Plugin[], known: KnownPluginValues, heldConfigs: HeldPluginConfigs): ShownSettings {
+  const shown = plugins.map((plugin) => [plugin.id, settingsToShow(plugin, known[plugin.id] ?? {}, heldConfigs[plugin.id])] as const)
 
   return Object.fromEntries(shown.filter(([, fields]) => fields.length > 0))
 }
 
 // The settings each plugin's new version added that the user may leave as they come, by plugin id:
 // the "good news" its values step names. Only plugins whose printer said what it holds are counted.
-export function newOptionalByPlugin(plugins: Plugin[], heldValues: HeldPluginValues): ShownSettings {
-  const added = plugins.map((plugin) => [plugin.id, newOptionalSettings(unseenSettings(plugin.config, true, heldValues[plugin.id]))] as const)
+export function newOptionalByPlugin(plugins: Plugin[], heldConfigs: HeldPluginConfigs): ShownSettings {
+  const added = plugins.map((plugin) => [plugin.id, newOptionalSettings(unseenSettings(plugin.config, true, heldConfigs[plugin.id]))] as const)
 
   return Object.fromEntries(added.filter(([, fields]) => fields.length > 0))
 }

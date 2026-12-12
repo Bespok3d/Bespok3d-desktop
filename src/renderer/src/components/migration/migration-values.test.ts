@@ -16,7 +16,7 @@ const ARRIVING = makePlugin({ id: 'spool-sync', config: [SERVER_FIELD] })
 const TAKEOVER: PluginMigration = { migratingPluginId: 'spool-legacy', comingOffThePrinter: true, arrivingSpecs: [{ pluginId: 'spool-sync' }] }
 
 function printerHolding(leavingValues: Record<string, string>) {
-  return vi.fn((_printerId: string, pluginId: string) => Promise.resolve(pluginId === 'spool-legacy' ? leavingValues : null))
+  return vi.fn((_printerId: string, pluginId: string) => Promise.resolve(pluginId === 'spool-legacy' ? { vars: leavingValues } : null))
 }
 
 describe('useMigrationValues', () => {

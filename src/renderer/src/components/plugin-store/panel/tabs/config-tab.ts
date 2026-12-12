@@ -85,25 +85,25 @@ export function uiPortControls(input: {
 }
 
 // What the printer holds for an installed plugin, the only record that says which settings it was
-// already given (this computer may never have installed it). The values are undefined while unknown;
+// already given (this computer may never have installed it). The answer is undefined while unknown;
 // `asking` is true while an installed plugin's answer is still on its way, and `unanswered` once the
 // printer has failed to say (it would not answer, or its daemon is too old to).
-function usePrinterHeldValues(printerId: string | undefined, pluginId: string, installed: boolean) {
+function usePrinterHeldConfig(printerId: string | undefined, pluginId: string, installed: boolean) {
   const held = useAsyncResource(
     () => (installed && printerId ? window.b3d.store.pluginConfig(printerId, pluginId) : Promise.resolve(null)),
     [printerId, pluginId, installed],
   )
   const unanswered = installed && !!printerId && !held.loading && held.value == null
 
-  return { heldValues: held.value ?? undefined, asking: installed && held.loading, unanswered, reload: held.reload }
+  return { heldConfig: held.value ?? undefined, asking: installed && held.loading, unanswered, reload: held.reload }
 }
 
 // With no word from the printer on what it holds, any required setting may be one it lacks and would
 // refuse the Update for, so every required one is asked rather than guessed.
-function settingsNotYetShown(plugin: Plugin, installed: boolean, printerHeld: ReturnType<typeof usePrinterHeldValues>) {
+function settingsNotYetShown(plugin: Plugin, installed: boolean, printerHeld: ReturnType<typeof usePrinterHeldConfig>) {
   if (printerHeld.unanswered) return requiredSettings(plugin.config)
 
-  return unseenSettings(plugin.config, installed, printerHeld.heldValues)
+  return unseenSettings(plugin.config, installed, printerHeld.heldConfig)
 }
 
 // The Config tab's state, bundled for the panel: the install-form values, the per-field scope
@@ -128,7 +128,7 @@ export function usePanelConfigState(input: {
     const flippedField = (plugin.config ?? []).find((field) => field.key === fieldKey)
     if (flippedField) onSaveVars?.({ values: { [fieldKey]: shownValue }, fields: [flippedField], scopeChoices: { [fieldKey]: choice } })
   }
-  const printerHeld = usePrinterHeldValues(printerId, plugin.id, installed)
+  const printerHeld = usePrinterHeldConfig(printerId, plugin.id, installed)
   // Saved after an Apply or a finished install: the printer now holds these values, so it is asked again.
   function saveConfigVars(values: Record<string, string>) {
     onSaveVars?.({ values, fields: plugin.config ?? [], scopeChoices: multiScopes })

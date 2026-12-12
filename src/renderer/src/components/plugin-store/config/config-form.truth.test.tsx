@@ -32,7 +32,7 @@ function installedArea() {
 describe('installed Config tab truth ladder', () => {
   it('tier 1: shows the values the daemon persisted, unbadged', async () => {
     const { container } = setup(installedArea(), {
-      b3d: { store: { pluginConfig: vi.fn().mockResolvedValue({ SPOOLMAN_SERVER: 'http://live:8000', SPOOLMAN_MODE: 'manual' }) } },
+      b3d: { store: { pluginConfig: vi.fn().mockResolvedValue({ vars: { SPOOLMAN_SERVER: 'http://live:8000', SPOOLMAN_MODE: 'manual' } }) } },
     })
 
     expect(await screen.findByRole('button', { name: 'http://live:8000' })).toBeInTheDocument()
@@ -68,7 +68,7 @@ describe('installed Config tab truth ladder', () => {
 
   it('seeds the edit draft from the truthful current values, not the app-global map', async () => {
     const { user } = setup(installedArea(), {
-      b3d: { store: { pluginConfig: vi.fn().mockResolvedValue({ SPOOLMAN_SERVER: 'http://live:8000', SPOOLMAN_MODE: 'manual' }) } },
+      b3d: { store: { pluginConfig: vi.fn().mockResolvedValue({ vars: { SPOOLMAN_SERVER: 'http://live:8000', SPOOLMAN_MODE: 'manual' } }) } },
     })
 
     await user.click(await screen.findByRole('button', { name: 'http://live:8000' }))

@@ -276,7 +276,7 @@ describe('switching to a plugin that shares settings with the one it replaces', 
   const TOOL_MAP_CARRY = { 'spools-and-tools': ['AFC_TOOLMAP_ASK'] }
 
   it('installs the new plugin with the value the old one ran, read before the old one comes off', async () => {
-    const pluginConfig = vi.fn().mockResolvedValue({ AFC_TOOLMAP_ASK: 'on' })
+    const pluginConfig = vi.fn().mockResolvedValue({ vars: { AFC_TOOLMAP_ASK: 'on' } })
     const uninstallBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
     const installBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
     const { user } = setup(<MigrateHarness specs={TOOL_MAP_SPECS} settingsToCarry={TOOL_MAP_CARRY} />, { b3d: { store: { pluginConfig, uninstallBatch, installBatch } } })

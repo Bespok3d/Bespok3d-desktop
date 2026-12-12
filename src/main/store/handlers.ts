@@ -82,8 +82,8 @@ export function registerStoreHandlers(getMainWindow: () => BrowserWindow): void 
     return { installedIds: parsed.installedIds, log }
   })
 
-  // The Config tab's tier-1 truth read: the vars the daemon persisted for this plugin, null when the
-  // daemon cannot vouch for one (unknown plugin, or a pre-0.12.12 daemon without the route).
+  // The Config tab's tier-1 truth read: the vars the daemon persisted for this plugin and the settings
+  // its installed version declares, null when the daemon cannot vouch for one (unknown plugin, or a pre-0.12.12 daemon without the route).
   handleFromApp('store:pluginConfig', (_ev, printerId: string, pluginId: string) =>
     fetchPluginConfig(getManagedRecord(printerId), pluginId, DAEMON_QUERY_TIMEOUT_MS),
   )

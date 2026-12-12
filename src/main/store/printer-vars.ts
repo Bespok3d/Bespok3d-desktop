@@ -14,7 +14,7 @@ interface PluginRequest {
 
 async function printerVarsOf(record: PrinterRecord, pluginId: string): Promise<PrinterVars> {
   return fetchPluginConfig(record, pluginId, DAEMON_QUERY_TIMEOUT_MS).then(
-    (saved) => saved ?? {},
+    (saved) => saved?.vars ?? {},
     (): PrinterVars => 'unreadable',
   )
 }

@@ -3,6 +3,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
 import { screen, act, waitFor, within } from '@testing-library/react'
+import type { PluginConfigResult } from '@bespok3d/contract'
 import { setup } from '../../../test/harness'
 import { makeT } from '../../../i18n'
 import { makePlugin, makeIndexEntry, makeInstallLog } from '../../../test/fixtures'
@@ -165,7 +166,7 @@ describe('PluginPanel settings before install', () => {
 
   const notifyField = { key: 'NOTIFY_URL', label: 'Notify address', type: 'text' as const, scope: 'global' as const, default: 'http://notify.local' }
 
-  function renderInstalled(pluginConfig: (printerId: string, pluginId: string) => Promise<Record<string, string> | null>, install: () => Promise<never>) {
+  function renderInstalled(pluginConfig: (printerId: string, pluginId: string) => Promise<PluginConfigResult | null>, install: () => Promise<never>) {
     return setup(
       <PluginPanel
         plugin={makePlugin({ id: 'demo', config: [hostField, notifyField] })}
@@ -178,7 +179,7 @@ describe('PluginPanel settings before install', () => {
 
   it('installs straight away on an installed plugin whose printer holds every setting', async () => {
     var install = vi.fn(() => new Promise<never>(function never() {}))
-    var pluginConfig = vi.fn().mockResolvedValue({ PANDA_HOST: 'panda.local', NOTIFY_URL: 'http://notify.local' })
+    var pluginConfig = vi.fn().mockResolvedValue({ vars: { PANDA_HOST: 'panda.local', NOTIFY_URL: 'http://notify.local' } })
     var { user } = renderInstalled(pluginConfig, install)
     await waitFor(() => expect(pluginConfig).toHaveBeenCalledWith('printer-1', 'demo'))
 
@@ -188,7 +189,7 @@ describe('PluginPanel settings before install', () => {
 
   it('opens the Config tab first when the printer holds no value for a setting a newer version added', async () => {
     var install = vi.fn(() => new Promise<never>(function never() {}))
-    var pluginConfig = vi.fn().mockResolvedValue({ PANDA_HOST: 'panda.local' })
+    var pluginConfig = vi.fn().mockResolvedValue({ vars: { PANDA_HOST: 'panda.local' } })
     var { user } = renderInstalled(pluginConfig, install)
     await waitFor(() => expect(pluginConfig).toHaveBeenCalledWith('printer-1', 'demo'))
     await act(async () => { await Promise.resolve() })

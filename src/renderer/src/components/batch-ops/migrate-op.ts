@@ -55,9 +55,9 @@ function memberInstallAfterRemoval(deps: MigrateDeps, printerId: string, specs: 
 // must not be overwritten when the switch runs.
 export async function withLeavingPluginSettings(printerId: string, migration: PluginMigration): Promise<PluginMigration> {
   if (!migration.settingsToCarry || carriesNoSettings(migration.settingsToCarry)) return migration
-  const leavingVars = await window.b3d.store.pluginConfig(printerId, migration.migratingPluginId)
+  const leavingConfig = await window.b3d.store.pluginConfig(printerId, migration.migratingPluginId)
 
-  return { ...migration, arrivingSpecs: withLeavingSettings(migration.arrivingSpecs, migration.settingsToCarry, leavingVars ?? {}), settingsToCarry: undefined }
+  return { ...migration, arrivingSpecs: withLeavingSettings(migration.arrivingSpecs, migration.settingsToCarry, leavingConfig?.vars ?? {}), settingsToCarry: undefined }
 }
 
 async function removeThenInstall(deps: MigrateDeps, printerId: string, migration: PluginMigration) {

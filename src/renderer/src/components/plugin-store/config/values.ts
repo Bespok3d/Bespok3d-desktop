@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { PluginConfigResult } from '@bespok3d/contract'
 import type { PluginConfigField } from '../../../data/types'
 import { typeDefault } from '../../../data/plugin-vars'
 
@@ -76,14 +77,22 @@ function printerAlwaysHolds(field: PluginConfigField): boolean {
   return field.required === true || field.default !== undefined
 }
 
+// A setting the installed version does not declare is one a newer version added. A daemon older than
+// that list (or one that cannot read the installed manifest) gives none, so the values it holds stand
+// in: it holds one for every setting its last install knew that it always holds a value for.
+function isAddedSetting(field: PluginConfigField, printerHeld: PluginConfigResult): boolean {
+  if (printerHeld.declared_settings) return !printerHeld.declared_settings.includes(field.key)
+
+  return printerAlwaysHolds(field) && !(field.key in printerHeld.vars)
+}
+
 // The settings the user has never been shown for this plugin on this printer. A fresh install has
-// shown none of them. An installed plugin holds a value for every such setting its last install knew,
-// so one with no value held is a setting a newer version added. With no word from the printer on what
-// it holds, none is counted.
-export function unseenSettings(fields: PluginConfigField[] | undefined, installed: boolean, heldValues?: Record<string, string>): PluginConfigField[] {
+// shown none of them; an installed plugin has shown all but those a newer version added. With no word
+// from the printer on what it holds, none is counted.
+export function unseenSettings(fields: PluginConfigField[] | undefined, installed: boolean, printerHeld?: PluginConfigResult): PluginConfigField[] {
   const askable = askableSettings(fields)
   if (!installed) return askable
-  if (!heldValues) return []
+  if (!printerHeld) return []
 
-  return askable.filter((field) => printerAlwaysHolds(field) && !(field.key in heldValues))
+  return askable.filter((field) => isAddedSetting(field, printerHeld))
 }

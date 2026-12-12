@@ -161,7 +161,7 @@ describe('runStoreInstall with settings the printer already holds', () => {
 
   it('fills a setting the app does not have from the printer, and keeps the app value over it', async () => {
     stubTheHappyPathAround(packageWith(HONEST_MANIFEST))
-    vi.mocked(fetchPluginConfig).mockResolvedValue({ SERVER: 'spoolman.example', PORT: '7912' })
+    vi.mocked(fetchPluginConfig).mockResolvedValue({ vars: { SERVER: 'spoolman.example', PORT: '7912' } })
     await installGuarded({} as BrowserWindow, 'printer-1', 'idle-timeout', { PORT: '7999' })
     const [, , , sentVars] = vi.mocked(installPlugin).mock.calls[0]
     expect(sentVars).toEqual({ SERVER: 'spoolman.example', PORT: '7999' })

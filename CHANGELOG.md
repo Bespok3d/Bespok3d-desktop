@@ -48,6 +48,10 @@ again. On Update all, a value you typed for the new plugin is no longer replaced
 When the app cannot read what the printer holds, an update now asks every setting the plugin needs,
 instead of letting the printer refuse it.
 
+With a printer that runs the newest Bespok3d service, an update now also names a new optional
+setting that has no default. A setting the plugin already had is no longer shown as new just
+because you left it empty.
+
 When several web UIs moved to free a port are refused, each one is named, not only the first. An
 updated web UI keeps its own port instead of being told another web UI holds it.
 

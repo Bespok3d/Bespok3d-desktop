@@ -119,7 +119,7 @@ describe('Update All carries the plugins that retired into a set', () => {
   })
 
   it('installs a replacement with the settings the retired plugin ran, where the user gave none', async () => {
-    const pluginConfig = vi.fn().mockResolvedValue({ AFC_TOOLMAP_ASK: 'on' })
+    const pluginConfig = vi.fn().mockResolvedValue({ vars: { AFC_TOOLMAP_ASK: 'on' } })
     const uninstallBatch = vi.fn().mockResolvedValue({ ok: true, results: [{ pluginId: 'afc-lite', ok: true, skipped: false, reason: '', log: [] }] })
     const installBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
     const updateBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })

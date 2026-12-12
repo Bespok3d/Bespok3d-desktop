@@ -48,13 +48,14 @@ export async function fetchDaemonStatus(record: PrinterRecord, timeoutMs?: numbe
 }
 
 // The user vars the daemon persisted for an installed plugin (its user_vars.json), the tier-1 truth
-// for the installed Config tab. A 404 means "no live value to vouch for": either the plugin dir is
-// unknown or the daemon predates 0.12.12-dev (no route), so both degrade to null, not an error.
-export async function fetchPluginConfig(record: PrinterRecord, pluginId: string, timeoutMs?: number): Promise<Record<string, string> | null> {
+// for the installed Config tab, with the settings its installed version declares. A 404 means "no live
+// value to vouch for": either the plugin dir is unknown or the daemon predates 0.12.12-dev (no route),
+// so both degrade to null, not an error.
+export async function fetchPluginConfig(record: PrinterRecord, pluginId: string, timeoutMs?: number): Promise<PluginConfigResult | null> {
   try {
     const text = await doRequest(record, 'GET', `/plugins/${pluginId}/config`, undefined, undefined, timeoutMs)
 
-    return (JSON.parse(text) as PluginConfigResult).vars
+    return JSON.parse(text) as PluginConfigResult
   } catch (error) {
     if (isNotFound(error)) return null
     throw error

@@ -3,7 +3,7 @@
 import { ipcRenderer } from 'electron'
 import { subscribe } from './subscribe'
 import type { ReleaseChannel } from '../main/settings'
-import type { CapabilitiesResult, InstallLog } from '@bespok3d/contract'
+import type { CapabilitiesResult, InstallLog, PluginConfigResult } from '@bespok3d/contract'
 import type { BatchResult } from '../main/daemon-client/batch-result'
 import type { PluginProgressEvent } from '../main/ipc'
 import type { PluginLogPush } from '../main/daemon-client/feeds/plugin-log'
@@ -18,7 +18,7 @@ export const storeApi = {
     ipcRenderer.invoke('store:uninstall', printerId, pluginId, cascade),
   reconfigure: (printerId: string, pluginId: string, vars: Record<string, string>): Promise<{ installedIds: string[]; log: InstallLog }> =>
     ipcRenderer.invoke('store:reconfigure', printerId, pluginId, vars),
-  pluginConfig: (printerId: string, pluginId: string): Promise<Record<string, string> | null> =>
+  pluginConfig: (printerId: string, pluginId: string): Promise<PluginConfigResult | null> =>
     ipcRenderer.invoke('store:pluginConfig', printerId, pluginId),
   recover: (printerId: string, rebootFollows = false): Promise<BatchResult> =>
     ipcRenderer.invoke('store:recover', printerId, rebootFollows),

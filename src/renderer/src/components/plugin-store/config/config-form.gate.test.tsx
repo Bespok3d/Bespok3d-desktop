@@ -27,7 +27,7 @@ function installedArea(onMultiVars: (values: Record<string, string>) => void, li
     />,
     {
       b3d: {
-        store: { pluginConfig: vi.fn().mockResolvedValue(live) },
+        store: { pluginConfig: vi.fn().mockResolvedValue({ vars: live }) },
       },
     },
   )

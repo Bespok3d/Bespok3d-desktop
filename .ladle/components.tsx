@@ -173,7 +173,7 @@ const catalogB3d = {
     // null, so a story can show the applied-marker and unknown tiers via the printer record alone.
     // Values are obviously-fake (RFC 2606 example domain), never a real deployment's address.
     pluginConfig: (_printerId: string, pluginId: string) =>
-      resolveAfter(pluginId === 'spoolman' ? { SPOOLMAN_SERVER: 'http://spoolman.example:7912', SPOOLMAN_MODE: 'auto' } : null),
+      resolveAfter(pluginId === 'spoolman' ? { vars: { SPOOLMAN_SERVER: 'http://spoolman.example:7912', SPOOLMAN_MODE: 'auto' } } : null),
     onPluginProgress: () => () => {},
     pluginCaptures: () => Promise.resolve(['[12:00:01] service started', '[12:00:04] listening on :7912']),
     watchPluginLog: () => Promise.resolve(),
