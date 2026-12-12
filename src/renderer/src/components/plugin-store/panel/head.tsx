@@ -51,11 +51,22 @@ export function PanelHead({ plugin, declaresRoot, installed, deactivated, hasUpd
         {deactivated && <StatusPill status="disabled" />}
         {hasUpdate && !deactivated && <StatusPill status="update" />}
         {installed && !deactivated && !hasUpdate && <StatusPill status="installed" />}
-        {declaresRoot && <span className="chip" title={t('store.runs_as_root_help')}>{t('store.runs_as_root')}</span>}
+        <RootChip declaresRoot={declaresRoot} />
         {plugin.signer && <span className="chip"><IconUsers size={12} /> {plugin.signer}</span>}
         {stat.publishedAt && <span className="chip">{t('store.published', { date: stat.publishedAt })}</span>}
         {stat.downloadCount != null && <span className="chip"><IconDownload size={12} /> {t('store.downloads', { count: stat.downloadCount })}</span>}
       </div>
     </div>
   )
+}
+
+// A list built before the builder stamped the flag does not say whether the plugin runs as root, so
+// that reads as a maybe: only a version that says it does not run as root shows no chip.
+function RootChip({ declaresRoot }: { declaresRoot?: boolean }) {
+  const { t } = useI18n()
+  if (declaresRoot === false) return null
+
+  if (declaresRoot) return <span className="chip" title={t('store.runs_as_root_help')}>{t('store.runs_as_root')}</span>
+
+  return <span className="chip" title={t('store.root_unknown_help')}>{t('store.root_unknown')}</span>
 }

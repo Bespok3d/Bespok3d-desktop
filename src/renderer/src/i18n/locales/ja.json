@@ -43,6 +43,8 @@
   "store.package_trust_help": "インストール時に記録された過去の署名証拠です。プリンター上の現在のバイト列は確認していません。",
   "store.runs_as_root": "root として実行",
   "store.runs_as_root_help": "このプラグインの一部のサービスはプリンターを完全に制御できる権限で動作します。",
+  "store.root_unknown": "root で実行される可能性",
+  "store.root_unknown_help": "リストにはこのプラグインのサービスが root で動作するかどうかが記載されていないため、プリンターを完全に制御できる可能性があります。",
   "cat.camera": "カメラ",
   "cat.filament": "フィラメント",
   "cat.screen": "スクリーン",

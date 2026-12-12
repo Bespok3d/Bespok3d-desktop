@@ -43,6 +43,8 @@
   "store.package_trust_help": "安装时记录的历史软件包签名证据；尚未检查打印机上的当前字节。",
   "store.runs_as_root": "以 root 身份运行",
   "store.runs_as_root_help": "此插件的某个服务以完全控制打印机的权限运行。",
+  "store.root_unknown": "可能以 root 身份运行",
+  "store.root_unknown_help": "列表未说明此插件的服务是否以 root 身份运行，因此它们可能完全控制打印机。",
   "cat.camera": "摄像头",
   "cat.filament": "耗材",
   "cat.screen": "屏幕",

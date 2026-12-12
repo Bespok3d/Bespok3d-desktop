@@ -7,7 +7,8 @@
 ### Plugins that run as root say so
 
 A plugin whose service runs with full control of the printer now shows "Runs as root" on its
-store page, before you install it. Plugins listed before this change show nothing yet.
+store page, before you install it. A plugin whose list does not say yet shows "May run as root",
+so it never looks safe by mistake. Until the plugin lists are rebuilt, that is every plugin.
 
 ### Plugin settings are asked before install
 

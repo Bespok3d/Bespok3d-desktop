@@ -10,8 +10,16 @@ const PLUGIN = makePlugin({ id: 'camera', title: 'Camera', trust: 'project' })
 
 export function PackageSignatureHistory() {
   return <div className="panel-stat-row">
-    <PanelHead plugin={PLUGIN} installed hasUpdate={false} packageTrust="project" />
-    <PanelHead plugin={PLUGIN} installed hasUpdate={false} packageTrust="unknown" />
-    <PanelHead plugin={PLUGIN} installed hasUpdate={false} />
+    <PanelHead plugin={PLUGIN} installed hasUpdate={false} declaresRoot={false} packageTrust="project" />
+    <PanelHead plugin={PLUGIN} installed hasUpdate={false} declaresRoot={false} packageTrust="unknown" />
+    <PanelHead plugin={PLUGIN} installed hasUpdate={false} declaresRoot={false} />
+  </div>
+}
+
+export function RootChip() {
+  return <div className="panel-stat-row">
+    <PanelHead plugin={PLUGIN} installed={false} hasUpdate={false} declaresRoot />
+    <PanelHead plugin={PLUGIN} installed={false} hasUpdate={false} declaresRoot={false} />
+    <PanelHead plugin={PLUGIN} installed={false} hasUpdate={false} />
   </div>
 }

@@ -43,6 +43,8 @@
   "store.package_trust_help": "설치 시 기록된 과거 패키지 서명 증거입니다. 프린터의 현재 바이트는 확인하지 않았습니다.",
   "store.runs_as_root": "root로 실행",
   "store.runs_as_root_help": "이 플러그인의 한 서비스가 프린터에 대한 전체 권한으로 실행됩니다.",
+  "store.root_unknown": "root로 실행될 수 있음",
+  "store.root_unknown_help": "목록에 이 플러그인의 서비스가 root로 실행되는지 나와 있지 않아, 프린터에 대한 전체 권한을 가질 수 있습니다.",
   "cat.camera": "카메라",
   "cat.filament": "필라멘트",
   "cat.screen": "화면",

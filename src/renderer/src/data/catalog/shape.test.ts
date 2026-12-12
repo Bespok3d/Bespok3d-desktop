@@ -5,7 +5,7 @@ import { docFor, indexToPlugins, indexToCollections } from './shape'
 import { isLocalRegistry } from './local-source'
 import { makeIndexEntry, makeCollectionEntry } from '../../test/fixtures'
 import { NO_PLUGIN_SOURCES } from '../../test/plugin-sources'
-import type { SourceRow } from '../types'
+import type { IndexEntry, SourceRow } from '../types'
 
 describe('source names on offered versions', () => {
   it('keeps the readable Staging source name despite both branches using index.json', () => {
@@ -259,10 +259,19 @@ describe('a plugin whose service runs as root', () => {
     expect(plugin.declaresRoot).toBe(true)
   })
 
-  it('claims nothing for a list built before the flag existed', () => {
-    const [plugin] = indexToPlugins([makeIndexEntry()], [])
+  it('keeps a list built before the flag existed apart from one that says no root', () => {
+    const [unstamped] = indexToPlugins([makeIndexEntry()], [])
+    const [confined] = indexToPlugins([makeIndexEntry({ declares_root: false })], [])
 
-    expect(plugin.declaresRoot).toBe(false)
+    expect(unstamped.declaresRoot).toBeUndefined()
+    expect(confined.declaresRoot).toBe(false)
+  })
+
+  it('reads a malformed flag as the list not saying', () => {
+    const malformed = { declares_root: 'false' } as unknown as Partial<IndexEntry>
+    const [plugin] = indexToPlugins([makeIndexEntry(malformed)], [])
+
+    expect(plugin.declaresRoot).toBeUndefined()
   })
 
   it('keeps each version\'s own root flag, since one version can run as root and another not', () => {
@@ -270,6 +279,6 @@ describe('a plugin whose service runs as root', () => {
     const localBuild = makeIndexEntry({ version: '1.1.0', registry_url: '/Users/dev/local/index.json', declares_root: true })
     const [plugin] = indexToPlugins([{ ...published, variants: [published, localBuild] }], [])
 
-    expect(plugin.sources.map((source) => source.declaresRoot)).toEqual([false, true])
+    expect(plugin.sources.map((source) => source.declaresRoot)).toEqual([undefined, true])
   })
 })

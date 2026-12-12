@@ -100,7 +100,7 @@ describe('PanelHead version line while browsing a plugin whose repo has released
   })
 })
 
-function renderRootPanel(declaresRoot: boolean) {
+function renderRootPanel(declaresRoot: boolean | undefined) {
   return setup(
     <PluginPanel
       plugin={makePlugin({ id: 'remote-agent', title: 'Remote agent', sources: [makeSource({ declaresRoot })] })}
@@ -115,11 +115,19 @@ describe('a plugin whose service runs as root', () => {
   it('names root as a permission before install', () => {
     renderRootPanel(true)
     expect(document.querySelector('.panel-stat-row')?.textContent).toContain('Runs as root')
+    expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('May run as root')
     expect(document.querySelector('.panel-stat-row [title*="full control of the printer"]')).toBeInTheDocument()
   })
 
   it('shows no root chip for a plugin that does not run as root', () => {
     renderRootPanel(false)
     expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('Runs as root')
+    expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('May run as root')
+  })
+
+  it('does not read as safe when the list does not say', () => {
+    renderRootPanel(undefined)
+    expect(document.querySelector('.panel-stat-row')?.textContent).toContain('May run as root')
+    expect(document.querySelector('.panel-stat-row [title*="may have full control of the printer"]')).toBeInTheDocument()
   })
 })

@@ -43,6 +43,8 @@
   "store.package_trust_help": "Historischer Paketsignatur-Nachweis von der Installation; aktuelle Druckerbytes wurden nicht geprüft.",
   "store.runs_as_root": "Läuft als root",
   "store.runs_as_root_help": "Ein Dienst dieses Plugins läuft mit voller Kontrolle über den Drucker.",
+  "store.root_unknown": "Läuft evtl. als root",
+  "store.root_unknown_help": "Die Liste sagt nicht, ob die Dienste dieses Plugins als root laufen. Sie könnten volle Kontrolle über den Drucker haben.",
   "cat.camera": "Kamera",
   "cat.filament": "Filament",
   "cat.screen": "Bildschirm",

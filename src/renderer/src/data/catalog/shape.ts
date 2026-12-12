@@ -126,8 +126,14 @@ function entryToSource(variant: IndexEntry, labels: Record<string, string>): Plu
     description: variant.description,
     docUrl: fetchableDocUrl(variant.doc_url),
     changelogUrl: fetchableDocUrl(variant.changelog_url),
-    declaresRoot: variant.declares_root === true,
+    declaresRoot: rootFlagOf(variant.declares_root),
   }
+}
+
+// A list from anyone can carry any value. Only a real yes or no counts; anything else is "the list
+// does not say", which the store shows as a maybe, never as safe.
+function rootFlagOf(declaresRoot: unknown): boolean | undefined {
+  return typeof declaresRoot === 'boolean' ? declaresRoot : undefined
 }
 
 // A plugin and a collection declare a change of shape the same way, so the same mapping serves both:
@@ -193,7 +199,7 @@ function entryToPlugin(entry: IndexEntry, labels: Record<string, string>): Plugi
     config: settingFields(entry.config, entry.requires?.variables),
     minDaemonVersion: entry.min_daemon_version,
     systemPackage: entry.system_package === true,
-    declaresRoot: entry.declares_root === true,
+    declaresRoot: rootFlagOf(entry.declares_root),
     macros: entry.macros,
     log: entry.log,
     sources: (entry.variants ?? [entry]).map((variant) => entryToSource(variant, labels)),

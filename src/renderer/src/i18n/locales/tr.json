@@ -43,6 +43,8 @@
   "store.package_trust_help": "Kurulumda kaydedilen geçmiş paket imza kanıtı; yazıcıdaki mevcut baytlar kontrol edilmedi.",
   "store.runs_as_root": "Root olarak çalışır",
   "store.runs_as_root_help": "Bu eklentinin bir hizmeti yazıcı üzerinde tam yetkiyle çalışır.",
+  "store.root_unknown": "Root olarak çalışabilir",
+  "store.root_unknown_help": "Liste, bu eklentinin hizmetlerinin root olarak çalışıp çalışmadığını belirtmiyor; yazıcı üzerinde tam yetkiye sahip olabilirler.",
   "cat.camera": "Kamera",
   "cat.filament": "Filament",
   "cat.screen": "Ekran",
