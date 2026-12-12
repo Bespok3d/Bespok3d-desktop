@@ -36,6 +36,19 @@ install shows, filled in with a good start and each with a line that explains it
 starts on a port of its own. A port another web UI already uses is refused there, with its
 name, instead of being changed behind your back.
 
+A plugin that comes along because another one needs it now shows its settings on the same screen,
+so a value it needs is asked before the install.
+
+Switching to a plugin that replaces another, from the printer's notice, now asks for a setting the
+new plugin needs before the switch. A setting the old plugin already had is carried over, not asked
+again. On Update all, a value you typed for the new plugin is no longer replaced by the old one.
+
+When the app cannot read what the printer holds, an update now asks every setting the plugin needs,
+instead of letting the printer refuse it.
+
+When several web UIs moved to free a port are refused, each one is named, not only the first. An
+updated web UI keeps its own port instead of being told another web UI holds it.
+
 ### Passwords stay hidden
 
 A plugin can mark a setting as secret, like a password or a token. It is then typed in a password
