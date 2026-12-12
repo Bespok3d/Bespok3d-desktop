@@ -71,6 +71,11 @@ The rules a printer adapter talks to the app with now come from one published pa
 release the adapters are built against. Before, the app read its own working copy, which could drift
 from what the adapters used. Nothing changes on screen.
 
+### The adapter built into the app matches the published builder
+
+The app now checks the adapter it carries against the builder release that builds adapters, so the
+two cannot drift apart. Nothing changes on screen.
+
 ### Printer passwords and tokens are kept private on your computer
 
 The files that hold each printer's access token, certificate and access key, and the git host
