@@ -105,6 +105,13 @@ never ran there. The tests also take the daemon's sample answers from the publis
 app no longer needs a copy of the daemon beside it. The test that tries to break out of the adapter
 sandbox now runs on Linux too, with the sandbox switched on. Nothing changes on screen.
 
+### A fresh install of the source starts the app again
+
+Installing the app's source from scratch left out Electron, the program the app runs in, so the
+app could not start in development. The install now fetches it every time. A part that wants to
+run a setup step while it installs must now be allowed or refused by name, or the install stops and
+says which one, instead of running it with only a note.
+
 ### Printer passwords and tokens are kept private on your computer
 
 The files that hold each printer's access token, certificate and access key, and the git host

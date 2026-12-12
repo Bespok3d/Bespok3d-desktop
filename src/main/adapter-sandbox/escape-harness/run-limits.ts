@@ -28,7 +28,7 @@ export const SANDBOX_OFF_STEP_LIMIT_MS = ESCAPE_STEP_LIMIT_MS
 const SCENARIO_OPEN_LIMIT_MS = 2 * IDENTITY_READ_LIMIT_MS + 2 * HANDSHAKE_LIMIT_MS
 // Electron starts and quits in 250 to 450 ms on the development Mac; this leaves room for a machine
 // many times slower or busier.
-const ELECTRON_START_AND_QUIT_MS = 30_000
+export const ELECTRON_START_AND_QUIT_MS = 30_000
 
 function scenarioLimitMs(stepLimitMs: number): number {
   return SCENARIO_OPEN_LIMIT_MS + stepLimitMs + TEARDOWN_SETTLE_MS + RENDERER_EXIT_LIMIT_MS

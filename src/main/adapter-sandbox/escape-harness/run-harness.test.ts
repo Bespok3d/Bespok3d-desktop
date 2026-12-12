@@ -10,15 +10,16 @@ import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { runHarness } from './run-harness'
-import { harnessRunLimitMs } from './run-limits'
+import { ELECTRON_START_AND_QUIT_MS } from './run-limits'
 
 // Electron needs a display on Linux; CI runs it only where xvfb is set up and says so.
 const HARNESS_CAN_RUN = process.platform === 'darwin' || process.env.B3D_SANDBOX_HARNESS === '1'
 const SHORT_RUN_LIMIT_MS = 2000
 const STOPPED_RUN_TEST_LIMIT_MS = 30_000
-// A run that quits by itself gets the real run limit: a short one would stop a slow start on a busy
-// machine and report a timeout instead of the missing report this test is about.
-const SILENT_QUIT_RUN_LIMIT_MS = harnessRunLimitMs('sandboxed')
+// A run that quits by itself runs no scenario, so it gets the harness's own budget for starting and
+// quitting Electron: a shorter one would stop a slow start on a busy machine and report a timeout
+// instead of the missing report this test is about.
+const SILENT_QUIT_RUN_LIMIT_MS = ELECTRON_START_AND_QUIT_MS
 // The test outlasts the run limit, so a stopped run fails with the harness's own message.
 const SILENT_QUIT_TEST_LIMIT_MS = SILENT_QUIT_RUN_LIMIT_MS + STOPPED_RUN_TEST_LIMIT_MS
 // An Electron main that never writes a report and never quits; no dock icon on macOS.

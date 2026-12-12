@@ -5,6 +5,7 @@
   "main": "./out/main/index.js",
   "author": "unlucio",
   "scripts": {
+    "postinstall": "install-electron",
     "predev": "sh ./scripts/name-dev-electron-bundle.sh; sh ./scripts/pack-plugins.sh || true",
     "dev": "electron-vite dev",
     "predev:simulate": "sh ./scripts/name-dev-electron-bundle.sh; sh ./scripts/pack-plugins.sh || true",
@@ -93,7 +94,13 @@
     "vitest": "^4.1.12"
   },
   "allowScripts": {
-    "electron@43.4.1": true
+    "@swc/core": false,
+    "cpu-features": false,
+    "electron-winstaller": false,
+    "esbuild": false,
+    "fsevents": false,
+    "msw": false,
+    "ssh2": false
   },
   "overrides": {
     "qs": "^6.16.1"

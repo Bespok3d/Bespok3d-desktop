@@ -6,7 +6,9 @@
 // come from the shared gate-lib.sh, which writes to a file of each run's own. This proves the gate
 // loads them from there and keeps no copy or fixed path of its own. CI once ran the gate in its
 // changed-files mode, which on a fresh checkout runs no tests, and never ran the sandbox escape harness
-// on Linux; the last tests prove the pull request gate runs everything, the harness included.
+// on Linux; the workflow tests prove the pull request gate runs everything, the harness included. Under
+// pipefail, a pipe into `grep -q` fails when grep stops reading early, so a long changed-file list could
+// skip the checks it should start; the last test keeps that pipe out.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -63,4 +65,8 @@ test('the pull request gate switches the sandbox escape harness on', () => {
 
 test('the pull request gate lets Chromium create the namespaces its sandbox needs', () => {
   assert.match(PR_GATE_WORKFLOW, /^\s+run: sudo sysctl -w kernel\.apparmor_restrict_unprivileged_userns=0$/m)
+})
+
+test('the gate reads the changed-file list without a pipe into an early-exit grep', () => {
+  assert.doesNotMatch(GATE_SCRIPT, /"\$CHANGED" \| grep (-[A-Za-z]*[qm]|--quiet|--silent|--max-count)/)
 })

@@ -54,8 +54,8 @@ if [ "$MODE" = "smart" ]; then
                       git -C "$REPO_ROOT" ls-files --others --exclude-standard --; } 2>/dev/null )"
         RUN_TS=0
         RUN_SHELL=0
-        if printf '%s\n' "$CHANGED" | grep -Eq '^(src|tests|e2e)/|\.(json|mjs)$'; then RUN_TS=1; fi
-        if printf '%s\n' "$CHANGED" | grep -Eq '^scripts/'; then RUN_SHELL=1; fi
+        if grep -Eq '^(src|tests|e2e)/|\.(json|mjs)$' <<< "$CHANGED"; then RUN_TS=1; fi
+        if grep -Eq '^scripts/' <<< "$CHANGED"; then RUN_SHELL=1; fi
     else
         echo "  smart gate: git/base-ref unavailable, running the full gate"
         MODE="full"
@@ -116,7 +116,7 @@ if [ "$RUN_TS" -eq 1 ]; then
     # when nothing lintable changed or the eslint config itself changed (then the whole tree re-lints).
     ESLINT_SCOPED=0
     APP_LINT_FILES=()
-    if [ "$MODE" = "smart" ] && ! printf '%s\n' "$CHANGED" | grep -q '^eslint.config.mjs$'; then
+    if [ "$MODE" = "smart" ] && ! grep -q '^eslint.config.mjs$' <<< "$CHANGED"; then
         while IFS= read -r changedFile; do
             [ -n "$changedFile" ] || continue
             if [ -f "$APP_DIR/$changedFile" ]; then APP_LINT_FILES+=("$changedFile"); fi
@@ -154,6 +154,7 @@ em_dash_check \
     "$REPO_ROOT/CLAUDE.md" "$REPO_ROOT/AGENTS.md" "$REPO_ROOT/README.md"
 workflow_pinning_check "$REPO_ROOT"
 run_check "shared contract from npm" node --test "$REPO_ROOT/scripts/test/contract-from-npm.test.mjs"
+run_check "dependency install scripts" node --test "$REPO_ROOT/scripts/test/install-scripts.test.mjs"
 run_check "cleanup ratchet"       node "$REPO_ROOT/tools/ratchet.mjs"
 run_check "component inventory fresh" node "$REPO_ROOT/scripts/component-inventory.mjs" --check
 
