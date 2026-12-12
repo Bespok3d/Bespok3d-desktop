@@ -147,6 +147,21 @@ describe('openAdapterPackage, on the description it must carry', () => {
     await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('carries no readable adapter description')
   })
 
+  it('hands back the discovery rules the manifest carries', async () => {
+    const discovery = [{ model: 'acme' }]
+    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { discovery } }, orgKey)
+
+    const opened = await openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)
+
+    expect(opened.discovery).toEqual(discovery)
+  })
+
+  it('refuses a package whose discovery list is unreadable', async () => {
+    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { discovery: [{ mdns: '_acme._tcp' }] } }, orgKey)
+
+    await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('has an unreadable discovery list')
+  })
+
   it('refuses a package whose jobs name a step its client does not serve', async () => {
     const lifecycle = { deactivate: ['wipe-printer'], reactivate: [], remove: [], reboot: [] }
     const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { adapter: { ...adapterDescriptionKey(), lifecycle } } }, orgKey)

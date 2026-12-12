@@ -57,8 +57,8 @@ function mockKeys(override: Partial<B3d['keys']> = {}): B3d['keys'] {
 function registeredAdapters(): AdapterInfo[] {
   return [
     makeAdapterInfo(),
-    makeAdapterInfo({ id: 'voron-24', title: 'Voron 2.4', vendor: 'Voron Design', description: 'Stock Klipper adapter for a Voron 2.4.' }),
-    makeAdapterInfo({ id: 'klipper-generic', title: 'Klipper: generic', vendor: 'Any maker', description: 'Stock Klipper adapter for any Klipper on Linux printer.' }),
+    makeAdapterInfo({ id: 'voron-24', title: 'Voron 2.4', vendor: 'Voron Design', description: 'Stock Klipper adapter for a Voron 2.4.', discovery: [{ model: 'voron 2.4' }, { host: 'voron24' }] }),
+    makeAdapterInfo({ id: 'klipper-generic', title: 'Klipper: generic', vendor: 'Any maker', description: 'Stock Klipper adapter for any Klipper on Linux printer.', discovery: [{ service: 'moonraker' }, { service: 'klipper' }] }),
   ]
 }
 

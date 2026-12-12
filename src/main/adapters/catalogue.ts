@@ -4,7 +4,7 @@
 // carries. Filled at startup from the copies this computer holds and updated each time a copy is
 // proved, so the screens read it synchronously. An adapter the list dropped and nobody uses leaves it.
 import type { AdapterStepInfo } from '@bespok3d/contract/adapter-sdk'
-import type { AdapterDefaults, AdapterEnvVar } from '@bespok3d/contract/adapter-sdk'
+import type { AdapterDefaults, AdapterDiscoveryRule, AdapterEnvVar } from '@bespok3d/contract/adapter-sdk'
 import type { OpenedAdapter } from './adapter-package'
 import { adapterOfferFor } from './offers'
 import type { AdapterOffer } from './offers'
@@ -33,6 +33,8 @@ export interface AdapterInfo {
   defaults: AdapterDefaults
   envVars: AdapterEnvVar[]
   enrollSteps: AdapterStepInfo[]
+  // How the scan recognizes this adapter's printers, from the adapter's own manifest.
+  discovery: AdapterDiscoveryRule[]
   // What the official list offers the user for this adapter, until they act on it.
   offer?: AdapterOffer
 }
@@ -86,6 +88,7 @@ function catalogueEntryOf(opened: OpenedAdapter): CatalogueAdapter {
     defaults: metadata.defaults,
     envVars: metadata.envVars,
     enrollSteps: metadata.enrollSteps.flatMap((stepId) => metadata.steps.filter((step) => step.id === stepId)),
+    discovery: opened.discovery,
     workspaceRoot: metadata.workspaceRoot,
   }
 }

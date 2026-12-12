@@ -9,6 +9,12 @@
 A plugin whose service runs with full control of the printer now shows "Runs as root" on its
 store page, before you install it. Plugins listed before this change show nothing yet.
 
+### New printer kinds need no app update
+
+When you add a printer the scan found, the app picks its adapter from what each adapter says
+about its own printers. A new kind of printer is recognized as soon as its adapter is out, with
+no app update.
+
 ### Plugin settings are asked before install
 
 Pressing Install on a plugin that needs settings now opens its settings first, so you can fill

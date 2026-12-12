@@ -20,21 +20,35 @@ function mainsailOs(): DiscoveredPrinterRecord {
 function threeAdapters(): AdapterInfo[] {
   return [
     makeAdapterInfo(),
-    makeAdapterInfo({ id: 'voron-24', title: 'Voron 2.4', vendor: 'Voron Design' }),
-    makeAdapterInfo({ id: 'klipper-generic', title: 'Klipper: generic', vendor: 'Bespok3d' }),
+    makeAdapterInfo({ id: 'voron-24', title: 'Voron 2.4', vendor: 'Voron Design', discovery: [{ model: 'voron 2.4' }] }),
+    makeAdapterInfo({ id: 'klipper-generic', title: 'Klipper: generic', vendor: 'Bespok3d', discovery: [{ service: 'moonraker' }, { service: 'klipper' }] }),
   ]
 }
 
-// Picking a device pre-fills the adapter field from the device's own identity, checked against the
-// adapters this build registered. Its own group: the rest of the form does not take part in it.
+function acmeX1(): DiscoveredPrinterRecord {
+  return { id: 'a-1', host: 'acme.local', ip: '192.0.2.9', model: 'Acme X1', vendor: 'Acme', service: '_moonraker._tcp' }
+}
+
+// Picking a device pre-fills the adapter field from the discovery rules each adapter's manifest
+// carries. Its own group: the rest of the form does not take part in it.
 describe('useAddPrinterForm adapter pre-selection', () => {
-  it('guesses the adapter from a picked device', () => {
+  it('matches the adapter from a picked device', () => {
     const { result } = renderHook(() => useAddPrinterForm('scan', undefined, [voron()], threeAdapters()))
     expect(result.current.adapterId).toBe('snapmaker-u1')
 
     act(() => result.current.setPicked(voron()))
 
     expect(result.current.adapterId).toBe('voron-24')
+  })
+
+  // The app knows nothing about this printer kind: only the adapter's own rule names it.
+  it('pre-selects an adapter the app has never heard of, from its own discovery rule', () => {
+    const adapters = [...threeAdapters(), makeAdapterInfo({ id: 'acme-x1', title: 'Acme X1', vendor: 'Acme', discovery: [{ model: 'acme' }] })]
+    const { result } = renderHook(() => useAddPrinterForm('scan', undefined, [acmeX1()], adapters))
+
+    act(() => result.current.setPicked(acmeX1()))
+
+    expect(result.current.adapterId).toBe('acme-x1')
   })
 
   it('pre-selects the generic Klipper adapter for a MainsailOS shaped device', () => {
@@ -45,9 +59,9 @@ describe('useAddPrinterForm adapter pre-selection', () => {
     expect(result.current.adapterId).toBe('klipper-generic')
   })
 
-  // The guess is a guess: a build that never registered the guessed adapter must not pre-select it,
-  // or Add hands enrollment an id it will fail to look up.
-  it('falls back to the first registered adapter when the guess is not one of them', () => {
+  // A device no listed adapter recognizes must not pre-select an id that is not there, or Add hands
+  // enrollment an id it will fail to look up.
+  it('falls back to the first registered adapter when none of them recognizes the device', () => {
     const onlyTheU1 = [makeAdapterInfo()]
     const { result } = renderHook(() => useAddPrinterForm('scan', undefined, [voron()], onlyTheU1))
 

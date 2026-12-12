@@ -11,6 +11,14 @@ beforeEach(async () => {
   catalogue = await import('./catalogue')
 })
 
+describe('adapter catalogue discovery', () => {
+  it('carries the discovery rules of the adapter, so the scan can recognize its printers', () => {
+    catalogue.rememberAdapter(openedAdapterFixture('acme-printer', '1.0.0'))
+
+    expect(catalogue.getAdapter('acme-printer')?.discovery).toEqual([{ model: 'acme' }])
+  })
+})
+
 describe('adapter catalogue', () => {
   it('knows nothing about an adapter no copy described', () => {
     expect(catalogue.getAdapter('never-seen')).toBeUndefined()
