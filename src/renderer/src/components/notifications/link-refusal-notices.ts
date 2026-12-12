@@ -10,7 +10,7 @@ export interface RefusedLink {
 }
 
 const BODY_KEY_BY_REASON: Record<LinkRefusal['reason'], string> = {
-  'not-web': 'notif.link_refused.body.not_web',
+  'not-allowed': 'notif.link_refused.body.not_allowed',
   'open-failed': 'notif.link_refused.body.open_failed',
 }
 

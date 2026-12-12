@@ -838,7 +838,7 @@
   "notif.screen_stuck_reboot.title": "{name} restarted itself",
   "notif.screen_stuck_reboot.body": "Its screen was stuck, so the printer restarted to fix it.",
   "notif.link_refused.title": "Link not opened",
-  "notif.link_refused.body.not_web": "Bespok3d opens only web links (http and https). It did not open {link}.",
+  "notif.link_refused.body.not_allowed": "Bespok3d opens only web links (http and https) and mail links. It did not open {link}.",
   "notif.link_refused.body.open_failed": "Your computer could not open {link}.",
   "notif.secret_unreadable.title": "Saved sign-in cannot be read",
   "notif.secret_unreadable.body": "Your saved sign-in is on this computer but Bespok3d cannot read it, so private lists and publishing do not work. Sign in again to fix it.",

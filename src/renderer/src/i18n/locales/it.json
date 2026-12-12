@@ -877,7 +877,7 @@
   "notif.screen_stuck_reboot.title": "{name} si è riavviata da sola",
   "notif.screen_stuck_reboot.body": "Lo schermo era bloccato, quindi la stampante si è riavviata per risolvere.",
   "notif.link_refused.title": "Link non aperto",
-  "notif.link_refused.body.not_web": "Bespok3d apre solo link web (http e https). Non ha aperto {link}.",
+  "notif.link_refused.body.not_allowed": "Bespok3d apre solo link web (http e https) e link email. Non ha aperto {link}.",
   "notif.link_refused.body.open_failed": "Il tuo computer non è riuscito ad aprire {link}.",
   "notif.secret_unreadable.title": "Impossibile leggere l'accesso salvato",
   "notif.secret_unreadable.body": "Il tuo accesso salvato è su questo computer ma Bespok3d non riesce a leggerlo, quindi le liste private e la pubblicazione non funzionano. Accedi di nuovo per risolvere.",

@@ -29,16 +29,16 @@ function renderCenter(unreadableAtStart: string[] = []) {
 beforeEach(() => localStorage.clear())
 
 describe('a link the app did not open', () => {
-  it('tells the user that only web links open', async () => {
+  it('tells the user which links open', async () => {
     const { user, emit } = renderCenter()
     const bell = await screen.findByRole('button', { name: /notifications/i })
 
-    act(() => emit.linkRefused({ link: 'file:///etc/passwd', reason: 'not-web' }))
+    act(() => emit.linkRefused({ link: 'smb://evil/share', reason: 'not-allowed' }))
     expect(await within(bell).findByText('1')).toBeInTheDocument()
     await user.click(bell)
 
     expect(await screen.findByText(en('notif.link_refused.title'))).toBeInTheDocument()
-    expect(screen.getByText('file:///etc/passwd')).toBeInTheDocument()
+    expect(screen.getByText('smb://evil/share')).toBeInTheDocument()
   })
 
   it('keeps one notice for each refused link', async () => {

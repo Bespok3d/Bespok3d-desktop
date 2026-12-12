@@ -877,7 +877,7 @@
   "notif.screen_stuck_reboot.title": "{name} 已自动重启",
   "notif.screen_stuck_reboot.body": "屏幕卡住了，打印机已自动重启来修复。",
   "notif.link_refused.title": "未打开链接",
-  "notif.link_refused.body.not_web": "Bespok3d 只打开网页链接(http 和 https)。没有打开 {link}。",
+  "notif.link_refused.body.not_allowed": "Bespok3d 只打开网页链接(http 和 https)和邮件链接。没有打开 {link}。",
   "notif.link_refused.body.open_failed": "你的电脑无法打开 {link}。",
   "notif.secret_unreadable.title": "无法读取已保存的登录",
   "notif.secret_unreadable.body": "你保存的登录在这台电脑上,但 Bespok3d 无法读取,因此私有列表和发布无法使用。重新登录即可修复。",

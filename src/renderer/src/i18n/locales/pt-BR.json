@@ -867,7 +867,7 @@
   "notif.screen_stuck_reboot.title": "{name} reiniciou sozinha",
   "notif.screen_stuck_reboot.body": "A tela estava travada, então a impressora reiniciou para corrigir.",
   "notif.link_refused.title": "Link não aberto",
-  "notif.link_refused.body.not_web": "O Bespok3d abre apenas links da web (http e https). Ele não abriu {link}.",
+  "notif.link_refused.body.not_allowed": "O Bespok3d abre apenas links da web (http e https) e links de e-mail. Ele não abriu {link}.",
   "notif.link_refused.body.open_failed": "Seu computador não conseguiu abrir {link}.",
   "notif.secret_unreadable.title": "Não é possível ler o login salvo",
   "notif.secret_unreadable.body": "Seu login salvo está neste computador, mas o Bespok3d não consegue lê-lo, então listas privadas e a publicação não funcionam. Entre de novo para corrigir.",

@@ -877,7 +877,7 @@
   "notif.screen_stuck_reboot.title": "{name} が自動で再起動しました",
   "notif.screen_stuck_reboot.body": "画面がフリーズしたため、プリンターが自動で再起動して直しました。",
   "notif.link_refused.title": "リンクを開きませんでした",
-  "notif.link_refused.body.not_web": "Bespok3d が開くのは Web リンク(http と https)だけです。{link} は開きませんでした。",
+  "notif.link_refused.body.not_allowed": "Bespok3d が開くのは Web リンク(http と https)とメールリンクだけです。{link} は開きませんでした。",
   "notif.link_refused.body.open_failed": "コンピューターが {link} を開けませんでした。",
   "notif.secret_unreadable.title": "保存されたサインインを読み取れません",
   "notif.secret_unreadable.body": "保存されたサインインはこのコンピューターにありますが、Bespok3d が読み取れないため、非公開リストと公開が動作しません。もう一度サインインして直してください。",

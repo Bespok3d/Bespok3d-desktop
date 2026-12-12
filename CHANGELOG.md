@@ -140,10 +140,12 @@ The files that hold each printer's access token, certificate and access key, and
 token, can now be read only by your own user account. Files saved by an older version are fixed
 the first time the new version starts.
 
-### Links open only in your browser
+### Links open only in your browser or mail app
 
-The app now opens only web links (http and https) outside itself. Any other kind of link, such as
-a file on your computer or a network share, is refused.
+The app now opens only web links (http and https) and mail links outside itself. A mail link opens
+your mail app, unless it asks to attach a file, which is refused. Any other kind of link, such as a
+network share, is refused. A link to a file on your computer, such as a relative link in a plugin's
+description, opens nothing, with no notice.
 
 ### A safer main window
 
@@ -155,14 +157,18 @@ window, opens in your browser instead.
 
 ### A link that does not open tells you why
 
-When the app does not open a link, the bell now says so and shows the link: either it is not a web
-link, or your computer could not open it. Before, nothing happened.
+When the app does not open a link, the bell now says so and shows the link: either the app does not
+open that kind of link, or your computer could not open it. Before, nothing happened. A link to a
+file on your computer is the one exception: it opens nothing, with no notice.
 
 ### A saved sign-in that cannot be read is reported
 
 When your GitHub or Gitea sign-in is saved on this computer but cannot be read, the bell now says
 so, and its "Sign in again" button opens the place to sign in. Before, private lists and publishing
 just stopped working, with no reason given.
+
+The bell speaks only of the sign-in this version uses. With a shared sign-in, a sign-in that only
+another Bespok3d version uses is not reported here.
 
 ### One sign-in for live and Staging
 

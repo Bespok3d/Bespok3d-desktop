@@ -877,7 +877,7 @@
   "notif.screen_stuck_reboot.title": "{name} 프린터가 자동으로 다시 시작했습니다",
   "notif.screen_stuck_reboot.body": "화면이 멈춰서 프린터가 문제를 고치려고 자동으로 다시 시작했습니다.",
   "notif.link_refused.title": "링크를 열지 않음",
-  "notif.link_refused.body.not_web": "Bespok3d는 웹 링크(http 및 https)만 엽니다. {link}은(는) 열지 않았습니다.",
+  "notif.link_refused.body.not_allowed": "Bespok3d는 웹 링크(http 및 https)와 메일 링크만 엽니다. {link}은(는) 열지 않았습니다.",
   "notif.link_refused.body.open_failed": "컴퓨터가 {link}을(를) 열지 못했습니다.",
   "notif.secret_unreadable.title": "저장된 로그인을 읽을 수 없음",
   "notif.secret_unreadable.body": "저장된 로그인이 이 컴퓨터에 있지만 Bespok3d가 읽을 수 없어 비공개 목록과 게시가 작동하지 않습니다. 다시 로그인하면 해결됩니다.",

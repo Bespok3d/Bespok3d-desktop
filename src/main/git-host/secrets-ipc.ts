@@ -3,16 +3,15 @@
 import type { BrowserWindow } from 'electron'
 import { handleFromApp } from '../app-ipc'
 import { activeConnector } from './index'
-import { load } from './keychain'
-import { isSecretStorageMode, secretStorageMode, storeFor } from './secret-storage-mode'
+import { isSecretStorageMode, secretStorageMode } from './secret-storage-mode'
 import { switchSecretStorage } from './secret-storage-switch'
 import type { SecretStorageMode } from './secret-storage-mode'
 import { onUnreadableSecretsChange, unreadableSecrets } from './unreadable-secrets'
 
-// Every saved secret is read once, so one that cannot be read is known before anything asks for it.
-// The sign-in of the active host is read by name as well: a damaged shared file names no secret.
+// Only the sign-in of this version's git host is read. The notice's "Sign in again" fixes only that
+// one, and the shared file may hold sign-ins of other Bespok3d versions that this one never uses. It is
+// read by name, because a damaged shared file names no secret.
 async function checkedUnreadableSecrets(): Promise<string[]> {
-  storeFor(secretStorageMode()).storedKeys().forEach((key) => load(key))
   await activeConnector().isConnected()
 
   return unreadableSecrets()

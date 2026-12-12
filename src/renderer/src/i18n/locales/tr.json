@@ -877,7 +877,7 @@
   "notif.screen_stuck_reboot.title": "{name} kendini yeniden başlattı",
   "notif.screen_stuck_reboot.body": "Ekranı donmuştu, bu yüzden yazıcı sorunu çözmek için kendini yeniden başlattı.",
   "notif.link_refused.title": "Bağlantı açılmadı",
-  "notif.link_refused.body.not_web": "Bespok3d yalnızca web bağlantılarını (http ve https) açar. {link} açılmadı.",
+  "notif.link_refused.body.not_allowed": "Bespok3d yalnızca web bağlantılarını (http ve https) ve e-posta bağlantılarını açar. {link} açılmadı.",
   "notif.link_refused.body.open_failed": "Bilgisayarın {link} bağlantısını açamadı.",
   "notif.secret_unreadable.title": "Kayıtlı oturum okunamıyor",
   "notif.secret_unreadable.body": "Kayıtlı oturumun bu bilgisayarda ama Bespok3d onu okuyamıyor, bu yüzden özel listeler ve yayınlama çalışmıyor. Düzeltmek için yeniden oturum aç.",

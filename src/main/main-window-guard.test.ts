@@ -4,9 +4,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { Mock } from 'vitest'
 import type { BrowserWindow } from 'electron'
 
-const openOrReportWebLink = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+const openOrReportLink = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 
-vi.mock('./external-link', () => ({ openOrReportWebLink }))
+vi.mock('./external-link', () => ({ openOrReportLink }))
 vi.mock('./app-page', () => ({ isAppPage: (pageUrl: string) => pageUrl.startsWith('file:///Applications/Bespok3d.app/') }))
 
 import { guardMainWindow } from './main-window-guard'
@@ -31,7 +31,7 @@ function navigation(url: string): { url: string; preventDefault: Mock<() => void
   return { url, preventDefault: vi.fn<() => void>() }
 }
 
-beforeEach(() => openOrReportWebLink.mockClear())
+beforeEach(() => openOrReportLink.mockClear())
 
 // Without the guard, a link in the page moved the main window itself to that page, and the page kept
 // the preload that reaches the printers, the keys and the sign-in.
@@ -43,7 +43,7 @@ describe('the main window shows the app page and nothing else', () => {
     win.navigate(leaving)
 
     expect(leaving.preventDefault).toHaveBeenCalled()
-    expect(openOrReportWebLink).toHaveBeenCalledWith('https://evil.example/', win.webContents)
+    expect(openOrReportLink).toHaveBeenCalledWith('https://evil.example/', win.webContents)
   })
 
   it('stops the window loading another file', () => {
@@ -60,13 +60,13 @@ describe('the main window shows the app page and nothing else', () => {
     guardedWindow().navigate(reload)
 
     expect(reload.preventDefault).not.toHaveBeenCalled()
-    expect(openOrReportWebLink).not.toHaveBeenCalled()
+    expect(openOrReportLink).not.toHaveBeenCalled()
   })
 
   it('opens no new window, and sends its link to the browser', () => {
     const win = guardedWindow()
 
     expect(win.openWindow({ url: 'https://bespok3d.app' })).toEqual({ action: 'deny' })
-    expect(openOrReportWebLink).toHaveBeenCalledWith('https://bespok3d.app', win.webContents)
+    expect(openOrReportLink).toHaveBeenCalledWith('https://bespok3d.app', win.webContents)
   })
 })

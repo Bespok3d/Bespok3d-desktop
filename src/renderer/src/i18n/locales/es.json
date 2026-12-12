@@ -877,7 +877,7 @@
   "notif.screen_stuck_reboot.title": "{name} se reinició sola",
   "notif.screen_stuck_reboot.body": "Su pantalla estaba bloqueada, así que la impresora se reinició para arreglarlo.",
   "notif.link_refused.title": "Enlace no abierto",
-  "notif.link_refused.body.not_web": "Bespok3d solo abre enlaces web (http y https). No ha abierto {link}.",
+  "notif.link_refused.body.not_allowed": "Bespok3d solo abre enlaces web (http y https) y enlaces de correo. No ha abierto {link}.",
   "notif.link_refused.body.open_failed": "Tu ordenador no pudo abrir {link}.",
   "notif.secret_unreadable.title": "No se puede leer el inicio de sesión guardado",
   "notif.secret_unreadable.body": "Tu inicio de sesión guardado está en este ordenador, pero Bespok3d no puede leerlo, así que las listas privadas y la publicación no funcionan. Vuelve a iniciar sesión para arreglarlo.",

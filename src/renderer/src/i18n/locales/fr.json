@@ -877,7 +877,7 @@
   "notif.screen_stuck_reboot.title": "{name} a redémarré toute seule",
   "notif.screen_stuck_reboot.body": "Son écran était figé, l'imprimante a donc redémarré pour le corriger.",
   "notif.link_refused.title": "Lien non ouvert",
-  "notif.link_refused.body.not_web": "Bespok3d n'ouvre que les liens web (http et https). Il n'a pas ouvert {link}.",
+  "notif.link_refused.body.not_allowed": "Bespok3d n'ouvre que les liens web (http et https) et les liens e-mail. Il n'a pas ouvert {link}.",
   "notif.link_refused.body.open_failed": "Ton ordinateur n'a pas pu ouvrir {link}.",
   "notif.secret_unreadable.title": "Connexion enregistrée illisible",
   "notif.secret_unreadable.body": "Ta connexion enregistrée est sur cet ordinateur, mais Bespok3d ne peut pas la lire, donc les listes privées et la publication ne fonctionnent pas. Reconnecte-toi pour corriger cela.",

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { dialog, type BrowserWindow } from 'electron'
 import { handleFromApp, onFromApp } from './app-ipc'
-import { openOrReportWebLink } from './external-link'
+import { openOrReportLink } from './external-link'
 import { checkSsh, enrollPrinter } from './enrollment'
 import type { PrinterLogin } from './printers/ssh-login'
 import { requestCancel } from './ops/cancel-requests'
@@ -242,7 +242,7 @@ export function registerIpc(getMainWindow: () => BrowserWindow): void {
   // any renderer code can await anything. Only main knows where this build keeps the packages it
   // ships, so preload cannot read the version itself.
   onFromApp('daemon:expected-version', (event) => { event.returnValue = expectedDaemonVersion() })
-  handleFromApp('shell:openUrl', (event, url: unknown) => openOrReportWebLink(url, event.sender))
+  handleFromApp('shell:openUrl', (event, url: unknown) => openOrReportLink(url, event.sender))
   handleFromApp('mdns:start', () => startMdnsScan(getMainWindow()))
   handleFromApp('mdns:stop', () => stopMdnsScan())
   registerSettingsHandlers()
