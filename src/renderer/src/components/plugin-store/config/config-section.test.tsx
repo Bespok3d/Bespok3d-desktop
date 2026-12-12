@@ -8,6 +8,8 @@ import type { PluginConfigField } from '../../../data/types'
 import { PluginConfigSection } from './config-section'
 import { makeT } from '../../../i18n'
 import { missingSettingMessage } from '../../../../../main/store/missing-setting'
+import { displacedPluginFailure } from '../../../data/ports/displaced-refusal'
+import { makePlugin } from '../../../test/fixtures'
 
 const en = makeT('en')
 
@@ -79,6 +81,26 @@ describe('PluginConfigSection', () => {
     await user.click(screen.getByRole('button', { name: en('store.update_config') }))
 
     expect(await screen.findByText(en('store.config_missing_setting', { settings: 'Server' }))).toBeInTheDocument()
+  })
+})
+
+// Claiming the port moved another web UI, and the printer refused THAT plugin for a setting with no
+// value: the message named the setting by this plugin's labels, as if this plugin lacked it.
+describe('PluginConfigSection when the web UI its port moves is refused', () => {
+  const portField: PluginConfigField = { key: 'FLUIDD_PORT', label: 'Port', type: 'http-port', scope: 'global' }
+  const movedPlugin = makePlugin({ id: 'mainsail', title: 'Mainsail', config: [{ key: 'MOONRAKER_HOST', label: 'Moonraker address', type: 'text', scope: 'global' }] })
+
+  it('names the moved plugin and the setting it needs', async () => {
+    var refusal = displacedPluginFailure(movedPlugin, new Error(missingSettingMessage(['MOONRAKER_HOST'])))
+    var portClaim = { swapNote: () => null, steppedDownPort: () => null, claim: vi.fn().mockRejectedValue(refusal) }
+    var { user, container } = setup(
+      <PluginConfigSection fields={[serverField, portField]} current={{ ...SAVED_WITHOUT_PROTOCOL, FLUIDD_PORT: '80' }} installed printerId="printer-1" pluginId="fluidd" portClaim={portClaim} />,
+    )
+
+    await pickHttps(user, container)
+    await user.click(screen.getByRole('button', { name: en('store.update_config') }))
+
+    expect(await screen.findByText(en('store.config_missing_setting_other', { plugin: 'Mainsail', settings: 'Moonraker address' }))).toBeInTheDocument()
   })
 })
 

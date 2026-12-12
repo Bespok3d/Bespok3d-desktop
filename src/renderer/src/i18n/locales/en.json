@@ -690,6 +690,7 @@
   "store.config_loading": "Reading current values from the printer...",
   "store.update_config": "Update config on printer",
   "store.config_missing_setting": "The printer needs a value for: {settings}. Fill it in, then update the config again.",
+  "store.config_missing_setting_other": "{plugin} needs a value for: {settings}. Fill it in on {plugin}, then update this config again.",
   "store.make_primary": "Make primary",
   "store.make_secondary": "Make secondary",
   "store.scope_all_printers": "All printers",

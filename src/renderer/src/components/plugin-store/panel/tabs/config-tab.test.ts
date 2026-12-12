@@ -7,7 +7,11 @@ import { makePlugin } from '../../../../test/fixtures'
 import { saveValuesToScopes, effectiveScope, localScopeKey } from '../../../../data/plugin-vars'
 import type { ScopedPluginVars, PluginVarsSave } from '../../../../data/plugin-vars'
 import type { PluginConfigField } from '../../../../data/types'
-import { usePanelConfigState } from './config-tab'
+import { installB3d } from '../../../../test/b3d-mock'
+import { displacedMissingSetting } from '../../../../data/ports/displaced-refusal'
+import { errorMessage } from '../../../../utils/errorMessage'
+import { missingSettingMessage } from '../../../../../../main/store/missing-setting'
+import { usePanelConfigState, uiPortControls } from './config-tab'
 
 const LOCATION_FIELD: PluginConfigField = { key: 'SPOOLMAN_LOCATION', label: 'Location', type: 'text', scope: 'global' }
 const SPOOLMAN_PLUGIN = makePlugin({ id: 'spoolman', title: 'Spoolman', config: [LOCATION_FIELD] })
@@ -90,5 +94,35 @@ describe('usePanelConfigState values an Update sends', () => {
 
   it('a fresh install still sends the default it shows', () => {
     expect(openWith(false).result.current.sendVars).toEqual({ SPOOLMAN_SERVER: 'localhost' })
+  })
+})
+
+// Claiming a port moves the UI holding it; the printer can refuse that moved UI for a setting with no
+// value, and the Config tab that asked for the port showed its own setting labels for it.
+describe('uiPortControls claiming a port a refused plugin holds', () => {
+  const PORT_FIELD: PluginConfigField = { key: 'FLUIDD_PORT', label: 'Port', type: 'http-port', scope: 'global', default: '80' }
+  const MOVED_PORT_FIELD: PluginConfigField = { key: 'MAINSAIL_PORT', label: 'Port', type: 'http-port', scope: 'global', default: '81' }
+  const HOST_FIELD: PluginConfigField = { key: 'MOONRAKER_HOST', label: 'Moonraker address', type: 'text', scope: 'global' }
+  const claimant = makePlugin({ id: 'fluidd', title: 'Fluidd', config: [PORT_FIELD] })
+  const movedPlugin = makePlugin({ id: 'mainsail', title: 'Mainsail', config: [MOVED_PORT_FIELD, HOST_FIELD] })
+
+  async function claimFailure(printerRefusal: Error): Promise<string> {
+    installB3d({ store: { reconfigure: vi.fn().mockRejectedValue(printerRefusal) } })
+    const { portClaim } = uiPortControls({
+      plugin: claimant, plugins: [claimant, movedPlugin], installedIds: ['fluidd', 'mainsail'],
+      savedVars: { FLUIDD_PORT: '81', MAINSAIL_PORT: '80' }, printerId: 'printer-1',
+    })
+
+    return portClaim.claim(80).then(() => 'claimed', (failure: unknown) => errorMessage(failure))
+  }
+
+  it('names the moved plugin and its own setting label', async () => {
+    const refusal = `Error invoking remote method 'store:reconfigure': Error: ${missingSettingMessage(['MOONRAKER_HOST'])}`
+
+    expect(displacedMissingSetting(await claimFailure(new Error(refusal)))).toEqual({ pluginTitle: 'Mainsail', settings: 'Moonraker address' })
+  })
+
+  it('passes any other failure through as it came', async () => {
+    expect(await claimFailure(new Error('connect ETIMEDOUT'))).toBe('connect ETIMEDOUT')
   })
 })

@@ -726,6 +726,7 @@
   "store.config_loading": "Lendo os valores atuais da impressora...",
   "store.update_config": "Atualizar config na impressora",
   "store.config_missing_setting": "A impressora precisa de um valor para: {settings}. Preencha e atualize a config de novo.",
+  "store.config_missing_setting_other": "{plugin} precisa de um valor para: {settings}. Preencha em {plugin} e atualize esta config de novo.",
   "store.make_primary": "Tornar principal",
   "store.make_secondary": "Tornar secundário",
   "store.scope_all_printers": "Todas as impressoras",

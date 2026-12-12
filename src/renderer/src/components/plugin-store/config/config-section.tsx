@@ -13,6 +13,7 @@ import { useI18n } from '../../../i18n/context'
 import { formatDateTime } from '../../../utils/datetime'
 import { knownFailureKey } from '../../../utils/knownFailures'
 import { missingSettings } from '../../../../../main/store/missing-setting'
+import { displacedMissingSetting } from '../../../data/ports/displaced-refusal'
 import { Button } from '../../common/Button'
 import { Explainer } from '../../common/content/Explainer'
 import { useAsyncAction } from '../../common/hooks/useAsyncAction'
@@ -112,9 +113,12 @@ function TruthMarker({ tier, appliedAt }: { tier?: ConfigTruthTier; appliedAt?: 
 }
 
 // This view has no report, so a known failure keeps its raw words one click away for whoever must quote them.
-// A setting the printer refused for having no value is no fault at all: it is named, to be filled in.
+// A setting the printer refused for having no value is no fault at all: it is named, to be filled in,
+// with the plugin it belongs to when that is the web UI this Apply moved off its port.
 function ApplyFailure({ applyError, fields }: { applyError: string; fields: PluginConfigField[] }) {
   const { t } = useI18n()
+  const displacedRefusal = displacedMissingSetting(applyError)
+  if (displacedRefusal) return <>{t('store.config_missing_setting_other', { plugin: displacedRefusal.pluginTitle, settings: displacedRefusal.settings })}</>
   const settingNames = missingSettings(applyError)
   if (settingNames) return <>{t('store.config_missing_setting', { settings: settingLabels(fields, settingNames) })}</>
   const messageKey = knownFailureKey(applyError)

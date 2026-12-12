@@ -8,6 +8,7 @@ import { initialConfigValues } from '../../config/config-form'
 import { userGivenValues } from '../../config/values'
 import type { PortClaimPlan } from '../../../../data/ports'
 import { httpPortField, httpPortValue, uiPortFields, suggestedPort, portClaimPlan, portSwapNote, steppedDownPort } from '../../../../data/ports'
+import { displacedPluginFailure } from '../../../../data/ports/displaced-refusal'
 
 export function seedUiPort(
   plugin: Plugin,
@@ -21,6 +22,17 @@ export function seedUiPort(
   if (installed || !portField || savedVars?.[portField.key]) return base
 
   return { ...base, [portField.key]: String(suggestedPort(plugins, installedIds, savedVars ?? {}, plugin.id)) }
+}
+
+// Moves one displaced web UI on the printer. A refusal names that plugin, not the one whose Config
+// tab asked for the port.
+async function reconfigureDisplaced(printerId: string, plugins: Plugin[], entry: PortClaimPlan['reconfigure'][number]) {
+  try {
+    await window.b3d.store.reconfigure(printerId, entry.pluginId, entry.vars)
+  } catch (failure: unknown) {
+    const displacedPlugin = plugins.find((candidate) => candidate.id === entry.pluginId)
+    throw displacedPlugin ? displacedPluginFailure(displacedPlugin, failure) : failure
+  }
 }
 
 export function uiPortControls(input: {
@@ -40,9 +52,7 @@ export function uiPortControls(input: {
   async function applyPortPlan(plan: PortClaimPlan) {
     onSaveVars?.({ values: plan.savedPatch, fields: uiPortFields(plugins) })
     if (!printerId) return
-    await Promise.all(
-      plan.reconfigure.map((entry) => window.b3d.store.reconfigure(printerId, entry.pluginId, entry.vars)),
-    )
+    await Promise.all(plan.reconfigure.map((entry) => reconfigureDisplaced(printerId, plugins, entry)))
   }
   // Taking a port another UI holds moves that UI, on the printer and in the saved vars, before the
   // claimant's own install or Update goes out.

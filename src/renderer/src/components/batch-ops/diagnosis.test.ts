@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { missingSettingBatchReason } from '@bespok3d/contract'
 import { describe, it, expect } from 'vitest'
 import { makeT } from '../../i18n'
 import { diagnosisText } from './diagnosis'
@@ -9,13 +10,13 @@ const en = makeT('en')
 describe('diagnosisText', () => {
   // Bespok3d-desktop#77: a batch row refused for a setting with no value showed the daemon's raw words.
   it('names the settings a plugin in a batch needs a value for, read from the printer code', () => {
-    const reason = 'missing_setting: ["PANDA_HOST", "API_KEY"]'
+    const reason = missingSettingBatchReason(['PANDA_HOST', 'API_KEY'])
 
     expect(diagnosisText(en, reason)).toBe(en('diagnosis.missing_setting', { settings: 'PANDA_HOST, API_KEY' }))
   })
 
   it('keeps a setting name holding a comma whole', () => {
-    expect(diagnosisText(en, 'missing_setting: ["A, B"]')).toBe(en('diagnosis.missing_setting', { settings: 'A, B' }))
+    expect(diagnosisText(en, missingSettingBatchReason(['A, B']))).toBe(en('diagnosis.missing_setting', { settings: 'A, B' }))
   })
 
   it('never reads the settings out of an English sentence', () => {

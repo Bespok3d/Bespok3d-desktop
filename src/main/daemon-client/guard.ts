@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { DaemonHttpError } from './client'
 import { malformedPackageMessage } from '../store/malformed-package'
-import { MISSING_SETTING_CODE, missingSettingMessage } from '../store/missing-setting'
+import { MISSING_SETTING_CODE } from '@bespok3d/contract'
+import { missingSettingMessage } from '../store/missing-setting'
 import { isRecord } from '../is-record'
 
 // The user-facing name of a blocked-action token (ADR-0037: the daemon and jinni emit machine

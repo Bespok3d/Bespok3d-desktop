@@ -18,6 +18,10 @@ setting is missing. Before, it said there was a problem with the plugin itself.
 Saving a plugin's settings on its Config tab now says the same: which setting still needs a
 value, by the name the form shows. Before, it showed the printer's raw answer.
 
+Giving a web UI a port another web UI holds moves that other one. If the printer refuses the
+move because the other web UI lacks a setting, the Config tab now names that web UI and its
+setting. Before, it named the setting as if the plugin you were editing lacked it.
+
 ### New settings show up on update
 
 When an update brings a setting you have never seen, optional ones too, the update asks you

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { batchReasonMissingSettings } from '@bespok3d/contract'
 import type { TFunction } from '../../i18n'
-import { batchMissingSettings } from '../../../../main/store/missing-setting'
 
 // The user-facing text for a machine diagnosis the printer emitted about a batch: the reason a safety
 // net fixer gives for a plugin it disabled, the kind of unreadable the printer found in a plugin it
@@ -13,7 +13,7 @@ import { batchMissingSettings } from '../../../../main/store/missing-setting'
 export function diagnosisText(t: TFunction, diagnosis: string): string {
   if (diagnosis === 'broker-down') return t('diagnosis.broker_down')
   if (diagnosis === 'manifest-unreadable') return t('diagnosis.manifest_unreadable')
-  const settings = batchMissingSettings(diagnosis)
+  const settings = batchReasonMissingSettings(diagnosis)
   if (settings) return t('diagnosis.missing_setting', { settings: settings.join(', ') })
 
   return diagnosis
