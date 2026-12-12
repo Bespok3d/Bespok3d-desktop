@@ -23,7 +23,7 @@ vi.mock('electron', () => ({
 }))
 vi.mock('../adapter-sandbox', () => import('../adapters/adapter-run.test.helpers'))
 vi.mock('../ssh', () => import('../adapters/adapter-run.test.helpers'))
-vi.mock('../adapters', () => ({ openChosenAdapter: vi.fn() }))
+vi.mock('../adapters', () => ({ openUsersAdapter: vi.fn() }))
 vi.mock('../adapters/escape-run', () => ({ openEscapeRun: vi.fn() }))
 vi.mock('../store/system-package', () => ({ openSystemPackage: () => Promise.reject(new Error('not in this test')) }))
 const stubRecord = { id: 'printer-1', adapter: 'acme-printer' }
@@ -39,7 +39,7 @@ vi.mock('./daemon-ops', () => ({ runRepair: vi.fn(), runUpdateDaemon: vi.fn(), r
 vi.mock('./reboot-wait', () => ({ waitForThePrinterToComeBack: vi.fn() }))
 
 import { registerPrinterOperationHandlers } from './printer-ops'
-import { openChosenAdapter } from '../adapters'
+import { openUsersAdapter } from '../adapters'
 import { AdapterRun } from '../adapters/adapter-run'
 import type { AdapterRunTarget } from '../adapters/adapter-run'
 import { adapterServing, fakeSandboxes, fakeSessions, fakeStepBehaviours, resetAdapterRunFakes } from '../adapters/adapter-run.test.helpers'
@@ -70,7 +70,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   resetAdapterRunFakes()
   hoisted.userDataDir = mkdtempSync(join(tmpdir(), 'b3d-printer-ops-'))
-  vi.mocked(openChosenAdapter).mockImplementation(async () => adapterServing([]))
+  vi.mocked(openUsersAdapter).mockImplementation(async () => adapterServing([]))
   vi.mocked(openEscapeRun).mockImplementation(openKeptFixture)
   vi.mocked(loadPrinters).mockReturnValue([stubRecord] as never)
 })
@@ -122,7 +122,7 @@ describe('the way back to stock', () => {
     await runOp('printer:deactivate')
 
     expect(openEscapeRun).toHaveBeenCalledWith('acme-printer', expect.objectContaining({ ctx: expect.objectContaining({ printerId: 'printer-1' }) }))
-    expect(openChosenAdapter).not.toHaveBeenCalled()
+    expect(openUsersAdapter).not.toHaveBeenCalled()
   })
 
   it('marks the printer deactivated only once the steps are through', async () => {
@@ -172,7 +172,7 @@ describe('a reboot after the printer was removed', () => {
 
     await runOp('printer:reboot', ROOT_PASSWORD_LOGIN, 'acme-printer')
 
-    expect(openChosenAdapter).toHaveBeenCalledWith('acme-printer')
+    expect(openUsersAdapter).toHaveBeenCalledWith('acme-printer')
   })
 
   it('refuses when neither the record nor the caller names the adapter', async () => {

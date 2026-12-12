@@ -3,7 +3,8 @@
 // Read/dismissed/seen state for the notification center, kept separate from the derived notices so the
 // builder stays pure. Notices are derived every render with stable ids; this layer records which ids
 // the user has read or dismissed, and when each was first seen (for the relative-time label). Dismissed
-// notices are hidden; the badge counts unread, non-dismissed notices. A plugin-update id carries its
+// notices are hidden, except a persistent one, which the user cannot dismiss; the badge counts unread,
+// non-dismissed notices. A plugin-update id carries its
 // target build, so a new release or rebuild reappears even after the previous one was dismissed; a live-condition
 // notice (e.g. sources-need-auth) is re-armed each session so a still-broken state nags again.
 import type { Notice } from './notices'
@@ -43,7 +44,7 @@ export function sameSeen(left: Record<string, number>, right: Record<string, num
 export function visibleNotices(notices: Notice[], dismissed: string[]): Notice[] {
   const hidden = new Set(dismissed)
 
-  return notices.filter((notice) => !hidden.has(notice.id))
+  return notices.filter((notice) => notice.persistent || !hidden.has(notice.id))
 }
 
 export function unreadCount(notices: Notice[], state: NoticeState): number {

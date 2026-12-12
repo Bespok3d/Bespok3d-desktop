@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the app knows about each adapter without running any of it: the description its proved package
-// carries. Filled at startup from the copies this computer holds, and refreshed each time a job opens a
-// copy, so the screens read it synchronously and always see the copy a job last proved.
+// carries. Filled at startup from the copies this computer holds and updated each time a copy is
+// proved, so the screens read it synchronously. An adapter the list dropped and nobody uses leaves it.
 import type { AdapterStepInfo } from '@bespok3d/adapter-sdk'
 import type { AdapterDefaults, AdapterEnvVar } from './adapter-metadata'
 import type { OpenedAdapter } from './adapter-package'
+import { adapterOfferFor } from './offers'
+import type { AdapterOffer } from './offers'
 
 // The renderer-facing view of one adapter. This is the wire shape serializeAdapter produces and the
 // printers.adapterGet/adaptersList IPC returns, so the renderer reads it through one type instead of a
@@ -31,6 +33,8 @@ export interface AdapterInfo {
   defaults: AdapterDefaults
   envVars: AdapterEnvVar[]
   enrollSteps: AdapterStepInfo[]
+  // What the official list offers the user for this adapter, until they act on it.
+  offer?: AdapterOffer
 }
 
 // The app writes one file on the printer itself (the access list), so it needs the workspace path;
@@ -49,6 +53,10 @@ export function getAdapter(adapterId: string): CatalogueAdapter | undefined {
   return CATALOGUE.get(adapterId)
 }
 
+export function forgetAdapter(adapterId: string): void {
+  CATALOGUE.delete(adapterId)
+}
+
 export function listAdapters(): CatalogueAdapter[] {
   return [...CATALOGUE.values()]
 }
@@ -56,8 +64,9 @@ export function listAdapters(): CatalogueAdapter[] {
 export function serializeAdapter(adapter: CatalogueAdapter | undefined): AdapterInfo | null {
   if (!adapter) return null
   const { workspaceRoot: _workspaceRoot, ...adapterInfo } = adapter
+  const offer = adapterOfferFor(adapter.id)
 
-  return adapterInfo
+  return offer ? { ...adapterInfo, offer } : adapterInfo
 }
 
 function catalogueEntryOf(opened: OpenedAdapter): CatalogueAdapter {

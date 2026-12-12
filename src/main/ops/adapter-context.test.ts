@@ -5,7 +5,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import type { BrowserWindow } from 'electron'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { openChosenAdapter } from '../adapters'
+import { openUsersAdapter } from '../adapters'
 import { adapterServing, fakeSandboxes, fakeStepBehaviours, resetAdapterRunFakes } from '../adapters/adapter-run.test.helpers'
 import { openFakeRun } from '../adapters/fake-run.test.helpers'
 import type { PrinterRecord } from '../printers'
@@ -19,7 +19,7 @@ vi.mock('electron', () => ({ app: { getPath: () => hoisted.userDataDir } }))
 vi.mock('../adapter-sandbox', () => import('../adapters/adapter-run.test.helpers'))
 vi.mock('../ssh', () => import('../adapters/adapter-run.test.helpers'))
 vi.mock('../store/system-package', () => ({ openSystemPackage: () => Promise.reject(new Error('not in this test')) }))
-vi.mock('../adapters', () => ({ openChosenAdapter: vi.fn() }))
+vi.mock('../adapters', () => ({ openUsersAdapter: vi.fn() }))
 
 const ENROLLED_PRINTER = { id: 'printer-1', adapter: 'acme-printer', daemonToken: 'token-1', daemonCert: 'cert-1' } as unknown as PrinterRecord
 const silentWindow = { webContents: { send: vi.fn() } } as unknown as BrowserWindow
@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   resetAdapterRunFakes()
   hoisted.userDataDir = mkdtempSync(join(tmpdir(), 'b3d-adapter-context-'))
-  vi.mocked(openChosenAdapter).mockResolvedValue(adapterServing([]))
+  vi.mocked(openUsersAdapter).mockResolvedValue(adapterServing([]))
 })
 
 describe('the context an op hands the adapter', () => {
@@ -48,7 +48,7 @@ describe('the context an op hands the adapter', () => {
   it('opens the chosen copy of the adapter', async () => {
     const run = await openOpRun('acme-printer', opRunTarget('printer-1', '10.0.0.5', ROOT_PASSWORD_LOGIN))
 
-    expect(openChosenAdapter).toHaveBeenCalledWith('acme-printer')
+    expect(openUsersAdapter).toHaveBeenCalledWith('acme-printer')
     expect(run.adapter.id).toBe('acme-printer')
     run.close()
   })
@@ -106,7 +106,7 @@ describe('a cancel around the opening of an op', () => {
   })
 
   it('stops the op when the user cancelled while the adapter was fetched', async () => {
-    vi.mocked(openChosenAdapter).mockImplementation(async () => {
+    vi.mocked(openUsersAdapter).mockImplementation(async () => {
       requestCancel('printer-1')
 
       return adapterServing([])

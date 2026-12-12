@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserWindow } from 'electron'
 import type { AdapterStepContext } from '@bespok3d/adapter-sdk'
-import { openChosenAdapter } from '../adapters'
+import { openUsersAdapter } from '../adapters'
 import { AdapterRun } from '../adapters/adapter-run'
 import type { AdapterRunTarget } from '../adapters/adapter-run'
 import type { PrinterRecord } from '../printers'
@@ -25,7 +25,7 @@ export function opRunTarget(printerId: string, ip: string, login: PrinterLogin, 
 export async function openOpRun(adapterId: string, target: AdapterRunTarget): Promise<AdapterRun> {
   clearCancelRequest(target.ctx.printerId)
 
-  return AdapterRun.open(await openChosenAdapter(adapterId), target)
+  return AdapterRun.open(await openUsersAdapter(adapterId), target)
 }
 
 // One of the adapter's own steps, as a step the op runner can drive: same id, label and detail.

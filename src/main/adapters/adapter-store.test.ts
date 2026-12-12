@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from '
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { readLastChosen, readStoredCopy, saveDownloadedCopy, storedAdapterIds, storedVersions, writeLastChosen } from './adapter-store'
+import { readLastChosen, readStoredCopy, removeStoredAdapter, saveDownloadedCopy, storedAdapterIds, storedVersions, writeLastChosen } from './adapter-store'
 
 const ADAPTER = 'acme-printer'
 
@@ -76,5 +76,20 @@ describe('storedAdapterIds', () => {
     writeFileSync(join(storeRoot, 'stray.b3'), 'not a directory')
 
     expect(storedAdapterIds(storeRoot)).toEqual([ADAPTER])
+  })
+
+  it('forgets every copy and the last choice of a removed adapter, and no other', () => {
+    saveDownloadedCopy(storeRoot, ADAPTER, '1.0.0', Buffer.from('copy'))
+    writeLastChosen(storeRoot, ADAPTER, { version: '1.0.0', bundledVersion: null })
+    saveDownloadedCopy(storeRoot, 'other-printer', '1.0.0', Buffer.from('copy'))
+    removeStoredAdapter(storeRoot, ADAPTER)
+
+    expect(storedVersions(storeRoot, ADAPTER)).toEqual([])
+    expect(readLastChosen(storeRoot, ADAPTER)).toBeNull()
+    expect(storedAdapterIds(storeRoot)).toEqual(['other-printer'])
+  })
+
+  it('removes nothing, and does not fail, for an adapter never stored', () => {
+    expect(() => removeStoredAdapter(storeRoot, ADAPTER)).not.toThrow()
   })
 })

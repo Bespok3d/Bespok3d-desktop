@@ -7,6 +7,8 @@
   "scripts": {
     "predev": "sh ./scripts/name-dev-electron-bundle.sh; sh ./scripts/pack-plugins.sh || true",
     "dev": "electron-vite dev",
+    "predev:simulate": "sh ./scripts/name-dev-electron-bundle.sh; sh ./scripts/pack-plugins.sh || true",
+    "dev:simulate": "node ./scripts/adapter-simulator.mjs",
     "prebuild": "sh ./scripts/pack-plugins.sh",
     "build": "electron-vite build",
     "preview": "electron-vite preview",

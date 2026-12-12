@@ -10,7 +10,7 @@ import { readLastChosen, saveDownloadedCopy, storedVersions, writeLastChosen } f
 import type { AdapterListing } from './copy-choice'
 import { getAdapter } from './catalogue'
 import { loadAdapterCatalogue } from './catalogue-load'
-import { openBundledAdapter, openChosenAdapter, openExistingAdapter, type AdapterLoadDeps } from './index'
+import { openBundledAdapter, openChosenAdapter, openExistingAdapter, openUsersAdapter, type AdapterLoadDeps } from './index'
 
 var orgKey: ThrowawayKey
 var strangerKey: ThrowawayKey
@@ -150,6 +150,31 @@ describe('openChosenAdapter refuses', () => {
 
   it('says so when no copy exists at all', async () => {
     await expect(openChosenAdapter(ADAPTER, deps(UNREACHABLE))).rejects.toThrow('No copy of the acme-printer adapter is available')
+  })
+})
+
+describe('openUsersAdapter, for a job', () => {
+  it('keeps the copy the user chose when the list offers a newer one', async () => {
+    await bundle('1.0.0')
+    await publish('1.1.0')
+
+    await expect(openUsersAdapter(ADAPTER, deps(listedAt('1.1.0')))).resolves.toMatchObject({ version: '1.0.0' })
+    expect(storedVersions(storeRoot, ADAPTER)).toEqual([])
+  })
+
+  it('keeps the copy the user chose when the list pulled it', async () => {
+    await bundle('1.0.0')
+    await store('1.1.0')
+    writeLastChosen(storeRoot, ADAPTER, { version: '1.1.0', bundledVersion: '1.0.0' })
+
+    await expect(openUsersAdapter(ADAPTER, deps(listedAt('1.0.0')))).resolves.toMatchObject({ version: '1.1.0' })
+  })
+
+  it('fetches the listed copy of an adapter this computer has none of', async () => {
+    await publish('1.1.0')
+
+    await expect(openUsersAdapter(ADAPTER, deps(listedAt('1.1.0')))).resolves.toMatchObject({ version: '1.1.0' })
+    expect(readLastChosen(storeRoot, ADAPTER)).toEqual({ version: '1.1.0', bundledVersion: null })
   })
 })
 

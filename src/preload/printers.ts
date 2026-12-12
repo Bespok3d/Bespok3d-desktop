@@ -27,6 +27,8 @@ export const printersApi = {
     ipcRenderer.invoke('printers:adapter:get', id),
   adaptersList: (): Promise<AdapterInfo[]> =>
     ipcRenderer.invoke('printers:adapters:list'),
+  adapterApplyOffer: (adapterId: string): Promise<AdapterInfo | null> =>
+    ipcRenderer.invoke('printers:adapters:apply-offer', adapterId),
   checkSsh: (ip: string, login: PrinterLogin): Promise<SshCheckResult> =>
     ipcRenderer.invoke('printers:checkSsh', ip, login),
   // null: the user closed the file picker without choosing a key.

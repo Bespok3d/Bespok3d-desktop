@@ -8,6 +8,13 @@ function notice(id: string): Notice {
   return { id, severity: 'info', titleKey: 't', bodyKey: 'b' }
 }
 
+describe('a persistent notice', () => {
+  it('stays visible even when its id was dismissed', () => {
+    const offer = { ...notice('offer'), persistent: true }
+    expect(visibleNotices([offer], ['offer'])).toEqual([offer])
+  })
+})
+
 describe('notice-state', () => {
   it('withId adds an id once, never duplicating', () => {
     expect(withId(['a'], 'b')).toEqual(['a', 'b'])

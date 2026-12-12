@@ -57,3 +57,22 @@ describe('adapter catalogue', () => {
     expect(catalogue.serializeAdapter(catalogue.getAdapter('acme-printer'))).not.toHaveProperty('workspaceRoot')
   })
 })
+
+describe('adapter catalogue: offers and removal', () => {
+  it('carries the offer the list makes for the adapter, and drops it once cleared', async () => {
+    const offers = await import('./offers')
+    catalogue.rememberAdapter(openedAdapterFixture('acme-printer', '1.0.0'))
+    offers.setAdapterOffer('acme-printer', { kind: 'update', version: '1.1.0' })
+
+    expect(catalogue.serializeAdapter(catalogue.getAdapter('acme-printer'))?.offer).toEqual({ kind: 'update', version: '1.1.0' })
+    offers.setAdapterOffer('acme-printer', null)
+    expect(catalogue.serializeAdapter(catalogue.getAdapter('acme-printer'))).not.toHaveProperty('offer')
+  })
+
+  it('forgets an adapter that left the app', () => {
+    catalogue.rememberAdapter(openedAdapterFixture('acme-printer', '1.0.0'))
+    catalogue.forgetAdapter('acme-printer')
+
+    expect(catalogue.getAdapter('acme-printer')).toBeUndefined()
+  })
+})

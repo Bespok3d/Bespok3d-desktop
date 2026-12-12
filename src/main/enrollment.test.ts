@@ -13,7 +13,7 @@ const hoisted = vi.hoisted(() => ({ userDataDir: '' }))
 vi.mock('electron', () => ({ app: { getPath: () => hoisted.userDataDir } }))
 vi.mock('./adapter-sandbox', () => import('./adapters/adapter-run.test.helpers'))
 vi.mock('./ssh', () => import('./adapters/adapter-run.test.helpers'))
-vi.mock('./adapters', () => ({ openChosenAdapter: vi.fn() }))
+vi.mock('./adapters', () => ({ openUsersAdapter: vi.fn() }))
 vi.mock('./printers', () => ({ updatePrinter: vi.fn(), loadPrinters: vi.fn(() => []) }))
 vi.mock('./analytics', () => ({ reportEvent: vi.fn() }))
 vi.mock('./store/system-package', () => ({ openSystemPackage: vi.fn(async () => ({ version: '0.14.0' })) }))
@@ -25,7 +25,7 @@ vi.mock('./settings', () => ({
 }))
 
 import { checkSsh, enrollPrinter } from './enrollment'
-import { openChosenAdapter } from './adapters'
+import { openUsersAdapter } from './adapters'
 import type { OpenedAdapter } from './adapters/adapter-package'
 import {
   adapterServing, fakeConnectRefusals, fakeSandboxes, fakeSessions, fakeStepBehaviours, resetAdapterRunFakes, stepIdsRun,
@@ -66,11 +66,11 @@ function adapterEnrolling(enrollSteps: string[]): OpenedAdapter {
 }
 
 function enrollingWith(enrollSteps: string[]): void {
-  vi.mocked(openChosenAdapter).mockResolvedValue(adapterEnrolling(enrollSteps))
+  vi.mocked(openUsersAdapter).mockResolvedValue(adapterEnrolling(enrollSteps))
 }
 
 function cancelledWhileFetching(enrollSteps: string[]): void {
-  vi.mocked(openChosenAdapter).mockImplementation(async () => {
+  vi.mocked(openUsersAdapter).mockImplementation(async () => {
     requestCancel('p1')
 
     return adapterEnrolling(enrollSteps)

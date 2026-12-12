@@ -39,6 +39,7 @@ vi.mock('./daemon-client/status', () => ({
   recordOrThrow: vi.fn(() => hoisted.managedRecord),
 }))
 vi.mock('./adapters/catalogue', () => ({ getAdapter: vi.fn(), listAdapters: vi.fn().mockReturnValue([]), serializeAdapter: vi.fn() }))
+vi.mock('./adapters/catalogue-refresh', () => ({ refreshAdapterCatalogue: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('./ops/write-layer', () => ({ checkWriteLayer: vi.fn() }))
 vi.mock('./keys', () => ({
   generateKey: vi.fn(), listKeys: vi.fn(), removeKey: vi.fn(), exportPublicKey: vi.fn(),

@@ -4,7 +4,9 @@ import { dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { checkSsh, enrollPrinter } from './enrollment'
 import type { PrinterLogin } from './printers/ssh-login'
 import { requestCancel } from './ops/cancel-requests'
-import { getAdapter, listAdapters, serializeAdapter } from './adapters/catalogue'
+import { listAdapters } from './adapters/catalogue'
+import { registerAdapterHandlers } from './adapters/adapter-ipc'
+import { refreshAdapterCatalogue } from './adapters/catalogue-refresh'
 import { loadSettings, saveSettings, setSourceEnabled, setChannelEnabled } from './settings'
 import type { ReleaseChannel } from './settings'
 import type { AppSettings } from './settings'
@@ -111,8 +113,6 @@ function registerPrinterHandlers(getMainWindow: () => BrowserWindow): void {
     })
   )
   ipcMain.handle('printers:unwatchPrintState', (_ev, printerId: string) => unwatchPrintState(printerId))
-  ipcMain.handle('printers:adapter:get', (_ev, id: string) => serializeAdapter(getAdapter(id)))
-  ipcMain.handle('printers:adapters:list', () => listAdapters().map((def) => serializeAdapter(def)))
   ipcMain.handle('printers:checkSsh', (_ev, ip: string, login: PrinterLogin) => checkSsh(ip, login))
   ipcMain.handle('printers:pickKeyFile', () => pickKeyFile())
   ipcMain.handle('printers:cancelOp', (_ev, printerId: string) => requestCancel(printerId))
@@ -165,8 +165,10 @@ function registerGitHostHandlers(): void {
 // daemon and jinni entries cannot be marked on one route and left plain on another. It is also where
 // what the lists offer for that machinery is written down, because this is the one place that knows
 // which entries are machinery: the daemon's own name plus every registered adapter's jinni package.
+// The adapter catalogue is refreshed beside it, so the machinery marked is what the lists offer now.
 async function catalogForRenderer(): Promise<Catalog> {
-  const catalog = markSystemPackages(await loadCatalog(), listAdapters())
+  const [pluginCatalog] = await Promise.all([loadCatalog(), refreshAdapterCatalogue()])
+  const catalog = markSystemPackages(pluginCatalog, listAdapters())
   stampOfferedSystemVersions(catalog.plugins)
 
   return catalog
@@ -275,6 +277,7 @@ export function registerIpc(getMainWindow: () => BrowserWindow): void {
   registerAccessHandlers()
   registerKeyHandlers()
   registerPrinterHandlers(getMainWindow)
+  registerAdapterHandlers()
   registerPrinterOperationHandlers(getMainWindow)
   registerGitHostHandlers()
   registerStoreHandlers(getMainWindow)

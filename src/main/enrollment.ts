@@ -4,8 +4,9 @@ import { randomBytes } from 'crypto'
 import { hostname } from 'os'
 import type { BrowserWindow } from 'electron'
 import type { AdapterStepContext } from '@bespok3d/adapter-sdk'
-import { openChosenAdapter } from './adapters'
+import { openUsersAdapter } from './adapters'
 import type { OpenedAdapter } from './adapters/adapter-package'
+import { whileEnrolling } from './adapters/enrolling-adapters'
 import { AdapterRun } from './adapters/adapter-run'
 import type { AdapterRunTarget, RunContext, StepProgress } from './adapters/adapter-run'
 import { connect } from './ssh'
@@ -250,7 +251,19 @@ export async function enrollPrinter(
   // Before the wait for the adapter and the printer, so a cancel pressed during that wait stops the
   // enrollment instead of being forgotten with the last job's.
   clearCancelRequest(printerId)
-  const adapter = await openChosenAdapter(adapterId)
+  await whileEnrolling(adapterId, () => enrollWithAdapter(win, printerId, ip, adapterId, login, retryFromStepId, forced))
+}
+
+async function enrollWithAdapter(
+  win: BrowserWindow,
+  printerId: string,
+  ip: string,
+  adapterId: string,
+  login: PrinterLogin,
+  retryFromStepId: string | undefined,
+  forced: boolean
+): Promise<void> {
+  const adapter = await openUsersAdapter(adapterId)
   const startIndex = enrollStartIndex(adapter.metadata.enrollSteps, retryFromStepId)
   const run = await openEnrollRun(win, adapter, { ctx: makeContext(printerId, ip), login }, startIndex)
   if (!run) return

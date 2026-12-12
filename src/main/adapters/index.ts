@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Picks and proves the adapter copy one job runs. Called once at job start: the copy chosen here is
-// the one the whole job uses, even if a newer one is published while it runs. The client source it
-// returns is what the adapter sandbox runs.
+// Picks and proves an adapter copy, and the client source it returns is what the adapter sandbox runs.
+// A job opens its copy once at start and uses it to the end, even if a newer one is published while it
+// runs. Moving to the copy the list offers is the user's call, behind the update and rollback buttons;
+// the catalogue refresh also uses that path to pick up an adapter this computer has never held.
 import { readFileSync } from 'fs'
 import { app } from 'electron'
 import { userDataPath } from '../app-paths'
@@ -20,6 +21,8 @@ import type { BundledAdapter } from './bundled-adapters'
 import { chooseAdapterCopy, existingCopy } from './copy-choice'
 import type { AdapterListing, CopiesAtHand, CopyChoice, ExistingCopy, PresentCopy } from './copy-choice'
 import { officialAdapterListing, officialListRefs } from './official-listing'
+import type { ListingSources } from './official-listing'
+import { simulatedList, simulatedPlaces } from './simulated-list'
 
 export interface AdapterLoadDeps {
   storeRoot: string
@@ -43,6 +46,19 @@ export async function openChosenAdapter(adapterId: string, deps: AdapterLoadDeps
   const context: LoadContext = { adapterId, bundled, deps }
   const opened = choice.source === 'download' ? await openDownloadedOrExisting(choice, atHand, context) : await openPresentCopy(choice, context)
   writeLastChosen(deps.storeRoot, adapterId, { version: opened.version, bundledVersion: bundled?.version ?? null })
+  rememberAdapter(opened)
+
+  return opened
+}
+
+// The copy the user last chose, for a job: a newer or pulled version on the list never changes it, the
+// user does by pressing the update or rollback button. Only an adapter this computer has no copy of yet
+// is fetched from the list, so a printer can be enrolled with an adapter the user has just seen appear.
+export async function openUsersAdapter(adapterId: string, deps: AdapterLoadDeps = productionDeps()): Promise<OpenedAdapter> {
+  const bundled = bundledAdapter(adapterId, deps.registryDir)
+  const choice = existingCopy(copiesAtHand(adapterId, bundled, deps.storeRoot))
+  if (choice.source === 'none') return openChosenAdapter(adapterId, deps)
+  const opened = await openPresentCopy(choice, { adapterId, bundled, deps })
   rememberAdapter(opened)
 
   return opened
@@ -105,15 +121,38 @@ function presentCopyBytes(choice: PresentCopy, context: LoadContext): Buffer {
   return readFileSync(context.bundled.archivePath)
 }
 
+// Where one run of the app finds its adapters: the lists it asks, the folder it keeps copies in, the
+// copies this build ships, and the key that proves them.
+export interface AdapterPlaces {
+  sources: ListingSources
+  storeRoot: string
+  registryDir: string
+  orgKey: string
+}
+
 export function productionDeps(): AdapterLoadDeps {
-  const officialRefs = officialListRefs(APP_CHANNEL)
+  return placesDeps(productionPlaces())
+}
+
+export function placesDeps(places: AdapterPlaces): AdapterLoadDeps {
+  return {
+    storeRoot: places.storeRoot,
+    registryDir: places.registryDir,
+    listing: (adapterId) => officialAdapterListing(adapterId, places.sources),
+    download: readReleaseAsset,
+    orgKey: places.orgKey,
+    log: (message) => console.warn(message),
+  }
+}
+
+export function productionPlaces(): AdapterPlaces {
+  const simulated = simulatedList()
+  if (simulated) return simulatedPlaces(simulated, app.getVersion())
 
   return {
+    sources: { officialRefs: officialListRefs(APP_CHANNEL), fetchList: fetchGitHostRegistry, runningAppVersion: app.getVersion() },
     storeRoot: userDataPath('adapters'),
     registryDir: bundledRegistryDir(),
-    listing: (adapterId) => officialAdapterListing(adapterId, { officialRefs, fetchList: fetchGitHostRegistry, runningAppVersion: app.getVersion() }),
-    download: readReleaseAsset,
     orgKey: OFFICIAL_LIST_PUBLIC_KEY,
-    log: (message) => console.warn(message),
   }
 }

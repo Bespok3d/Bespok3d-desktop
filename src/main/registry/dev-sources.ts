@@ -17,6 +17,11 @@ import { join } from 'path'
 // in-vitro suite runs outside any electron-vite build, where the constant is not defined at all.
 const DEV_SOURCES_COMPILED_IN = typeof __B3D_DEV_SOURCES__ === 'undefined' || __B3D_DEV_SOURCES__
 
+// The other dev-only doors (the adapter simulator) close on the same switch.
+export function devDoorsCompiledIn(): boolean {
+  return DEV_SOURCES_COMPILED_IN
+}
+
 export function devSourcesRoot(): string | undefined {
   if (!DEV_SOURCES_COMPILED_IN) return undefined
   const root = process.env.B3D_DEV_SOURCES

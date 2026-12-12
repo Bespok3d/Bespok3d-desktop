@@ -5,7 +5,7 @@ import { readFileSync } from 'fs'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, act, waitFor, within } from '@testing-library/react'
 import { setup } from './test/harness'
-import { makeEnrollEvent } from './test/fixtures'
+import { makeAdapterInfo, makeCatalog, makeEnrollEvent } from './test/fixtures'
 import { makeT } from './i18n'
 import type { PrinterRecord } from './env'
 import { showsUnreleasedFeatures } from './utils/unreleased-features'
@@ -419,5 +419,32 @@ describe('App: the tabs a released build shows', () => {
     await screen.findByText('Alpha')
     expect(screen.queryByRole('button', { name: new RegExp(en('mode.create')) })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: new RegExp(en('mode.store')) })).not.toBeInTheDocument()
+  })
+})
+
+const U1_ICON = 'data:image/png;base64,iVBORw0KGgo='
+
+// The main side holds an adapter's icon only once the catalog read has fetched it.
+function adapterFetchedByCatalogRead() {
+  const fetched = { byCatalogRead: false }
+  function readCatalog() {
+    fetched.byCatalogRead = true
+
+    return Promise.resolve(makeCatalog([]))
+  }
+  function listAdapters() {
+    return Promise.resolve(fetched.byCatalogRead ? [makeAdapterInfo({ icon: U1_ICON })] : [])
+  }
+
+  return { catalog: vi.fn(readCatalog), adaptersList: vi.fn(listAdapters) }
+}
+
+describe('App: the adapter icon of an enrolled printer', () => {
+  it('shows the icon its adapter declares once the catalog read brings the adapter in', async () => {
+    const { catalog, adaptersList } = adapterFetchedByCatalogRead()
+    setup(<App />, { b3d: { printers: { load: vi.fn().mockResolvedValue([enrolledRecord]), adaptersList }, registry: { catalog } } })
+    const trigger = (await screen.findByText('Alpha')).closest('button') as HTMLElement
+
+    await waitFor(() => expect(trigger.querySelector('img')).toHaveAttribute('src', U1_ICON))
   })
 })

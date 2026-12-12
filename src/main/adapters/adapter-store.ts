@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The adapter copies this computer downloaded, one `.b3` per version under <store>/<adapter id>/, plus
 // a note of which copy the last job ran. A stored copy is only bytes: it is proved again on every load.
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { isRecord } from '../is-record'
 import type { LastChosenCopy } from './copy-choice'
@@ -60,6 +60,11 @@ export function saveDownloadedCopy(storeRoot: string, adapterId: string, version
   mkdirSync(adapterDir(storeRoot, adapterId), { recursive: true })
   writeFileSync(`${finalPath}.partial`, archiveBytes)
   renameSync(`${finalPath}.partial`, finalPath)
+}
+
+// The note goes with the copies: a later adapter with the same id must not replay a version it never had.
+export function removeStoredAdapter(storeRoot: string, adapterId: string): void {
+  rmSync(adapterDir(storeRoot, adapterId), { recursive: true, force: true })
 }
 
 export function readLastChosen(storeRoot: string, adapterId: string): LastChosenCopy | null {

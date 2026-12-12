@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useEffect } from 'react'
 import { useAsyncResource } from '../components/common/hooks/useAsyncResource'
+import { useCatalog } from '../data/catalog'
 import { adapterJinniOffer } from '../data/printers'
 import type { JinniOffer } from '../data/printers'
 
@@ -33,10 +35,27 @@ function jinniOffers(adapters: AdapterInfo[]): Record<string, JinniOffer> {
   return Object.fromEntries(offered)
 }
 
-// The adapter set is static for a build, so this reads once and never refreshes.
+// The adapters as the last catalog read left them, read again after every read, since a read brings
+// in an adapter newly listed, an update or a pulled version.
+export function useAdapterSet(): AdapterInfo[] {
+  const { revision } = useCatalog()
+  const { value } = useAsyncResource(() => window.b3d.printers.adaptersList(), [revision])
+
+  return value ?? []
+}
+
+// A screen that lists adapters asks the lists again when it opens, so what was published, updated or
+// pulled since shows without a trip to the store.
+export function useAdaptersList(): AdapterInfo[] {
+  const { refresh } = useCatalog()
+  function askTheListsAgain() { refresh() }
+  useEffect(askTheListsAgain, [])
+
+  return useAdapterSet()
+}
+
 export function useAdapterViews(): AdapterViews {
-  const { value } = useAsyncResource(() => window.b3d.printers.adaptersList(), [])
-  const adapters = value ?? []
+  const adapters = useAdapterSet()
 
   return {
     icons: declaredField(adapters, 'icon'),

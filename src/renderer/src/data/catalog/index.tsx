@@ -24,10 +24,13 @@ export interface CatalogState extends CatalogData {
   // ingested or removed), on git-host connect/disconnect, and from the store's manual refresh. Returns
   // a promise so a caller can show progress; it does not flip `loading` (the store stays visible).
   refresh: () => Promise<void>
+  // Counts the finished reads. A read also brings the adapters in line with the lists, so a screen
+  // showing adapters reads them again each time this moves.
+  revision: number
 }
 
 const INITIAL: CatalogData = { plugins: [], collections: [], registry: null, sources: [], failures: [], needsNewerApp: [], loading: true, error: null }
-const CatalogContext = createContext<CatalogState>({ ...INITIAL, setSourceEnabled: () => {}, refresh: () => Promise.resolve() })
+const CatalogContext = createContext<CatalogState>({ ...INITIAL, setSourceEnabled: () => {}, refresh: () => Promise.resolve(), revision: 0 })
 
 export function useCatalog(): CatalogState {
   return useContext(CatalogContext)
@@ -47,17 +50,21 @@ function fetchCatalog(setData: SetData): Promise<void> {
   return window.b3d.registry.catalog().then((wire) => applyPayload(setData, toCatalogPayload(wire))).catch((error: Error) => fail(setData, error))
 }
 
-function toggleSource(setData: SetData, url: string, enabled: boolean): void {
-  window.b3d.registry.setSourceEnabled(url, enabled).then((wire) => applyPayload(setData, toCatalogPayload(wire))).catch((error: Error) => fail(setData, error))
+function toggleSource(setData: SetData, url: string, enabled: boolean): Promise<void> {
+  return window.b3d.registry.setSourceEnabled(url, enabled).then((wire) => applyPayload(setData, toCatalogPayload(wire))).catch((error: Error) => fail(setData, error))
 }
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<CatalogData>(INITIAL)
-  useEffect(() => { fetchCatalog(setData) }, [])
+  const [revision, setRevision] = useState(0)
+  function countFinishedRead() { setRevision((finished) => finished + 1) }
+  function readCatalog() { return fetchCatalog(setData).then(countFinishedRead) }
+  useEffect(() => { readCatalog() }, [])
   const value: CatalogState = {
     ...data,
-    setSourceEnabled: (url, enabled) => toggleSource(setData, url, enabled),
-    refresh: () => fetchCatalog(setData),
+    setSourceEnabled: (url, enabled) => { toggleSource(setData, url, enabled).then(countFinishedRead) },
+    refresh: readCatalog,
+    revision,
   }
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>

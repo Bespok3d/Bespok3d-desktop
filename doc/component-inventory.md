@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-307 exported components + hooks across 22 areas.
+309 exported components + hooks across 22 areas.
 
 ## Common primitives
 
@@ -205,6 +205,7 @@ as you touch the file.
 ## Feature: notifications
 
 - `NotificationCenter` (component) - [components/notifications/NotificationCenter.tsx](../src/renderer/src/components/notifications/NotificationCenter.tsx)
+- `useAdapterNotices` (hook) - [components/notifications/useAdapterNotices.ts](../src/renderer/src/components/notifications/useAdapterNotices.ts) - Pressing the button swaps the copy, then reads the catalog again, so the notice leaves and every
 - `useNoticeState` (hook) - [components/notifications/useNoticeState.ts](../src/renderer/src/components/notifications/useNoticeState.ts)
 
 ## Feature: plugin-store
@@ -318,7 +319,6 @@ as you touch the file.
 - `UpdateStatusGroup` (component) - [components/settings/panes/update/status-group.tsx](../src/renderer/src/components/settings/panes/update/status-group.tsx) - The current-version + check-for-updates + download-progress status block.
 - `UsageReportingGroup` (component) - [components/settings/panes/usage-reporting/index.tsx](../src/renderer/src/components/settings/panes/usage-reporting/index.tsx)
 - `UsageReportingRequest` (component) - [components/settings/panes/usage-reporting/UsageReportingRequest.tsx](../src/renderer/src/components/settings/panes/usage-reporting/UsageReportingRequest.tsx)
-- `useAdaptersList` (hook) - [components/settings/state.ts](../src/renderer/src/components/settings/state.ts)
 - `useGitHostConnection` (hook) - [components/settings/panes/git-host/connection.ts](../src/renderer/src/components/settings/panes/git-host/connection.ts)
 - `useGitHostSettings` (hook) - [components/settings/state.ts](../src/renderer/src/components/settings/state.ts)
 - `useKeysManager` (hook) - [components/settings/state.ts](../src/renderer/src/components/settings/state.ts)
@@ -343,7 +343,9 @@ as you touch the file.
 
 ## Hooks
 
-- `useAdapterViews` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts) - The adapter set is static for a build, so this reads once and never refreshes.
+- `useAdapterSet` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts) - The adapters as the last catalog read left them, read again after every read, since a read brings
+- `useAdaptersList` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts) - A screen that lists adapters asks the lists again when it opens, so what was published, updated or
+- `useAdapterViews` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts)
 - `useDisplayPrefs` (hook) - [hooks/displayPrefs.ts](../src/renderer/src/hooks/displayPrefs.ts) - The shell's display preferences, backed by the main settings store so they survive a reload (theme,
 - `useEnrollment` (hook) - [hooks/enrollment.ts](../src/renderer/src/hooks/enrollment.ts) - forced: the user launched this from the Force menu, which waives the check that refuses to put a
 - `useGatedInstall` (hook) - [hooks/installGate.ts](../src/renderer/src/hooks/installGate.ts)

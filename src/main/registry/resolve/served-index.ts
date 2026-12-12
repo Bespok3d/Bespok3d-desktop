@@ -60,7 +60,7 @@ export async function toVerifiedRegistry(ref: RegistryRef, served: ServedIndex, 
 // a bare SyntaxError nothing downstream knows how to render. Nothing at all is its own answer and not
 // an offline machine: a list served as zero bytes reached us fine, and telling the user to check his
 // connection sends him to fix something that is not broken.
-function parseIndex(bytes: string): RegistryIndex {
+export function parseIndex(bytes: string): RegistryIndex {
   if (bytes.trim().length === 0) throw new RegistryFetchError('empty', 'The list came back empty')
   const parsed = jsonOrTransportFailure(bytes)
   const notAList = whyThisIsNotAPluginList(parsed)

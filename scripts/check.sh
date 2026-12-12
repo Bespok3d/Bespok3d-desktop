@@ -226,6 +226,8 @@ if [ "$RUN_SHELL" -eq 1 ]; then
     # The dev menu-bar rail: proves node_modules' Electron.app is still renamed (and re-signed) so a
     # dev run reads "Bespok3d Dev" in the macOS menu bar instead of "Electron".
     run_check "dev menu-bar name rail" node --test "$REPO_ROOT/scripts/test/dev-bundle-name.test.mjs"
+    # The adapter simulator rail: npm run dev:simulate serves the list and packages its buttons set.
+    run_check "adapter simulator rail" node --test "$REPO_ROOT/scripts/test/adapter-simulator.test.mjs"
     # The dev build number rail: a plugin not on Live ships as X.Y.Z-dev.N and N moves only on a change.
     run_check "dev build number rail" node --test "$REPO_ROOT/scripts/test/dev-build-number.test.mjs"
     # The doc video cap rail: every packed plugin, the ones not on Live included, keeps doc videos under 15 MiB.

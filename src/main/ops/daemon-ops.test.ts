@@ -12,7 +12,7 @@ const hoisted = vi.hoisted(() => ({ userDataDir: '' }))
 vi.mock('electron', () => ({ app: { getPath: () => hoisted.userDataDir } }))
 vi.mock('../adapter-sandbox', () => import('../adapters/adapter-run.test.helpers'))
 vi.mock('../ssh', () => import('../adapters/adapter-run.test.helpers'))
-vi.mock('../adapters', () => ({ openChosenAdapter: vi.fn(), openExistingAdapter: vi.fn() }))
+vi.mock('../adapters', () => ({ openUsersAdapter: vi.fn(), openExistingAdapter: vi.fn() }))
 vi.mock('../printers', () => ({ updatePrinter: vi.fn(), loadPrinters: vi.fn(() => []), checkDaemon: vi.fn(async () => true) }))
 vi.mock('../daemon-client/status', () => ({ recordOrThrow: vi.fn(() => ({ id: 'printer-1', adapter: 'acme-printer' })), verifyDaemonVersion: vi.fn() }))
 vi.mock('../daemon-client/expected-version', () => ({ expectedDaemonVersion: () => '0.14.0' }))
@@ -28,7 +28,7 @@ vi.mock('../compat', async () => ({
 
 import { runRepair, runUpdateDaemon, runUpdateJinni } from './daemon-ops'
 import { wireSetupAfterDaemonMove } from '../daemon-client/client'
-import { openChosenAdapter } from '../adapters'
+import { openUsersAdapter } from '../adapters'
 import { openedAdapterFixture } from '../adapters/adapter-package.test.helpers'
 import { adapterServing, fakeSandboxes, fakeSessions, fakeStepBehaviours, resetAdapterRunFakes, stepIdsRun } from '../adapters/adapter-run.test.helpers'
 import { printerFileSays } from '../adapters/fake-run.test.helpers'
@@ -46,7 +46,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   resetAdapterRunFakes()
   hoisted.userDataDir = mkdtempSync(join(tmpdir(), 'b3d-daemon-ops-'))
-  vi.mocked(openChosenAdapter).mockResolvedValue(adapterServing(EVERY_OP_STEP))
+  vi.mocked(openUsersAdapter).mockResolvedValue(adapterServing(EVERY_OP_STEP))
 })
 
 function printerHasDaemonOnDisk(installedVersion: string): void {
@@ -134,7 +134,7 @@ describe('the diagnosis a daemon repair shows', () => {
 
   it('says so when the adapter offers no diagnosis', async () => {
     resetAdapterRunFakes()
-    vi.mocked(openChosenAdapter).mockResolvedValue(adapterServing(EVERY_OP_STEP.filter((stepId) => stepId !== DIAGNOSE_DAEMON_STEP_ID)))
+    vi.mocked(openUsersAdapter).mockResolvedValue(adapterServing(EVERY_OP_STEP.filter((stepId) => stepId !== DIAGNOSE_DAEMON_STEP_ID)))
 
     await repairOn('0.13.9')
 
