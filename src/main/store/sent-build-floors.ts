@@ -10,9 +10,10 @@ import type { PrinterRecord } from '../printers'
 import type { IndexEntry, MergedEntry } from '../registry/model'
 import type { StoredManifest } from '../registry/local/b3-manifest'
 import { needsNewerApp } from '../registry/resolve/app-floor'
-import type { ReportedPair } from '../compat'
+import { declaredRunasClasses } from '@bespok3d/contract'
+import type { PrinterFit } from '../compat'
 import type { PackageFloors } from '../compat/guard'
-import { assertPackageFitsPair, assertPrinterMeetsPackageFloors } from '../compat'
+import { assertPackageFitsPrinter, assertPrinterMeetsPackageFloors } from '../compat'
 import { discardCachedArchive } from './catalog-archive'
 import { PackageRefusedError } from './package-refused'
 import { packageManifest } from './verify-package'
@@ -35,7 +36,14 @@ function floorsOf(manifest: StoredManifest, entry: MergedEntry): PackageFloors {
     name: entry.name,
     min_daemon_version: manifest.min_daemon_version,
     min_jinni_version: manifest.min_jinni_version,
+    runas_classes: declaredRunasClasses(manifestServices(manifest)),
   }
+}
+
+function manifestServices(manifest: StoredManifest): unknown[] {
+  const services = manifest.install.service
+
+  return Array.isArray(services) ? services : []
 }
 
 function assertAppMeetsFloor(manifest: StoredManifest, entry: MergedEntry): void {
@@ -48,7 +56,7 @@ function assertAppMeetsFloor(manifest: StoredManifest, entry: MergedEntry): void
 }
 
 // The single install's check on a manifest already read. The printer is asked what it runs only when
-// the build declares a floor.
+// the build declares a floor or a kind of user other than root.
 export async function assertManifestFitsPrinter(
   record: PrinterRecord,
   entry: MergedEntry,
@@ -66,13 +74,13 @@ export function assertSentBuildFitsPrinter(
   return assertManifestFitsPrinter(record, entry, sentManifestOrDiscard(archiveBytes, entry))
 }
 
-// The batch's check, against bytes it already holds and a pair it read once for every package.
-export function assertSentBuildFitsPair(
+// The batch's check, against bytes it already holds and a printer it read once for every package.
+export function assertSentBuildFitsReadPrinter(
   archiveBytes: Buffer,
   entry: MergedEntry,
-  pair: ReportedPair,
+  printer: PrinterFit,
 ): void {
   const manifest = sentManifestOrDiscard(archiveBytes, entry)
   assertAppMeetsFloor(manifest, entry)
-  assertPackageFitsPair(floorsOf(manifest, entry), pair)
+  assertPackageFitsPrinter(floorsOf(manifest, entry), printer)
 }

@@ -675,3 +675,39 @@ describe('an install over files the printer already holds', () => {
     expect(memberNamesOf(sentArchive)).toEqual(['config/main.cfg', 'manifest.json'])
   })
 })
+
+// The printer refused a plugin whose service needs a kind of user it has none for, but only after the
+// package had been downloaded and sent. The list names those kinds, so the install stops first.
+describe('the kinds of user a plugin runs as, on the install path', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    stubTheHappyPathAround(packageWith(HONEST_MANIFEST))
+    vi.mocked(findCatalogVariant).mockReturnValue({ ...LISTED_ENTRY, runas_classes: ['guest'] })
+    vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.16.0' } as never)
+  })
+
+  it('refuses a plugin this printer has no user for, before the package is downloaded', async () => {
+    vi.mocked(fetchCapabilities).mockResolvedValue({ capability_flags: ['runas:klipper'] } as never)
+
+    await expect(install()).rejects.toThrow(/idle-timeout.*\(guest\)/)
+    expect(resolveArchiveBytes).not.toHaveBeenCalled()
+    expect(installPlugin).not.toHaveBeenCalled()
+  })
+
+  it('weighs the kinds of user the downloaded build declares when the list names none', async () => {
+    const service = [{ name: 'feeder', runas: 'guest' }]
+    stubTheHappyPathAround(packageWith({ ...HONEST_MANIFEST, install: { ...HONEST_MANIFEST.install, service } }))
+    vi.mocked(findCatalogVariant).mockReturnValue(LISTED_ENTRY)
+    vi.mocked(fetchCapabilities).mockResolvedValue({ capability_flags: ['runas:klipper'] } as never)
+
+    await expect(install()).rejects.toThrow(/idle-timeout.*\(guest\)/)
+    expect(installPlugin).not.toHaveBeenCalled()
+  })
+
+  it('installs a plugin this printer has a user for', async () => {
+    vi.mocked(fetchCapabilities).mockResolvedValue({ capability_flags: ['runas:guest'] } as never)
+
+    await install()
+    expect(installPlugin).toHaveBeenCalled()
+  })
+})

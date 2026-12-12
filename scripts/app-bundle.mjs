@@ -32,6 +32,7 @@
 // download_url on top, which are the caller-specific flavor and deliberately not shared.
 
 import { basename } from 'node:path'
+import { declaredRunasClasses, rootRunsPluginFiles } from '@bespok3d/contract'
 import { SIGNING_KEY_VAR, listPublisher, signPackages, stampPublisher, writeSignedIndex } from './bundle-signing.mjs'
 import { stampDevVersions } from './dev-build-number.mjs'
 import { assertDocVideosWithinCap } from './doc-video-cap.mjs'
@@ -219,6 +220,13 @@ function entryRequires(manifest) {
   return variables.length > 0 ? { ...declared, variables } : declared
 }
 
+// What b3-builder stamps on a published entry, computed the same way, so a bundled plugin shows the
+// same root label and is weighed for the same kinds of user before it goes.
+function runasEntryFields(manifest) {
+  const services = Array.isArray(manifest.install?.service) ? manifest.install.service : []
+  return { declares_root: rootRunsPluginFiles(manifest), runas_classes: declaredRunasClasses(services) }
+}
+
 function buildIndexEntry(manifest, providers, packageFingerprints) {
   const entry = {
     name: manifest.name,
@@ -238,6 +246,7 @@ function buildIndexEntry(manifest, providers, packageFingerprints) {
     conflicts: manifest.conflicts ?? [],
     doc_url: `${manifest.name}/doc/README.md`,
     download_url: `${manifest.name}-${manifest.version}.b3`,
+    ...runasEntryFields(manifest),
   }
   copyIfPresent(entry, manifest, ['icon', 'min_daemon_version', 'min_jinni_version', 'min_app_version', 'homepage', 'macros', 'config', 'author', 'sw_version', 'attributions', 'migration'])
   applyLicenseUrl(entry, manifest)

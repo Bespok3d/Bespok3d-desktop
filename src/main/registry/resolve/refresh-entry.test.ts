@@ -48,16 +48,21 @@ describe('the fingerprint withFreshestRelease carries', () => {
   })
 })
 
-// The listed floors and root flag describe the listed build. Carried onto a newer release they would
-// refuse a build that dropped a floor, let through one that raised it, and show the wrong root chip.
+// The listed floors, root flag and kinds of user describe the listed build. Carried onto a newer
+// release they would refuse a build that dropped a floor, let through one that raised it, and show the
+// wrong root chip.
 describe('the listed floors and root flag withFreshestRelease carries', () => {
-  const LISTED_BUILD_FACTS = { min_daemon_version: '0.14.0', min_jinni_version: '0.3.0', min_app_version: '0.7.8', declares_root: false }
+  const LISTED_BUILD_FACTS = {
+    min_daemon_version: '0.14.0', min_jinni_version: '0.3.0', min_app_version: '0.7.8', declares_root: false, runas_classes: ['guest'],
+  }
 
   it('drops them when the entry moves to a newer release', async () => {
     mocks.fetchLatestRelease.mockResolvedValue({ version: '0.1.10', downloadUrl: FRESH_ASSET_URL })
     const refreshed = await withFreshestRelease(listedEntry(LISTED_BUILD_FACTS))
 
-    expect(refreshed).toMatchObject({ min_daemon_version: undefined, min_jinni_version: undefined, min_app_version: undefined, declares_root: undefined })
+    expect(refreshed).toMatchObject({
+      min_daemon_version: undefined, min_jinni_version: undefined, min_app_version: undefined, declares_root: undefined, runas_classes: undefined,
+    })
   })
 
   it('keeps them when the entry stays on the listed build', async () => {

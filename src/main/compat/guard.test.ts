@@ -85,3 +85,55 @@ describe('assertPrinterMeetsPackageFloors on the support package this printer ru
     await expect(assertPrinterMeetsPackageFloors(PRINTER, DAEMON_PACKAGE)).resolves.toBeUndefined()
   })
 })
+
+// The printer refused a package whose service needs a kind of user it has none for, but only after the
+// app had downloaded the package and sent it. The list says which kinds a package needs, so the app
+// refuses first.
+describe('assertPrinterMeetsPackageFloors on the kinds of user a package runs as', () => {
+  const GUEST_PLUGIN = { name: 'octoeverywhere', runas_classes: ['guest'] }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.16.0' } as never)
+  })
+
+  it('refuses a package that runs a service as a kind of user this printer does not offer', async () => {
+    vi.mocked(fetchCapabilities).mockResolvedValue({ jinni_version: '0.1.10', capability_flags: ['runas:klipper'] } as never)
+
+    await expect(assertPrinterMeetsPackageFloors(PRINTER, GUEST_PLUGIN)).rejects.toThrow(PackageDoesNotFitPrinter)
+    await expect(assertPrinterMeetsPackageFloors(PRINTER, GUEST_PLUGIN)).rejects.toThrow(/octoeverywhere.*\(guest\)/)
+  })
+
+  it('lets a package through when the printer offers its kind of user', async () => {
+    vi.mocked(fetchCapabilities).mockResolvedValue({ jinni_version: '0.1.10', capability_flags: ['runas:guest'] } as never)
+
+    await expect(assertPrinterMeetsPackageFloors(PRINTER, GUEST_PLUGIN)).resolves.toBeUndefined()
+  })
+
+  it('tells the user to update the daemon when it is too old to run a service as its own user', async () => {
+    vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.15.0' } as never)
+    vi.mocked(fetchCapabilities).mockResolvedValue({ jinni_version: '0.1.9', capability_flags: [] } as never)
+
+    await expect(assertPrinterMeetsPackageFloors(PRINTER, GUEST_PLUGIN))
+      .rejects.toThrow(/0\.16\.0.*0\.15\.0.*Update the daemon on this printer, then install octoeverywhere\./s)
+  })
+
+  it('keeps a declared daemon floor that is already above the one for kinds of user', async () => {
+    vi.mocked(fetchCapabilities).mockResolvedValue({ jinni_version: '0.1.10', capability_flags: ['runas:guest'] } as never)
+
+    await expect(assertPrinterMeetsPackageFloors(PRINTER, { ...GUEST_PLUGIN, min_daemon_version: '0.17.0' }))
+      .rejects.toThrow(/0\.17\.0.*0\.16\.0/s)
+  })
+
+  it('does not refuse when the printer will not say what it offers', async () => {
+    vi.mocked(fetchCapabilities).mockRejectedValue(new Error('daemon restarting'))
+
+    await expect(assertPrinterMeetsPackageFloors(PRINTER, GUEST_PLUGIN)).resolves.toBeUndefined()
+  })
+
+  it('does not ask the printer about a package that runs only as root, which needs no user mapped', async () => {
+    await assertPrinterMeetsPackageFloors(PRINTER, { name: 'camera', runas_classes: ['root'] })
+
+    expect(fetchCapabilities).not.toHaveBeenCalled()
+  })
+})

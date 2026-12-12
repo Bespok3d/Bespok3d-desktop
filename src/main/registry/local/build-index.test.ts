@@ -56,6 +56,24 @@ describe('buildLocalIndex', () => {
   })
 })
 
+describe('the root label and kinds of user of a sideloaded or bundled plugin', () => {
+  it('computes the root label and the kinds of user from the manifest, the same way in both indexes', () => {
+    const service = [{ name: 'feeder', runas: 'guest' }, { name: 'bridge' }]
+    const mixed = { ...FULL, install: { ...FULL.install, service } }
+    const local = (buildLocalIndex([mixed as never]) as { plugins: Record<string, unknown>[] }).plugins[0]
+    const bundled = (buildIndex([mixed]) as { plugins: Record<string, unknown>[] }).plugins[0]
+    expect(local).toMatchObject({ declares_root: true, runas_classes: ['guest', 'root'] })
+    expect(bundled).toMatchObject({ declares_root: local.declares_root, runas_classes: local.runas_classes })
+  })
+
+  it('never labels a plugin with no root work as running as root', () => {
+    const service = [{ name: 'feeder', runas: 'guest' }]
+    const guestOnly = { ...FULL, install: { ...FULL.install, service } }
+    const local = (buildLocalIndex([guestOnly as never]) as { plugins: Record<string, unknown>[] }).plugins[0]
+    expect(local).toMatchObject({ declares_root: false, runas_classes: ['guest'] })
+  })
+})
+
 describe('daemon-served services', () => {
   it('never resolve to a store dep, because no plugin can provide one', () => {
     const requiresDaemonService = { name: 'needs-daemon', version: '0.0.1', install: {}, require: [{ service: 'migrate-patch' }] }

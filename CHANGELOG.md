@@ -24,6 +24,21 @@ it could refuse a release that fits your printer, or send one that does not.
 When a plugin cannot install because a plugin it needs failed first, the error window now names
 that plugin and its own reason. Before, it blamed the plugin you picked.
 
+### A plugin your printer cannot run is refused before the download
+
+Some plugins run a service as a kind of user that not every printer has. Installing or updating
+one on such a printer now stops before anything is downloaded, and says which kind of user is
+missing. Before, the printer refused it only after the package was downloaded and sent.
+
+If the Bespok3d daemon on the printer is too old to run a service as its own user, the app asks you
+to update the daemon on the printer first, instead of failing without a reason.
+
+### Sideloaded and bundled plugins show the right root label
+
+A plugin you add from a .b3 file, or one that ships with the app, now says whether it runs as root,
+read from the plugin itself. Before, it said the app could not tell. Installing one also stops before
+it is sent when your printer has no user for it.
+
 ### Plugin settings are asked before install
 
 Pressing Install on a plugin that needs settings now opens its settings first, so you can fill

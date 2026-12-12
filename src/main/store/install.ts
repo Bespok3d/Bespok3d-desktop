@@ -16,6 +16,7 @@ import { declaresDependencies, missingDependencyIds } from './missing-deps'
 import { MALFORMED_PACKAGE_PREFIX } from './malformed-package'
 import { verifiedPackageTrustOrDiscard } from './package-check'
 import { assertManifestFitsPrinter, assertSentBuildFitsPrinter, sentManifestOrDiscard } from './sent-build-floors'
+import { assertListedRunasFitsPrinter } from './listed-runas'
 import { withoutFilesThePrinterHolds } from './partial-package'
 import { DependencyDidNotInstall, failedLogsAfter, refusedAttempt, whyItDidNotInstall } from './failed-installs'
 import { watchInstallProgress, installPhaseMessage } from '../daemon-client/feeds/install-progress'
@@ -47,6 +48,7 @@ async function checkedDependencies(
 // upload reuses it). A download that fails, or a package with no readable manifest, is the dependency
 // not installing, as it is at upload time. A floor it misses refuses the install as before.
 async function checkedDependency(record: PrinterRecord, depEntry: MergedEntry): Promise<void> {
+  await assertListedRunasFitsPrinter(record, depEntry)
   const depManifest = await resolveArchiveBytes(depEntry)
     .then((depArchive) => sentManifestOrDiscard(depArchive, depEntry))
     .catch((error) => dependencyDidNotInstall(record.id, depEntry.name, error))
@@ -209,6 +211,7 @@ async function runStoreInstall(
   // This is also the path the daemon's own store card takes. A daemon whose support-package floor this
   // printer misses is refused here, so the Update button on that card cannot hand a printer a daemon
   // that will then refuse to be driven by the adapter already on it.
+  await assertListedRunasFitsPrinter(record, entry)
   await assertSentBuildFitsPrinter(record, entry, await resolveArchiveBytes(entry))
   const depEntries = await checkedDependencies(record, catalog, channel, missingDeps)
   await installDepsInOrder(win, record, pluginId, depEntries)

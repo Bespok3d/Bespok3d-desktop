@@ -12,11 +12,12 @@ import { updateBatchPackages, installBatchPackages } from '../daemon-client/clie
 import { loadCatalog } from '../registry'
 import { getManagedRecord } from '../daemon-client/status'
 import { daemonGuardMessage } from '../daemon-client/guard'
-import type { ReportedPair } from '../compat'
-import { askPrinterCompat } from '../compat'
+import type { PrinterFit } from '../compat'
+import { askPrinterCompat, assertPackageFitsPrinter } from '../compat'
 import { findCatalogVariant, resolveArchiveBytes } from './catalog-archive'
 import { verifiedPackageTrustOrDiscard } from './package-check'
-import { assertSentBuildFitsPair } from './sent-build-floors'
+import { assertSentBuildFitsReadPrinter } from './sent-build-floors'
+import { listedRunasOf } from './listed-runas'
 import { streamBatchProgress } from './batch-progress'
 import { recordBatchOutcome, batchOkVersions } from './batch-install'
 import { batchResultWithUnsent, pluginsLeftOut, pluginsStillSent, unsentPluginRows } from './batch-settlement'
@@ -99,11 +100,13 @@ async function resolveVerifiedPackage(
   // An update faces the compatibility floors a first install faces. A new version can raise the
   // daemon it needs, and the printer being updated is the one running the old one: without this the
   // batch posts a package the printer cannot run, and the plugin comes back broken rather than newer.
-  // The floors are the package's own, read from its manifest: the entry may have been moved up to a
-  // newer release than the list describes, and the listed floors belong to the listed build.
+  // A new version can also run a service as a kind of user this printer has none for, which the list
+  // says before the download. After it, the package's own manifest is weighed: the entry may have been
+  // moved up to a newer release than the list describes, and the listed facts belong to the listed build.
+  assertPackageFitsPrinter(listedRunasOf(entry), printer)
   const bytes = await resolveArchiveBytes(entry)
   const trust = await verifiedPackageTrustOrDiscard(bytes, entry)
-  assertSentBuildFitsPair(bytes, entry, printer.pair)
+  assertSentBuildFitsReadPrinter(bytes, entry, printer)
   const upload = await withoutFilesThePrinterHolds(printer.record, pluginId, bytes)
 
   return { archive: { pluginId, bytes: upload, vars }, entry, trust }
@@ -132,14 +135,13 @@ function isUnsent(settled: VerifiedBatchPackage | UnsentPackage): settled is Uns
 // single install's reads are, because they happen before a byte is sent: a printer that will not say
 // what it has must not abort a batch that has not started, and a version it will not report refuses
 // nothing.
-interface PrinterAsItStands {
+interface PrinterAsItStands extends PrinterFit {
   // The plugins that already answer a dependency: installed AND switched on. A deactivated plugin is
   // on the printer serving nothing, and the printer refuses a package whose requirement only a
   // deactivated plugin would meet, so counting one as present is how an update strands the user with
   // a plugin that cannot be installed and a printer that will not accept it. Sending its package
   // again is the way back: a clean apply switches it on.
   serving: string[]
-  pair: ReportedPair
   record: PrinterRecord
 }
 
@@ -147,7 +149,7 @@ async function printerAsItStands(record: PrinterRecord): Promise<PrinterAsItStan
   const [caps, compat] = await Promise.all([capsOrFallback(record, {}), askPrinterCompat(record)])
   const switchedOff = new Set(caps.deactivatedIds)
 
-  return { serving: caps.installedIds.filter((pluginId) => !switchedOff.has(pluginId)), pair: compat.pair, record }
+  return { serving: caps.installedIds.filter((pluginId) => !switchedOff.has(pluginId)), pair: compat.pair, capabilityFlags: compat.capabilityFlags, record }
 }
 
 // What the batch will post, and what it is leaving behind. Every package is verified on its own first;
