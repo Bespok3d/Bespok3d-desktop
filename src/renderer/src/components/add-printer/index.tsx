@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Printer } from '../../data/types'
-import type { DiscoveredPrinterRecord } from '../../env'
+import type { NetworkDevice } from '../../data/printerDiscovery'
 import { useI18n } from '../../i18n/context'
 import { Modal } from '../common/overlay/Modal'
 import { Button } from '../common/Button'
@@ -16,7 +16,7 @@ import './add-printer.css'
 interface AddPrinterProps {
   initialTab: Tab
   initialPickedId?: string
-  discovered: DiscoveredPrinterRecord[]
+  discovered: NetworkDevice[]
   existingPrinters: Printer[]
   onAdd: (printer: Printer) => void
   onClose: () => void
@@ -63,7 +63,7 @@ export function AddPrinter({
   const adapters = useAdaptersList()
   const form = useAddPrinterForm(initialTab, initialPickedId, discovered, adapters)
 
-  function isAlreadyAdded(device: DiscoveredPrinterRecord) {
+  function isAlreadyAdded(device: NetworkDevice) {
     return existingPrinters.some((existing) => existing.ip === device.ip)
   }
 

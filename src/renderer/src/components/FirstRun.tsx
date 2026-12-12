@@ -1,16 +1,17 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { IconPrinter, IconPlus, IconRefresh, IconWifi } from '../design-system/icons'
-import type { DiscoveredPrinterRecord } from '../env'
+import type { NetworkDevice } from '../data/printerDiscovery'
 import { looksLikePrinter, discoveredVendorLabel } from '../data/printerDiscovery'
 import { DiscoveryCloudHint } from './add-printer/discovery/DiscoveryCloudHint'
 import { useDiscoveryList } from './add-printer/discovery/useDiscoveryList'
+import { useAdapterSet } from '../hooks/adapters'
 import { Button } from './common/Button'
 import { useI18n } from '../i18n/context'
 import './first-run.css'
 
 interface FirstRunProps {
-  discovered: DiscoveredPrinterRecord[]
+  discovered: NetworkDevice[]
   onOpenAdd: (pickedId?: string) => void
   onOpenManual: () => void
   onRescan: () => void
@@ -21,7 +22,7 @@ function DiscoveredRow({
   isPrinter,
   onSelect,
 }: {
-  printer: DiscoveredPrinterRecord
+  printer: NetworkDevice
   isPrinter: boolean
   onSelect: () => void
 }) {
@@ -44,7 +45,8 @@ function DiscoveredRow({
 
 export function FirstRun({ discovered, onOpenAdd, onOpenManual, onRescan }: FirstRunProps) {
   const { t } = useI18n()
-  const { showAll, setShowAll, visible, hiddenN, total } = useDiscoveryList(discovered)
+  const adapters = useAdapterSet()
+  const { showAll, setShowAll, visible, hiddenN, total } = useDiscoveryList(discovered, adapters)
 
   return (
     <div className="empty">
@@ -69,7 +71,7 @@ export function FirstRun({ discovered, onOpenAdd, onOpenManual, onRescan }: Firs
               <DiscoveredRow
                 key={printer.host}
                 printer={printer}
-                isPrinter={looksLikePrinter(printer)}
+                isPrinter={looksLikePrinter(printer, adapters)}
                 onSelect={() => onOpenAdd(printer.id)}
               />
             ))}

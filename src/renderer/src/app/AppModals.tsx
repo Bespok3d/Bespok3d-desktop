@@ -13,7 +13,7 @@ import { UpdateConfirmGate } from '../components/update-confirm/UpdateConfirmGat
 import { useAppUpdate } from '../components/app-update/useAppUpdate'
 import { EXPECTED_RESTART_GRACE_MS } from '../components/printer-banners'
 import type { Printer } from '../data/types'
-import type { DiscoveredPrinterRecord } from '../env'
+import type { NetworkDevice } from '../data/printerDiscovery'
 import type { AppActions } from './callbacks'
 
 function AccessGateModals({ actions }: { actions: AppActions }) {
@@ -36,7 +36,7 @@ function AccessGateModals({ actions }: { actions: AppActions }) {
   )
 }
 
-export function AppModals({ actions, discovered, existingPrinters, onOpenPlugin }: { actions: AppActions; discovered: DiscoveredPrinterRecord[]; existingPrinters: Printer[]; onOpenPlugin: (pluginId: string) => void }) {
+export function AppModals({ actions, discovered, existingPrinters, onOpenPlugin }: { actions: AppActions; discovered: NetworkDevice[]; existingPrinters: Printer[]; onOpenPlugin: (pluginId: string) => void }) {
   const { t } = useI18n()
   const appUpdate = useAppUpdate()
   const enrollModal = actions.enrollModal

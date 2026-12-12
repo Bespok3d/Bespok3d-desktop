@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { DiscoveredPrinterRecord } from '../../../env'
+import type { NetworkDevice } from '../../../data/printerDiscovery'
 import { looksLikePrinter } from '../../../data/printerDiscovery'
 import { IconRefresh, IconCheck } from '../../../design-system/icons'
 import { useI18n } from '../../../i18n/context'
@@ -12,13 +12,13 @@ import '../add-printer.css'
 export interface ScanBodyProps {
   adapters: AdapterInfo[]
   scanning: boolean
-  discovered: DiscoveredPrinterRecord[]
-  picked: DiscoveredPrinterRecord | null
+  discovered: NetworkDevice[]
+  picked: NetworkDevice | null
   nick: string
   adapterId: string
-  isAlreadyAdded: (device: DiscoveredPrinterRecord) => boolean
+  isAlreadyAdded: (device: NetworkDevice) => boolean
   onRescan: () => void
-  onPick: (device: DiscoveredPrinterRecord | null) => void
+  onPick: (device: NetworkDevice | null) => void
   onNickChange: (value: string) => void
   onAdapterChange: (value: string) => void
 }
@@ -37,7 +37,7 @@ export function ScanBody({
   onAdapterChange,
 }: ScanBodyProps) {
   const { t } = useI18n()
-  const printerCount = discovered.filter(looksLikePrinter).length
+  const printerCount = discovered.filter((device) => looksLikePrinter(device, adapters)).length
 
   return (
     <div className="ap-body">
@@ -73,6 +73,7 @@ export function ScanBody({
         />
       ) : (
         <DeviceList
+          adapters={adapters}
           discovered={discovered}
           scanning={scanning}
           isAlreadyAdded={isAlreadyAdded}

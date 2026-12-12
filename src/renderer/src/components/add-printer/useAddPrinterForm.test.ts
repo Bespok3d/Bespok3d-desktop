@@ -5,16 +5,16 @@ import { describe, it, expect } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { makeAdapterInfo } from '../../test/fixtures'
 import { useAddPrinterForm } from './useAddPrinterForm'
-import type { DiscoveredPrinterRecord } from '../../env'
+import type { NetworkDevice } from '../../data/printerDiscovery'
 
-function voron(): DiscoveredPrinterRecord {
-  return { id: 'v-1', host: 'voron.local', ip: '192.0.2.7', model: 'Voron 2.4', vendor: 'DIY', service: '_klipper._tcp' }
+function voron(): NetworkDevice {
+  return { id: 'v-1', host: 'voron.local', ip: '192.0.2.7', model: 'Voron 2.4', vendor: 'DIY', service: '_klipper._tcp', services: ['_klipper._tcp'] }
 }
 
 // What a stock MainsailOS image puts on the wire: no vendor, no model, and a hostname that names the
 // distribution rather than the printer. It is the shape the klipper-linux bench runs on.
-function mainsailOs(): DiscoveredPrinterRecord {
-  return { id: 'm-1', host: 'mainsailos.local', ip: '10.0.0.8', model: 'Network device', vendor: 'Unknown', service: '_moonraker._tcp' }
+function mainsailOs(): NetworkDevice {
+  return { id: 'm-1', host: 'mainsailos.local', ip: '10.0.0.8', model: 'Network device', vendor: 'Unknown', service: '_moonraker._tcp', services: ['_moonraker._tcp'] }
 }
 
 function threeAdapters(): AdapterInfo[] {
@@ -25,8 +25,8 @@ function threeAdapters(): AdapterInfo[] {
   ]
 }
 
-function acmeX1(): DiscoveredPrinterRecord {
-  return { id: 'a-1', host: 'acme.local', ip: '192.0.2.9', model: 'Acme X1', vendor: 'Acme', service: '_moonraker._tcp' }
+function acmeX1(): NetworkDevice {
+  return { id: 'a-1', host: 'acme.local', ip: '192.0.2.9', model: 'Acme X1', vendor: 'Acme', service: '_moonraker._tcp', services: ['_moonraker._tcp'] }
 }
 
 // Picking a device pre-fills the adapter field from the discovery rules each adapter's manifest
@@ -104,5 +104,95 @@ describe('useAddPrinterForm', () => {
     expect(result.current.manualIp).toBe('')
     expect(result.current.nick).toBe('')
     expect(result.current.adapterId).toBe('snapmaker-u1')
+  })
+})
+
+// First Run opens the form on a device it already listed; that device keeps announcing services.
+describe('useAddPrinterForm opened on a listed device', () => {
+  it('keeps the typed nickname and adopts the newly matched adapter when a later sighting arrives', () => {
+    const webPageFirst = { ...mainsailOs(), service: '_http._tcp', services: ['_http._tcp'] }
+    const adapters = threeAdapters()
+    const { result, rerender } = renderHook(
+      (discovered: NetworkDevice[]) => useAddPrinterForm('scan', 'm-1', discovered, adapters),
+      { initialProps: [webPageFirst] },
+    )
+    act(() => result.current.setNick('Workshop'))
+
+    rerender([{ ...webPageFirst, services: ['_http._tcp', '_moonraker._tcp'] }])
+
+    expect(result.current.nick).toBe('Workshop')
+    expect(result.current.adapterId).toBe('klipper-generic')
+  })
+
+  it('picks the row First Run showed, with the services of every address of the host', () => {
+    const onIpv4 = { ...mainsailOs(), service: '_http._tcp', services: ['_http._tcp'] }
+    const onLinkLocal = { ...mainsailOs(), id: 'm-2', ip: 'fe80::8', service: '_moonraker._tcp', services: ['_moonraker._tcp'] }
+    const discovered = [onIpv4, onLinkLocal]
+    const { result } = renderHook(() => useAddPrinterForm('scan', 'm-1', discovered, threeAdapters()))
+
+    expect(result.current.picked?.services).toEqual(['_http._tcp', '_moonraker._tcp'])
+    expect(result.current.adapterId).toBe('klipper-generic')
+  })
+})
+
+describe('useAddPrinterForm after the user picks another device', () => {
+  it('keeps the user\'s pick when a later sighting of the first device arrives', () => {
+    const adapters = threeAdapters()
+    const { result, rerender } = renderHook(
+      (discovered: NetworkDevice[]) => useAddPrinterForm('scan', 'm-1', discovered, adapters),
+      { initialProps: [mainsailOs(), voron()] },
+    )
+    act(() => result.current.setPicked(voron()))
+
+    rerender([{ ...mainsailOs(), model: 'Mainsail box' }, voron()])
+
+    expect(result.current.picked?.id).toBe('v-1')
+  })
+})
+
+describe('useAddPrinterForm when the user leaves the First Run device', () => {
+  it('stays on the manual tab with its fields when a later sighting arrives', () => {
+    const adapters = threeAdapters()
+    const { result, rerender } = renderHook(
+      (discovered: NetworkDevice[]) => useAddPrinterForm('scan', 'm-1', discovered, adapters),
+      { initialProps: [mainsailOs()] },
+    )
+    act(() => result.current.switchTab('manual'))
+    act(() => result.current.setNick('Workshop'))
+
+    rerender([mainsailOs(), voron()])
+
+    expect(result.current.picked).toBeNull()
+    expect(result.current.nick).toBe('Workshop')
+  })
+
+  it('refreshes a device picked from the list when it answers on a new service', () => {
+    const webPageOnly = { ...mainsailOs(), service: '_http._tcp', services: ['_http._tcp'] }
+    const adapters = threeAdapters()
+    const { result, rerender } = renderHook(
+      (discovered: NetworkDevice[]) => useAddPrinterForm('scan', undefined, discovered, adapters),
+      { initialProps: [webPageOnly] },
+    )
+    act(() => result.current.setPicked(webPageOnly))
+
+    rerender([{ ...webPageOnly, services: ['_http._tcp', '_moonraker._tcp'] }])
+
+    expect(result.current.adapterId).toBe('klipper-generic')
+  })
+})
+
+describe('useAddPrinterForm with an adapter chosen by hand', () => {
+  it('keeps that adapter when a later sighting changes the match', () => {
+    const webPageOnly = { ...mainsailOs(), service: '_http._tcp', services: ['_http._tcp'] }
+    const adapters = threeAdapters()
+    const { result, rerender } = renderHook(
+      (discovered: NetworkDevice[]) => useAddPrinterForm('scan', 'm-1', discovered, adapters),
+      { initialProps: [webPageOnly] },
+    )
+    act(() => result.current.setAdapterId('voron-24'))
+
+    rerender([{ ...webPageOnly, services: ['_http._tcp', '_moonraker._tcp'] }])
+
+    expect(result.current.adapterId).toBe('voron-24')
   })
 })

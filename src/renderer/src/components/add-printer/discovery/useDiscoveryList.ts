@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import type { DiscoveredPrinterRecord } from '../../../env'
+import type { NetworkDevice } from '../../../data/printerDiscovery'
 import { dedupeDevices, looksLikePrinter } from '../../../data/printerDiscovery'
 
 export interface DiscoveryList {
   showAll: boolean
   setShowAll: Dispatch<SetStateAction<boolean>>
-  visible: DiscoveredPrinterRecord[]
+  visible: NetworkDevice[]
   hiddenN: number
   total: number
 }
@@ -17,10 +17,10 @@ export interface DiscoveryList {
 // printers unless the caller has opened the full list. `total` is the deduped device count,
 // the honest figure behind a "show all N devices" affordance (raw emits double-count a host
 // that answered on both IPv4 and a link-local address).
-export function useDiscoveryList(discovered: DiscoveredPrinterRecord[]): DiscoveryList {
+export function useDiscoveryList(discovered: NetworkDevice[], adapters: AdapterInfo[]): DiscoveryList {
   const [showAll, setShowAll] = useState(false)
   const unique = dedupeDevices(discovered)
-  const visible = showAll ? unique : unique.filter(looksLikePrinter)
+  const visible = showAll ? unique : unique.filter((device) => looksLikePrinter(device, adapters))
 
   return { showAll, setShowAll, visible, hiddenN: unique.length - visible.length, total: unique.length }
 }
