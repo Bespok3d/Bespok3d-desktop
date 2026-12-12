@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect, vi } from 'vitest'
-import { mkdtempSync, existsSync, statSync, chmodSync } from 'node:fs'
+import { mkdtempSync, existsSync, statSync, chmodSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -14,11 +14,21 @@ vi.mock('electron', () => ({
   safeStorage: {
     isEncryptionAvailable: () => encryptionState.available,
     encryptString: (value: string) => Buffer.from(`enc:${value}`, 'utf8'),
-    decryptString: (buffer: Buffer) => buffer.toString('utf8').replace(/^enc:/, '')
+    decryptString: decryptMockString
   }
 }))
 
-import { save, load, clear, makeKeychainFilesOwnerOnly } from './keychain'
+import { save, load, clear } from './keychain'
+import { makeKeychainFilesOwnerOnly } from './os-keychain'
+import { unreadableSecrets } from './unreadable-secrets'
+
+// Like the real keyring, a file this app did not encrypt (another app's key, a damaged file) throws.
+function decryptMockString(buffer: Buffer): string {
+  const sealed = buffer.toString('utf8')
+  if (!sealed.startsWith('enc:')) throw new Error('Error while decrypting the ciphertext provided to safeStorage.decryptString.')
+
+  return sealed.slice('enc:'.length)
+}
 
 function encFile(key: string): string {
   return join(userDataDir, 'keychain', `${key}.enc`)
@@ -52,6 +62,30 @@ describe('keychain', () => {
     expect(existsSync(encFile('to-clear'))).toBe(false)
     expect(existsSync(plainFile('to-clear'))).toBe(false)
     expect(load('to-clear')).toBe(null)
+  })
+})
+
+// The old code deleted a token it could not decrypt and answered "not signed in", so the user found
+// themselves signed out with no word of why.
+describe('a saved token that cannot be read', () => {
+  it('is kept on disk and reported so the user is told to sign in again', () => {
+    encryptionState.available = true
+    save('first-token', 'ghp_secret')
+    writeFileSync(encFile('broken-token'), 'sealed by another key')
+
+    expect(load('broken-token')).toBe(null)
+    expect(existsSync(encFile('broken-token'))).toBe(true)
+    expect(unreadableSecrets()).toEqual(['broken-token'])
+  })
+
+  it('stops being reported once the user signs in again', () => {
+    encryptionState.available = true
+    writeFileSync(encFile('stale-token'), 'sealed by another key')
+    load('stale-token')
+    save('stale-token', 'ghp_fresh')
+
+    expect(unreadableSecrets()).not.toContain('stale-token')
+    expect(load('stale-token')).toBe('ghp_fresh')
   })
 })
 

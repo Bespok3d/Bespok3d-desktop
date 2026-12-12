@@ -8,7 +8,7 @@ import { prepareBetaProfileTransition } from './channel-transition-prompt'
 import { loadAdapterCatalogue } from './adapters/catalogue-load'
 import { registerIpc } from './ipc'
 import { devServerUrl, loadAppPage } from './app-page'
-import { openWebLink } from './external-link'
+import { guardMainWindow } from './main-window-guard'
 import { stopMdnsScan } from './mdns'
 import { closeAllPrintStateWatches } from './daemon-client/feeds/print-state'
 import { closeAllActiveWatchWatches } from './daemon-client/feeds/active-watch'
@@ -20,7 +20,8 @@ import { createSplash } from './splash'
 import { leaveTheScreenAlone, runsHeadless } from './headless'
 import { addLocalPackages } from './registry/local'
 import { makePrinterFilesOwnerOnly } from './printers/store'
-import { makeKeychainFilesOwnerOnly } from './git-host/keychain'
+import { makeKeychainFilesOwnerOnly } from './git-host/os-keychain'
+import { makeKeyFilesOwnerOnly } from './keys'
 import { registerB3dScheme, b3dUrlsFromArgv, dispatchB3dUrl } from './protocol'
 import { registerAdapterScheme } from './adapter-sandbox'
 import { reportEvent, startAnalytics } from './analytics'
@@ -141,11 +142,7 @@ function createWindow(splash: BrowserWindow): void {
     pendingB3dUrls.splice(0).forEach((url) => dispatchB3dUrl(url, forwardB3dRoute))
   })
 
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    openWebLink(url).catch((refused: unknown) => console.warn(String(refused)))
-
-    return { action: 'deny' }
-  })
+  guardMainWindow(win)
 
   loadAppPage(win)
   if (devServerUrl() && !runsHeadless()) win.webContents.openDevTools({ mode: 'detach' })
@@ -201,6 +198,7 @@ async function onAppReady(): Promise<void> {
   reportEvent('app_launched', {})
   makePrinterFilesOwnerOnly()
   makeKeychainFilesOwnerOnly()
+  makeKeyFilesOwnerOnly()
   // Filled before any IPC handler can be asked for an adapter.
   await loadAdapterCatalogue()
   registerIpc(() => mainWindow)

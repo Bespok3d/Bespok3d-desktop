@@ -1,109 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { vi } from 'vitest'
-import type { DiscoveredPrinterRecord } from '../env'
-import type { AddLocalResult, ReleaseChannel } from '../data/types'
-import type { BatchProgressEvent, UploadProgressEvent } from '../../../main/daemon-client/feeds/install-progress'
+import type { ReleaseChannel } from '../data/types'
+import { makeChannels, makeEmit, sub, type Channels, type Emit } from './b3d-channels'
 import { makeCapabilities, makeCatalog, makeInstallLog, makeAdapterInfo, makeKey } from './fixtures'
 
 export type B3d = Window['b3d']
 export type B3dOverrides = { [Group in keyof B3d]?: Partial<B3d[Group]> }
-
-// A driveable event channel: components register a callback (and get an unsubscribe), tests push
-// synthetic events through `emit`. The on* IPC mocks MUST return this unsubscribe, or the success
-// paths in usePluginOps / usePrintState / useEnrollment throw on teardown.
-interface Channel<Event> {
-  register: (callback: (event: Event) => void) => () => void
-  emit: (event: Event) => void
-}
-
-function makeChannel<Event>(): Channel<Event> {
-  var callbacks: Array<(event: Event) => void> = []
-  function register(callback: (event: Event) => void): () => void {
-    callbacks.push(callback)
-
-    return function unregister() {
-      callbacks = callbacks.filter((existing) => existing !== callback)
-    }
-  }
-  function emit(event: Event): void {
-    callbacks.forEach((callback) => callback(event))
-  }
-
-  return { register, emit }
-}
-
-type BatchProgressPush = { printerId: string; event: BatchProgressEvent }
-
-interface Channels {
-  enrollProgress: Channel<EnrollProgressEvent>
-  pluginProgress: Channel<PluginProgressEvent>
-  batchProgress: Channel<BatchProgressPush>
-  uploadProgress: Channel<UploadProgressEvent>
-  pluginLog: Channel<PluginLogPush>
-  printState: Channel<PrintStateEvent>
-  activeWatch: Channel<ActiveWatchEvent>
-  found: Channel<DiscoveredPrinterRecord>
-  localAdded: Channel<AddLocalResult>
-  updateAvailable: Channel<UpdateAvailablePayload>
-  upToDate: Channel<string>
-  downloadProgress: Channel<number>
-  updateDownloaded: Channel<string>
-  updateError: Channel<UpdateErrorPayload>
-  openAbout: Channel<void>
-  openSettings: Channel<void>
-  openSettingsFromMenu: Channel<void>
-}
-
-function makeChannels(): Channels {
-  return {
-    enrollProgress: makeChannel(), pluginProgress: makeChannel(), batchProgress: makeChannel(),
-    uploadProgress: makeChannel(),
-    pluginLog: makeChannel(),
-    printState: makeChannel(),
-    activeWatch: makeChannel(),
-    found: makeChannel(), localAdded: makeChannel(), updateAvailable: makeChannel(),
-    upToDate: makeChannel(), downloadProgress: makeChannel(), updateDownloaded: makeChannel(),
-    updateError: makeChannel(), openAbout: makeChannel(), openSettings: makeChannel(),
-    openSettingsFromMenu: makeChannel(),
-  }
-}
-
-// The handle a test uses to push streamed events for the surface under test.
-export interface Emit {
-  enrollProgress: (event: EnrollProgressEvent) => void
-  pluginProgress: (event: PluginProgressEvent) => void
-  batchProgress: (push: BatchProgressPush) => void
-  uploadProgress: (event: UploadProgressEvent) => void
-  pluginLog: (event: PluginLogPush) => void
-  printState: (event: PrintStateEvent) => void
-  activeWatch: (event: ActiveWatchEvent) => void
-  found: (printer: DiscoveredPrinterRecord) => void
-  localAdded: (result: AddLocalResult) => void
-  updateAvailable: (payload: UpdateAvailablePayload) => void
-  upToDate: (version: string) => void
-  downloadProgress: (percent: number) => void
-  updateDownloaded: (version: string) => void
-  updateError: (payload: UpdateErrorPayload) => void
-  openSettingsFromMenu: () => void
-  openUpdateSettings: () => void
-  openAbout: () => void
-}
-
-function makeEmit(channels: Channels): Emit {
-  return {
-    enrollProgress: channels.enrollProgress.emit, pluginProgress: channels.pluginProgress.emit,
-    batchProgress: channels.batchProgress.emit,
-    uploadProgress: channels.uploadProgress.emit,
-    pluginLog: channels.pluginLog.emit,
-    printState: channels.printState.emit, activeWatch: channels.activeWatch.emit, found: channels.found.emit,
-    localAdded: channels.localAdded.emit, updateAvailable: channels.updateAvailable.emit,
-    upToDate: channels.upToDate.emit, downloadProgress: channels.downloadProgress.emit,
-    updateDownloaded: channels.updateDownloaded.emit, updateError: channels.updateError.emit,
-    openSettingsFromMenu: () => channels.openSettingsFromMenu.emit(), openUpdateSettings: () => channels.openSettings.emit(),
-    openAbout: () => channels.openAbout.emit(),
-  }
-}
 
 function resolved<Value>(value: Value): () => Promise<Value> {
   return vi.fn().mockResolvedValue(value)
@@ -111,10 +14,6 @@ function resolved<Value>(value: Value): () => Promise<Value> {
 
 function voidFn(): () => Promise<void> {
   return vi.fn().mockResolvedValue(undefined)
-}
-
-function sub<Event>(channel: Channel<Event>): (callback: (event: Event) => void) => () => void {
-  return vi.fn(channel.register)
 }
 
 const SETTINGS_DEFAULT = {
@@ -230,13 +129,15 @@ function mockLocalStore(channels: Channels, override: Partial<B3d['localStore']>
   }
 }
 
-function mockGitHost(override: Partial<B3d['gitHost']> = {}): B3d['gitHost'] {
+function mockGitHost(channels: Channels, override: Partial<B3d['gitHost']> = {}): B3d['gitHost'] {
   return {
     settings: resolved({ type: 'github' as const }), writeSettings: voidFn(),
     isConnected: resolved(false), storageEncrypted: resolved(true), getAccount: resolved(null),
     getTokenInfo: resolved({ type: 'device-flow' as const, scopes: ['repo'], expiresAt: null }),
     beginConnect: resolved({ type: 'device-flow' as const, userCode: 'ABCD-1234', verificationUrl: 'https://github.com/login/device', expiresAt: new Date(Date.now() + 600000) }),
     waitForAuth: voidFn(), disconnect: voidFn(),
+    unreadableSecrets: resolved([]), onUnreadableSecrets: sub(channels.secretsUnreadable),
+    secretStorage: resolved('keychain' as const), setSecretStorage: vi.fn(async (mode) => mode),
     createRepo: resolved({ owner: 'tester', repo: 'demo', url: 'https://github.com/tester/demo', isNew: true }),
     listRepos: resolved([]), listOrgs: resolved([]), getFile: resolved(null), putFile: voidFn(),
     deleteFile: voidFn(), openPr: resolved({ number: 1, url: '' }),
@@ -278,14 +179,14 @@ export function makeB3dMock(overrides: B3dOverrides = {}): B3dHarness {
   var b3d: B3d = {
     platform: 'darwin', arch: 'arm64', daemonExpectedVersion: '0.12.23',
     unreleasedFeaturesForced: false,
-    openUrl: voidFn(), onOpenAbout: sub(channels.openAbout), onOpenSettings: sub(channels.openSettingsFromMenu), onB3dOpen: () => () => {},
+    openUrl: voidFn(), onLinkRefused: sub(channels.linkRefused), onOpenAbout: sub(channels.openAbout), onOpenSettings: sub(channels.openSettingsFromMenu), onB3dOpen: () => () => {},
     settings: mockSettings(overrides.settings), appUpdate: mockAppUpdate(channels, overrides.appUpdate),
     keys: mockKeys(overrides.keys), printers: mockPrinters(channels, overrides.printers),
     access: mockAccess(overrides.access), store: mockStore(channels, overrides.store),
     mdns: { start: voidFn(), stop: voidFn(), onFound: sub(channels.found), ...overrides.mdns },
     net: { askPrinterToReach: async () => ({ asked: false }), ...overrides.net },
     registry: mockRegistry(overrides.registry), localStore: mockLocalStore(channels, overrides.localStore),
-    devTools: mockDevTools(overrides.devTools), gitHost: mockGitHost(overrides.gitHost),
+    devTools: mockDevTools(overrides.devTools), gitHost: mockGitHost(channels, overrides.gitHost),
     analytics: mockAnalytics(overrides.analytics),
   }
 

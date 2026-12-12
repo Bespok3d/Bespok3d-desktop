@@ -6,6 +6,7 @@ import { useGitHostConnection } from './connection'
 import { AccountSection } from './account'
 import { RepoListSection } from './repos'
 import { ConnectEmpty } from './connect-views'
+import { SecretStorageGroup } from './secret-storage'
 import type { Account, Repo, Settings } from './types'
 
 interface GitHostPaneProps {
@@ -13,7 +14,7 @@ interface GitHostPaneProps {
 }
 
 export function GitHostPane({ onSettingsUpdated }: GitHostPaneProps) {
-  const { paneState, account, settings, connectionRequest, tokenInfo, storageEncrypted, error, connect, disconnect, saveSettings } =
+  const { paneState, account, settings, connectionRequest, tokenInfo, storageEncrypted, error, connect, disconnect, saveSettings, reloadAfterStorageChange } =
     useGitHostConnection(onSettingsUpdated)
 
   const isGitHub = settings?.type === 'github'
@@ -25,28 +26,34 @@ export function GitHostPane({ onSettingsUpdated }: GitHostPaneProps) {
 
   if (paneState === 'connected' && account && settings) {
     return (
-      <ConnectedView
-        account={account}
-        settings={settings}
-        hostLabel={hostLabel}
-        isGitHub={isGitHub}
-        tokenInfo={tokenInfo}
-        storageEncrypted={storageEncrypted}
-        onDisconnect={disconnect}
-        onReauth={() => connect()}
-        onSave={saveSettings}
-      />
+      <>
+        <ConnectedView
+          account={account}
+          settings={settings}
+          hostLabel={hostLabel}
+          isGitHub={isGitHub}
+          tokenInfo={tokenInfo}
+          storageEncrypted={storageEncrypted}
+          onDisconnect={disconnect}
+          onReauth={() => connect()}
+          onSave={saveSettings}
+        />
+        <SecretStorageGroup connecting={false} onStorageChanged={reloadAfterStorageChange} />
+      </>
     )
   }
 
   return (
-    <ConnectEmpty
-      isGitHub={isGitHub}
-      paneState={paneState}
-      connectionRequest={connectionRequest}
-      error={error}
-      onConnect={connect}
-    />
+    <>
+      <ConnectEmpty
+        isGitHub={isGitHub}
+        paneState={paneState}
+        connectionRequest={connectionRequest}
+        error={error}
+        onConnect={connect}
+      />
+      <SecretStorageGroup connecting={paneState === 'connecting'} onStorageChanged={reloadAfterStorageChange} />
+    </>
   )
 }
 

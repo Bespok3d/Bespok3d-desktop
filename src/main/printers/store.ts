@@ -1,18 +1,15 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { join } from 'path'
-import { writeFileSync, mkdirSync, existsSync, rmSync, readdirSync } from 'fs'
+import { writeFileSync, existsSync, rmSync, readdirSync } from 'fs'
 import { readJsonFile } from '../json-store'
 import { userDataPath } from '../app-paths'
-import { OWNER_ONLY_FILE_MODE, makeFilesOwnerOnly } from '../owner-only-files'
+import { OWNER_ONLY_FILE_MODE, makeSecretFolderOwnerOnly, ownerOnlyFolder } from '../owner-only-files'
 import type { PrinterRecord, PublicPrinterRecord } from './record'
 import { toPublicRecord } from './record'
 
 function printersDir(): string {
-  const dir = userDataPath('printers')
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
-
-  return dir
+  return ownerOnlyFolder(userDataPath('printers'))
 }
 
 function printerFilePath(id: string): string {
@@ -25,7 +22,7 @@ export function savePrinter(record: PrinterRecord): void {
 
 // A record carries the printer's token, certificate and access key.
 export function makePrinterFilesOwnerOnly(): void {
-  makeFilesOwnerOnly(userDataPath('printers'))
+  makeSecretFolderOwnerOnly(userDataPath('printers'))
 }
 
 // A record saved by an older app still carries the one-shot repair-vs-recover verdict. That verdict is

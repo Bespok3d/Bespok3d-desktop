@@ -1,19 +1,21 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { join } from 'path'
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, readdirSync, lstatSync } from 'fs'
+import { readFileSync, writeFileSync, existsSync, rmSync, readdirSync, lstatSync } from 'fs'
 import { app } from 'electron'
 import * as openpgp from 'openpgp'
 import { readJsonFile } from './json-store'
 import { userDataPath } from './app-paths'
-import { OWNER_ONLY_FILE_MODE } from './owner-only-files'
+import { OWNER_ONLY_FILE_MODE, makeSecretFolderOwnerOnly, ownerOnlyFolder } from './owner-only-files'
 import type { KeyPurpose, KeyAssignment, GenerateKeyOptions, KeyRecord } from '@bespok3d/contract'
 
 function keysDir(): string {
-  const dir = userDataPath('keys')
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+  return ownerOnlyFolder(userDataPath('keys'))
+}
 
-  return dir
+// The private signing keys themselves.
+export function makeKeyFilesOwnerOnly(): void {
+  makeSecretFolderOwnerOnly(userDataPath('keys'))
 }
 
 function metaPath(id: string): string {

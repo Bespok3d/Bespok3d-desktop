@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
-import { withId, withIds, withoutId, stampSeen, sameSeen, relativeTime, visibleNotices, unreadCount, EMPTY_NOTICE_STATE } from './notice-state'
+import { withId, withIds, rearmed, stampSeen, sameSeen, relativeTime, visibleNotices, unreadCount, EMPTY_NOTICE_STATE } from './notice-state'
 import type { Notice } from './notices'
 
 function notice(id: string): Notice {
@@ -36,8 +36,11 @@ describe('notice-state', () => {
     expect(unreadCount(list, { read: ['a'], dismissed: ['b'], seen: {} })).toBe(1)
   })
 
-  it('withoutId removes an id', () => {
-    expect(withoutId(['a', 'b'], 'a')).toEqual(['b'])
+  // Re-arming one id at a time from the same state brought back the marks of the ids before it.
+  it('rearmed forgets the marks of every live-condition id at once and keeps the others', () => {
+    const state = { read: ['auth', 'secret', 'update'], dismissed: ['auth', 'secret'], seen: { auth: 1, secret: 2, update: 3 } }
+
+    expect(rearmed(state, (id) => ['auth', 'secret'].includes(id))).toEqual({ read: ['update'], dismissed: [], seen: { update: 3 } })
   })
 
   it('stampSeen records first-seen for new ids and prunes ids no longer shown', () => {

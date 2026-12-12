@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react'
-import { EMPTY_NOTICE_STATE, withId, withIds, withoutId, stampSeen, sameSeen } from './notice-state'
+import { useEffect, useState } from 'react'
+import { EMPTY_NOTICE_STATE, withId, withIds, stampSeen, sameSeen, rearmed } from './notice-state'
 import type { NoticeState } from './notice-state'
 
 const STORAGE_KEY = 'b3d.noticeState'
@@ -23,41 +23,36 @@ export interface NoticeStateApi {
   markAllRead: (ids: string[]) => void
   dismissAll: (ids: string[]) => void
   markSeen: (ids: string[]) => void
-  rearm: (id: string) => void
+  rearm: (startsFresh: (id: string) => boolean) => void
 }
 
+function saveState(state: NoticeState): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  } catch {
+    // localStorage may be unavailable (private mode, quota); read/dismiss is best-effort.
+  }
+}
+
+function withSeen(state: NoticeState, ids: string[]): NoticeState {
+  const seen = stampSeen(state.seen, ids, Date.now())
+
+  return sameSeen(seen, state.seen) ? state : { ...state, seen }
+}
+
+// Every change starts from the latest state, not the one this render saw: two changes in the same
+// render (the session re-arm and the first-seen stamp at start) would otherwise undo each other.
 export function useNoticeState(): NoticeStateApi {
   const [state, setState] = useState<NoticeState>(loadState)
-
-  function persist(next: NoticeState): void {
-    setState(next)
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    } catch {
-      // localStorage may be unavailable (private mode, quota); read/dismiss is best-effort.
-    }
-  }
-
-  function markSeen(ids: string[]): void {
-    const seen = stampSeen(state.seen, ids, Date.now())
-    if (sameSeen(seen, state.seen)) return
-    persist({ ...state, seen })
-  }
-
-  // Re-arm a live-condition notice: forget its read/dismissed/seen so a still-active condition shows
-  // fresh and unread again (used once per session for sources-need-auth).
-  function rearm(id: string): void {
-    const seen = Object.fromEntries(Object.entries(state.seen).filter(([key]) => key !== id))
-    persist({ read: withoutId(state.read, id), dismissed: withoutId(state.dismissed, id), seen })
-  }
+  useEffect(() => saveState(state), [state])
 
   return {
     state,
-    markRead: (id) => persist({ ...state, read: withId(state.read, id) }),
-    dismiss: (id) => persist({ ...state, dismissed: withId(state.dismissed, id) }),
-    markAllRead: (ids) => persist({ ...state, read: withIds(state.read, ids) }),
-    dismissAll: (ids) => persist({ ...state, dismissed: withIds(state.dismissed, ids) }),
-    markSeen,
-    rearm,
+    markRead: (id) => setState((current) => ({ ...current, read: withId(current.read, id) })),
+    dismiss: (id) => setState((current) => ({ ...current, dismissed: withId(current.dismissed, id) })),
+    markAllRead: (ids) => setState((current) => ({ ...current, read: withIds(current.read, ids) })),
+    dismissAll: (ids) => setState((current) => ({ ...current, dismissed: withIds(current.dismissed, ids) })),
+    markSeen: (ids) => setState((current) => withSeen(current, ids)),
+    rearm: (startsFresh) => setState((current) => rearmed(current, startsFresh)),
   }
 }

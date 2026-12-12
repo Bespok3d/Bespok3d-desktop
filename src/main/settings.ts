@@ -79,6 +79,9 @@ export interface AppSettings {
   // install from another one is stored here or anywhere else, which is why saying yes creates nothing
   // and saying no has nothing to destroy.
   analyticsConsent?: 'granted' | 'refused'
+  // Where the git host sign-in is kept. Unset or 'keychain': the system keychain of this Bespok3d
+  // version alone. 'shared-file': one encrypted file every Bespok3d version on this computer reads.
+  secretStorage?: 'keychain' | 'shared-file'
 }
 
 // executableStamp is the modification time of the executable that ran the build when it was recorded.

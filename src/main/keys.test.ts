@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'fs'
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, chmodSync, statSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 
 vi.mock('electron', () => ({ app: { getPath: vi.fn() } }))
 
-import { generateKey, listKeys, removeKey, setDefault, setAssignments, localProfilesWithKey, importKeyFromProfile, exportPrivateKey, hasMatchingPrivateKey } from './keys'
+import { generateKey, listKeys, removeKey, setDefault, setAssignments, localProfilesWithKey, importKeyFromProfile, exportPrivateKey, hasMatchingPrivateKey, makeKeyFilesOwnerOnly } from './keys'
 import { app } from 'electron'
 
 const mockGetPath = vi.mocked(app.getPath)
@@ -164,5 +164,24 @@ describe('local Bespok3d key import', () => {
     expect(await hasMatchingPrivateKey(source.id)).toBe(false)
     activeProfile = 'Bespok3d Staging'
     expect(await localProfilesWithKey(source.id)).toEqual([])
+  })
+})
+
+// A private signing key lets anyone who reads it sign packages and lists as this user.
+describe('the keys folder an older app left open', () => {
+  var testDir: string
+  beforeEach(() => { testDir = mkdtempSync(join(tmpdir(), 'b3-keys-')); mockGetPath.mockReturnValue(testDir) })
+  afterEach(() => { rmSync(testDir, { recursive: true, force: true }) })
+
+  it('is closed to everyone else at start, and so is every key in it', () => {
+    const olderKeysDir = join(testDir, 'keys')
+    mkdirSync(olderKeysDir, { mode: 0o755 })
+    chmodSync(olderKeysDir, 0o755)
+    writeFileSync(join(olderKeysDir, 'older.priv.asc'), 'private key', { mode: 0o644 })
+
+    makeKeyFilesOwnerOnly()
+
+    expect(statSync(olderKeysDir).mode & 0o777).toBe(0o700)
+    expect(statSync(join(olderKeysDir, 'older.priv.asc')).mode & 0o777).toBe(0o600)
   })
 })

@@ -25,10 +25,6 @@ export function withIds(ids: string[], add: string[]): string[] {
   return [...new Set([...ids, ...add])]
 }
 
-export function withoutId(ids: string[], id: string): string[] {
-  return ids.filter((entry) => entry !== id)
-}
-
 // Stamp the first-seen time for any currently-shown notice id, and drop ids no longer shown so the map
 // stays bounded. `seen[id]` is stable once set (it records when the notice first appeared this session).
 export function stampSeen(seen: Record<string, number>, ids: string[], now: number): Record<string, number> {
@@ -39,6 +35,17 @@ export function sameSeen(left: Record<string, number>, right: Record<string, num
   const keys = Object.keys(left)
 
   return keys.length === Object.keys(right).length && keys.every((key) => left[key] === right[key])
+}
+
+// Forget the read, dismissed and seen marks of the notices that start fresh each session, so a
+// condition that is still there shows unread again. All ids go in one step: one call per id would each
+// start from the same old state, and the last one would bring back the marks the others removed.
+export function rearmed(state: NoticeState, startsFresh: (id: string) => boolean): NoticeState {
+  return {
+    read: state.read.filter((id) => !startsFresh(id)),
+    dismissed: state.dismissed.filter((id) => !startsFresh(id)),
+    seen: Object.fromEntries(Object.entries(state.seen).filter(([id]) => !startsFresh(id))),
+  }
 }
 
 export function visibleNotices(notices: Notice[], dismissed: string[]): Notice[] {

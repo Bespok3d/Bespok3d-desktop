@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { ipcRenderer } from 'electron'
+import { subscribe } from './subscribe'
 import type {
   GitHostAccount,
   TokenInfo,
@@ -14,6 +15,7 @@ import type {
   AssetInfo,
 } from '../main/git-host/connector'
 import type { GitHostSettings } from '../main/git-host'
+import type { SecretStorageMode } from '../main/git-host/secret-storage-mode'
 
 export const gitHostApi = {
   settings: (): Promise<GitHostSettings> => ipcRenderer.invoke('git-host:settings'),
@@ -29,6 +31,14 @@ export const gitHostApi = {
   waitForAuth: (request: ConnectionRequest): Promise<void> =>
     ipcRenderer.invoke('git-host:waitForAuth', request),
   disconnect: (): Promise<void> => ipcRenderer.invoke('git-host:disconnect'),
+
+  // The names of the saved secrets that are there but cannot be read, so the user is asked to sign in again.
+  unreadableSecrets: (): Promise<string[]> => ipcRenderer.invoke('git-host:unreadableSecrets'),
+  onUnreadableSecrets: (callback: (unreadableKeys: string[]) => void): (() => void) =>
+    subscribe('git-host:secrets-unreadable', callback),
+  secretStorage: (): Promise<SecretStorageMode> => ipcRenderer.invoke('git-host:secretStorage'),
+  setSecretStorage: (mode: SecretStorageMode): Promise<SecretStorageMode> =>
+    ipcRenderer.invoke('git-host:setSecretStorage', mode),
 
   createRepo: (name: string, description: string, isPrivate?: boolean, owner?: string): Promise<RepoInfo> =>
     ipcRenderer.invoke('git-host:createRepo', name, description, isPrivate, owner),

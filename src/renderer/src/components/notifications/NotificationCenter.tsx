@@ -17,6 +17,9 @@ import { Button } from '../common/Button'
 import { useRebootNotices } from '../../data/active-watch'
 import { rebootNoticeItems } from './reboot-notices'
 import { useAdapterNotices } from './useAdapterNotices'
+import { useLinkRefusalNotices } from './useLinkRefusalNotices'
+import { isLinkRefusalNoticeId } from './link-refusal-notices'
+import { useUnreadableSecretNotices } from './useUnreadableSecretNotices'
 
 interface NoticeItemProps {
   notice: Notice
@@ -88,6 +91,10 @@ export interface NotificationCenterProps {
   installedFingerprints?: Record<string, string>
 }
 
+function startsFreshEachSession(noticeId: string): boolean {
+  return LIVE_CONDITION_NOTICE_IDS.includes(noticeId) || isLinkRefusalNoticeId(noticeId)
+}
+
 export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVersions, installedSources, installedFingerprints }: NotificationCenterProps) {
   const { t } = useI18n()
   const { plugins, sources } = useCatalog()
@@ -96,8 +103,10 @@ export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVers
   const [open, setOpen] = useState(false)
   const rebootNotices = useRebootNotices()
   const { adapterNotices, applyAdapterOffer } = useAdapterNotices()
+  const linkRefusalNotices = useLinkRefusalNotices()
+  const unreadableSecretNotices = useUnreadableSecretNotices()
 
-  const notices = [...buildNotices({ sources, plugins, installedVersions, installedSources, installedFingerprints, ceilingFor, disabledChannels }), ...rebootNoticeItems(rebootNotices), ...adapterNotices]
+  const notices = [...buildNotices({ sources, plugins, installedVersions, installedSources, installedFingerprints, ceilingFor, disabledChannels }), ...rebootNoticeItems(rebootNotices), ...adapterNotices, ...unreadableSecretNotices, ...linkRefusalNotices]
   const visible = visibleNotices(notices, state.dismissed)
   const unread = unreadCount(notices, state)
   const visibleIds = visible.map((notice) => notice.id)
@@ -106,7 +115,7 @@ export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVers
 
   // Re-arm live-condition notices once per session, so a state still broken since a previous session
   // (e.g. sources still need GitHub sign-in) shows again rather than staying silently read.
-  useEffect(() => { LIVE_CONDITION_NOTICE_IDS.forEach((id) => rearm(id)) }, [])
+  useEffect(() => { rearm(startsFreshEachSession) }, [])
   // Stamp the first-seen time for the currently-shown notices (drives the relative-time label).
   useEffect(() => { markSeen(visibleIds) }, [visibleIds.join('|')])
 

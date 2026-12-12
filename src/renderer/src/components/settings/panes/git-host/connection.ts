@@ -47,14 +47,30 @@ async function loadInitialConnection(setters: ConnectionSetters) {
   const account = await window.b3d.gitHost.getAccount()
   if (!account) {
     setters.setSettings(await window.b3d.gitHost.settings())
+    setters.setAccount(null)
     setters.setPaneState('disconnected')
 
     return
   }
-  setters.setAccount(account)
   pullTokenAndStorage(setters)
   await loadVerifiedSettings(setters)
+  setters.setAccount(account)
   setters.setPaneState('connected')
+}
+
+// The sign-in now comes from another place, which may hold another account (or none), so what the pane
+// knew about the old one is dropped before the new one is read.
+async function reloadConnection(setters: ConnectionSetters) {
+  setters.setConnectionRequest(null)
+  setters.setTokenInfo(null)
+  setters.setError(null)
+  try {
+    await loadInitialConnection(setters)
+  } catch (failure) {
+    setters.setAccount(null)
+    setters.setError(errorMessage(failure))
+    setters.setPaneState('disconnected')
+  }
 }
 
 async function runConnect(setters: ConnectionSetters, pat: string | undefined, refreshCatalog: () => void, onSettingsUpdated: () => void) {
@@ -113,6 +129,12 @@ export function useGitHostConnection(onSettingsUpdated: () => void) {
     setSettings(updated)
     onSettingsUpdated()
   }
+  // The private lists the old sign-in unlocked may differ from the new one's, so they are read again.
+  async function reloadAfterStorageChange() {
+    await reloadConnection(setters)
+    onSettingsUpdated()
+    refreshCatalog()
+  }
 
-  return { paneState, account, settings, connectionRequest, tokenInfo, storageEncrypted, error, connect, disconnect, saveSettings }
+  return { paneState, account, settings, connectionRequest, tokenInfo, storageEncrypted, error, connect, disconnect, saveSettings, reloadAfterStorageChange }
 }

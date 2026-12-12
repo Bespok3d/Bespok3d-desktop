@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { contextBridge, ipcRenderer } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
 import { subscribe } from './subscribe'
 import type { B3dRoute } from '../main/protocol/url'
+import type { LinkRefusal } from '../main/external-link'
 import { settingsApi } from './settings'
 import { appUpdateApi } from './app-update'
 import { keysApi } from './keys'
@@ -27,7 +27,9 @@ const b3dAPI = {
   // Read from main: only main knows where this build keeps the daemon package it ships, and that
   // lookup needs electron's app paths, which preload must not pull in.
   daemonExpectedVersion: ipcRenderer.sendSync('daemon:expected-version') as string,
+  // A link the app does not open is not an error here: it comes back through onLinkRefused.
   openUrl: (url: string): Promise<void> => ipcRenderer.invoke('shell:openUrl', url),
+  onLinkRefused: (callback: (refusal: LinkRefusal) => void): (() => void) => subscribe('shell:link-refused', callback),
   // The menu "About" item (macOS app menu / Help menu elsewhere) opens our Settings > About pane.
   onOpenAbout: (callback: () => void): (() => void) => subscribe('app:open-about', callback),
   // The menu "Settings…" item (Cmd+, / Ctrl+,) opens Settings where the header's gear would.
@@ -57,14 +59,11 @@ export type B3dApi = typeof b3dAPI
 
 if (process.contextIsolated) {
   try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
     contextBridge.exposeInMainWorld('b3d', b3dAPI)
   } catch (error) {
     console.error(error)
   }
 } else {
-  // @ts-expect-error not isolated
-  window.electron = electronAPI
   // @ts-expect-error not isolated
   window.b3d = b3dAPI
 }

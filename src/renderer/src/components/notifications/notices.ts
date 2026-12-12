@@ -51,7 +51,8 @@ export interface NoticeInputs {
 // Live-condition notices reflect an ongoing state, not a one-off event, so the NotificationCenter
 // re-arms them once per session: a still-broken condition nags again even if read/dismissed before.
 export const SOURCES_NEED_AUTH_ID = 'sources-need-auth'
-export const LIVE_CONDITION_NOTICE_IDS = [SOURCES_NEED_AUTH_ID]
+export const UNREADABLE_SECRET_NOTICE_ID = 'secret-unreadable'
+export const LIVE_CONDITION_NOTICE_IDS = [SOURCES_NEED_AUTH_ID, UNREADABLE_SECRET_NOTICE_ID]
 
 // A private source the user cannot read yet: offer a one-click sign-in rather than letting the list
 // silently fall out of the catalog.

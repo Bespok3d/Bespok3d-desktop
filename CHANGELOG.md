@@ -124,8 +124,8 @@ says which one, instead of running it with only a note.
 ### Printer passwords and tokens are kept private on your computer
 
 The files that hold each printer's access token, certificate and access key, and the git host
-token, can now be read only by your own user account, like the signing keys already were. Files
-saved by an older version are fixed the first time the new version starts.
+token, can now be read only by your own user account. Files saved by an older version are fixed
+the first time the new version starts.
 
 ### Links open only in your browser
 
@@ -136,6 +136,32 @@ a file on your computer or a network share, is refused.
 
 The main window now runs in a locked-down mode, and the app answers requests only from its own
 page. A page that is not the app gets nothing.
+
+The main window now always shows the app. A link that would load another page in it, or open a new
+window, opens in your browser instead.
+
+### A link that does not open tells you why
+
+When the app does not open a link, the bell now says so and shows the link: either it is not a web
+link, or your computer could not open it. Before, nothing happened.
+
+### A saved sign-in that cannot be read is reported
+
+When your GitHub or Gitea sign-in is saved on this computer but cannot be read, the bell now says
+so, and its "Sign in again" button opens the place to sign in. Before, private lists and publishing
+just stopped working, with no reason given.
+
+### One sign-in for live and Staging
+
+The git host settings have a new option, "Share sign-in between Bespok3d versions". When it is on,
+your sign-in is kept in one encrypted file that every Bespok3d version on this computer can read,
+so live and Staging side by side use the same sign-in. When it is off, as before, each version keeps
+its own sign-in in the system keychain, which is safer.
+
+### Signing keys are kept private too
+
+The folders that hold your signing keys and your sign-in can now be opened only by your own user
+account. Key files saved by an older version are fixed the first time the new version starts.
 
 ## 0.7.7-beta - 2026-11-30
 

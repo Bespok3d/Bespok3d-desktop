@@ -12,7 +12,8 @@ import { makeT } from '../i18n'
 import { CatalogProvider } from '../data/catalog'
 import type { IndexEntry } from '../data/types'
 import { installB3d } from './b3d-mock'
-import type { B3dOverrides, Emit, B3d } from './b3d-mock'
+import type { B3dOverrides, B3d } from './b3d-mock'
+import type { Emit } from './b3d-channels'
 import { makeCatalogPayload } from './fixtures'
 
 afterEach(cleanup)

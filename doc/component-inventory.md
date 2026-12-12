@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-310 exported components + hooks across 22 areas.
+313 exported components + hooks across 22 areas.
 
 ## Common primitives
 
@@ -206,7 +206,9 @@ as you touch the file.
 
 - `NotificationCenter` (component) - [components/notifications/NotificationCenter.tsx](../src/renderer/src/components/notifications/NotificationCenter.tsx)
 - `useAdapterNotices` (hook) - [components/notifications/useAdapterNotices.ts](../src/renderer/src/components/notifications/useAdapterNotices.ts) - Pressing the button swaps the copy, then reads the catalog again, so the notice leaves and every
-- `useNoticeState` (hook) - [components/notifications/useNoticeState.ts](../src/renderer/src/components/notifications/useNoticeState.ts)
+- `useLinkRefusalNotices` (hook) - [components/notifications/useLinkRefusalNotices.ts](../src/renderer/src/components/notifications/useLinkRefusalNotices.ts) - The links the app refused since it started, one notice each.
+- `useNoticeState` (hook) - [components/notifications/useNoticeState.ts](../src/renderer/src/components/notifications/useNoticeState.ts) - Every change starts from the latest state, not the one this render saw: two changes in the same
+- `useUnreadableSecretNotices` (hook) - [components/notifications/useUnreadableSecretNotices.ts](../src/renderer/src/components/notifications/useUnreadableSecretNotices.ts) - Asks once at start, then follows every change, so the notice leaves as soon as the user signs in again.
 
 ## Feature: plugin-store
 
@@ -312,6 +314,7 @@ as you touch the file.
 - `RepositoriesPane` (component) - [components/settings/panes/RepositoriesPane.tsx](../src/renderer/src/components/settings/panes/RepositoriesPane.tsx)
 - `RepositorySourceRow` (component) - [components/settings/panes/source-row.tsx](../src/renderer/src/components/settings/panes/source-row.tsx)
 - `ScopedPluginDefaultsPane` (component) - [components/settings/panes/ScopedPluginDefaultsPane.tsx](../src/renderer/src/components/settings/panes/ScopedPluginDefaultsPane.tsx) - Settings > Plugin defaults, the scoped-values manager. A variable never has a mixed scope: the
+- `SecretStorageGroup` (component) - [components/settings/panes/git-host/secret-storage.tsx](../src/renderer/src/components/settings/panes/git-host/secret-storage.tsx)
 - `Settings` (component) - [components/settings/index.tsx](../src/renderer/src/components/settings/index.tsx)
 - `TranslationEditor` (component) - [components/settings/panes/language/TranslationEditor.tsx](../src/renderer/src/components/settings/panes/language/TranslationEditor.tsx)
 - `UpdatePane` (component) - [components/settings/panes/update/index.tsx](../src/renderer/src/components/settings/panes/update/index.tsx) - Composes the app-update sub-panels (status, what's new, preferences, rollback) and owns the

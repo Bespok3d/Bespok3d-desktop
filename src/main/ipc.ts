@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { dialog, type BrowserWindow } from 'electron'
 import { handleFromApp, onFromApp } from './app-ipc'
-import { openWebLink } from './external-link'
+import { openOrReportWebLink } from './external-link'
 import { checkSsh, enrollPrinter } from './enrollment'
 import type { PrinterLogin } from './printers/ssh-login'
 import { requestCancel } from './ops/cancel-requests'
@@ -21,6 +21,7 @@ import { watchPrintState, unwatchPrintState } from './daemon-client/feeds/print-
 import { startMdnsScan, stopMdnsScan } from './mdns'
 import { activeConnector, readSettings, writeSettings } from './git-host'
 import { encryptionAvailable } from './git-host/keychain'
+import { registerSecretHandlers } from './git-host/secrets-ipc'
 import type { ConnectionRequest } from './git-host/connector'
 import { checkDaemonRecord } from './daemon-client/status'
 import { registerPrinterOperationHandlers } from './ops/printer-ops'
@@ -241,7 +242,7 @@ export function registerIpc(getMainWindow: () => BrowserWindow): void {
   // any renderer code can await anything. Only main knows where this build keeps the packages it
   // ships, so preload cannot read the version itself.
   onFromApp('daemon:expected-version', (event) => { event.returnValue = expectedDaemonVersion() })
-  handleFromApp('shell:openUrl', (_ev, url: unknown) => openWebLink(url))
+  handleFromApp('shell:openUrl', (event, url: unknown) => openOrReportWebLink(url, event.sender))
   handleFromApp('mdns:start', () => startMdnsScan(getMainWindow()))
   handleFromApp('mdns:stop', () => stopMdnsScan())
   registerSettingsHandlers()
@@ -252,6 +253,7 @@ export function registerIpc(getMainWindow: () => BrowserWindow): void {
   registerAdapterHandlers()
   registerPrinterOperationHandlers(getMainWindow)
   registerGitHostHandlers()
+  registerSecretHandlers(getMainWindow)
   registerStoreHandlers(getMainWindow)
   registerRegistryHandlers()
   registerLocalStoreHandlers(getMainWindow)

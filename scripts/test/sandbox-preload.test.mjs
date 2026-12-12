@@ -28,3 +28,12 @@ function testPreload(preloadName) {
 }
 
 SANDBOX_PRELOADS.forEach(testPreload)
+
+// The page gets window.b3d and nothing else: a second, general bridge would hand any script in the
+// page raw IPC to every channel.
+test('the built app preload gives the page window.b3d alone', () => {
+  const preloadCode = readFileSync(join(repository, 'out/preload/index.js'), 'utf8')
+  const exposedNames = [...preloadCode.matchAll(/exposeInMainWorld\(\s*["']([^"']+)["']/g)].map((match) => match[1])
+
+  assert.deepEqual(exposedNames, ['b3d'])
+})

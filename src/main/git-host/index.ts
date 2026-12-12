@@ -55,6 +55,11 @@ export function readSettings(): GitHostSettings {
 
 export function writeSettings(settings: GitHostSettings): void {
   writeFileSync(settingsPath(), JSON.stringify(settings, null, 2), 'utf-8')
+  forgetActiveConnector()
+}
+
+// The connector remembers the signed-in account, so it is rebuilt when the sign-in may have changed.
+export function forgetActiveConnector(): void {
   cachedConnector = null
 }
 

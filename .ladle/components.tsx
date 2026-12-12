@@ -93,6 +93,7 @@ function emitPrintState(notify: (event: { printerId: string; blockedActions: str
 // test b3d-mock (which imports vitest) cannot be reused. We install only the few window.b3d surfaces
 // the catalogued components actually touch; story data reuses the vitest-free fixtures factories.
 const catalogConsent: { answer: 'granted' | 'refused' | null } = { answer: null }
+const catalogSecretStorage: { mode: 'keychain' | 'shared-file' } = { mode: 'keychain' }
 
 // The active-watch setting is kept in memory the same way, so its switches in a story really move.
 const catalogActiveWatch = { setting: { enabled: true, files: ['/dev/kmsg'], remedies: { 'screen-stuck': 'notify' } } }
@@ -128,6 +129,7 @@ const catalogB3d = {
     saveActiveWatchSetting: saveCatalogActiveWatch,
     dismissActiveWatchNotice: () => Promise.resolve(),
   },
+  onLinkRefused: () => () => {},
   registry: { catalog: () => Promise.resolve(makeCatalog(CATALOG_PLUGINS)) },
   keys: {
     published: () => Promise.resolve([{
@@ -148,6 +150,17 @@ const catalogB3d = {
       return Promise.resolve()
     },
     resetIdentity: () => Promise.resolve(),
+  },
+  // Where the sign-in is kept is read back after each switch, so the stub keeps it in memory too.
+  gitHost: {
+    unreadableSecrets: () => Promise.resolve([]),
+    onUnreadableSecrets: () => () => {},
+    secretStorage: () => Promise.resolve(catalogSecretStorage.mode),
+    setSecretStorage: (mode: 'keychain' | 'shared-file') => {
+      catalogSecretStorage.mode = mode
+
+      return Promise.resolve(mode)
+    },
   },
   // The plugin detail panel's install/uninstall/reconfigure + captured-log surfaces. Every call
   // resolves with dummy-but-plausible data so a story can be clicked through, not just looked at.
