@@ -9,6 +9,8 @@ PKG="${B3D_RELEASE_PACKAGE_JSON:-$APP_DIR/package.json}"
 LOCK="${B3D_RELEASE_PACKAGE_LOCK_JSON:-$APP_DIR/package-lock.json}"
 # electron-builder writes installers to the central dist/ (build.directories.output = ./dist/release).
 OUTPUT_DIR="${B3D_RELEASE_OUTPUT_DIR:-$REPO_ROOT/dist/release}"
+# The release rails stub git, so they stand in their own list key check for the real one.
+LIST_KEY_CHECK="${B3D_RELEASE_LIST_KEY_CHECK:-$REPO_ROOT/scripts/live-list-key.mjs}"
 # The selected channel's release host comes from scripts/channel-table.json. Uploading goes through gh
 # here, so the selected channel alone decides which artifacts repository receives the release.
 PUBLISH_REPO=""
@@ -467,6 +469,11 @@ if [ "$do_publish" = true ] && [ "$DRY_RUN" = false ] && [ -z "$PUBLISH_TOKEN" ]
   echo "Error: set BESPOK3D_DESKTOP_APP_PUBLISH_GH_TOKEN (fine-grained PAT, Contents:write on the selected channel's release repository) before publishing." >&2
   exit 1
 fi
+
+# Before anything is bumped, built or published: the bundle names the list key at the main-index pin,
+# so a pin whose key is not the one live on main-index main would ship a publisher the online index
+# no longer signs with.
+run node "$LIST_KEY_CHECK"
 
 if [ "$do_bump" = true ]; then
   if [ "$TARGET" = staging ] && [ "$do_publish" = true ] && [ "$DRY_RUN" = false ]; then

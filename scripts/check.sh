@@ -255,6 +255,10 @@ if [ "$RUN_SHELL" -eq 1 ]; then
     # silence, in the build and again on the release.
     run_check "release completeness rail" node --test "$REPO_ROOT/scripts/test/release-artifacts.test.mjs"
 
+    # The bundle names the list key at the main-index pin; a release stops when that is not the key
+    # live on main-index main.
+    run_check "live list key rail" node --test "$REPO_ROOT/scripts/test/live-list-key.test.mjs"
+
     # The gate itself: its helpers come from the shared gate-lib.sh and it writes to no fixed path.
     run_check "gate wiring rail" node --test "$REPO_ROOT/scripts/test/check-sh.test.mjs"
 else
