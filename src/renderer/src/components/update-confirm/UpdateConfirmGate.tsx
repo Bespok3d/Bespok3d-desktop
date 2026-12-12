@@ -30,7 +30,7 @@ export function UpdateConfirmGate({ pending, printers, onConfirm, onCancel }: {
   const { capture, confirmPicked, confirmCaptured, cancelCapture } = useValuesCapture(pending, plugins, onConfirm, onCancel)
   if (!pending || !printer) return null
   if (capture) {
-    return <BatchConfigModal plugins={capture.plugins} savedVars={{}} knownValues={capture.known} purpose="update" busy={false} onCancel={cancelCapture} onConfirm={confirmCaptured} />
+    return <BatchConfigModal plugins={capture.plugins} savedVars={{}} knownValues={capture.known} shownFields={capture.shown} purpose="update" busy={false} onCancel={cancelCapture} onConfirm={confirmCaptured} />
   }
   const installed = installedOnPrinter(printer, ceilingFor, disabledChannels)
 

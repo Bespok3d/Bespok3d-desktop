@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Plugin, PluginConfigField } from '../../data/types'
 import type { UpdateAllPlan } from '../plugin-store/migrations'
-import { configComplete } from '../plugin-store/config/values'
+import { configComplete, unseenSettings } from '../plugin-store/config/values'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { varsToSend } from '../../../../main/store/vars-to-send'
 import type { PrinterVars } from '../../../../main/store/vars-to-send'
@@ -14,6 +14,13 @@ export type KnownPluginValues = Record<string, PluginValues>
 
 // What the printer answered for each plugin it was asked about, by plugin id.
 export type PrinterPluginValues = Record<string, PrinterVars>
+
+// What the printer said it holds for each plugin, by plugin id: only the plugins whose printer
+// answered with its saved values (not an older daemon with no answer, not one that would not answer).
+export type HeldPluginValues = Record<string, PluginValues>
+
+// The settings the values step shows for each plugin of the batch, by plugin id.
+export type ShownSettings = Record<string, PluginConfigField[]>
 
 function lacksRequiredValue(plugin: Plugin, values: PluginValues): boolean {
   return !configComplete(plugin.config ?? [], values)
@@ -45,9 +52,14 @@ export function batchPlugins(specs: PluginUpdateSpec[], catalogPlugins: Plugin[]
   })
 }
 
-// Only these need the printer's answer: every other plugin's required values are in the batch itself.
+function hasSettings(plugin: Plugin): boolean {
+  return unseenSettings(plugin.config, false).length > 0
+}
+
+// Only these need the printer's answer: one with settings, to learn which of them it has never held,
+// and one whose required values the batch itself does not carry.
 export function pluginsToAskThePrinter(specs: PluginUpdateSpec[], plugins: Plugin[]): string[] {
-  return plugins.filter((plugin) => lacksRequiredValue(plugin, lastSpecOf(specs, plugin.id)?.vars ?? {})).map((plugin) => plugin.id)
+  return plugins.filter((plugin) => hasSettings(plugin) || lacksRequiredValue(plugin, lastSpecOf(specs, plugin.id)?.vars ?? {})).map((plugin) => plugin.id)
 }
 
 // The batch fills each spec the way main does before it goes out (withPrinterVars). No default is
@@ -61,9 +73,20 @@ export function knownPluginValues(specs: PluginUpdateSpec[], plugins: Plugin[], 
   ]))
 }
 
-// The batch plugins the printer would refuse for a required setting nobody has given a value to.
-export function pluginsMissingValues(plugins: Plugin[], known: KnownPluginValues): Plugin[] {
-  return plugins.filter((plugin) => lacksRequiredValue(plugin, known[plugin.id] ?? {}))
+// What the user is shown for one plugin: every required setting when one has no value, which the
+// printer would refuse, and every setting the printer has never held, which a newer version added.
+function settingsToShow(plugin: Plugin, known: PluginValues, heldValues: PluginValues | undefined): PluginConfigField[] {
+  const lacksRequired = lacksRequiredValue(plugin, known)
+  const newKeys = unseenSettings(plugin.config, true, heldValues).map((field) => field.key)
+
+  return (plugin.config ?? []).filter((field) => (lacksRequired && field.required) || newKeys.includes(field.key))
+}
+
+// Only the batch plugins with something to show appear in the values step.
+export function shownSettings(plugins: Plugin[], known: KnownPluginValues, heldValues: HeldPluginValues): ShownSettings {
+  const shown = plugins.map((plugin) => [plugin.id, settingsToShow(plugin, known[plugin.id] ?? {}, heldValues[plugin.id])] as const)
+
+  return Object.fromEntries(shown.filter(([, fields]) => fields.length > 0))
 }
 
 function specWithCapturedValues(spec: PluginUpdateSpec, captured: CapturedPluginValues): PluginUpdateSpec {

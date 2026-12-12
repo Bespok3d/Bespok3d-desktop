@@ -5,8 +5,8 @@ import { makePlugin, makeSource } from '../../test/fixtures'
 import type { PluginConfigField } from '../../data/types'
 import type { UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
-import { batchPlugins, knownPluginValues, planWithCapturedValues, pluginsMissingValues, pluginsToAskThePrinter } from './missing-values'
-import type { PrinterPluginValues } from './missing-values'
+import { batchPlugins, knownPluginValues, planWithCapturedValues, shownSettings, pluginsToAskThePrinter } from './missing-values'
+import type { HeldPluginValues, PrinterPluginValues } from './missing-values'
 
 const FREEZE_RECOVERY: PluginConfigField = { key: 'CAMERA_FREEZE_RECOVERY', label: 'Freeze recovery', type: 'text', scope: 'printer', required: true }
 const CAMERA = makePlugin({ id: 'camera', config: [FREEZE_RECOVERY] })
@@ -23,10 +23,22 @@ function planOf(updates: PluginUpdateSpec[], arrivingSpecs: PluginUpdateSpec[] =
   return { updates, migrations }
 }
 
+// What values-capture keeps as held: only the plugins whose printer answered with its values.
+function heldOf(printerValues: PrinterPluginValues): HeldPluginValues {
+  return Object.fromEntries(Object.entries(printerValues).flatMap(([pluginId, values]) => (values === 'unreadable' ? [] : [[pluginId, values]])))
+}
+
 function missingFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof makePlugin>[], printerValues: PrinterPluginValues) {
   const plugins = batchPlugins(specs, catalogPlugins)
 
-  return pluginsMissingValues(plugins, knownPluginValues(specs, plugins, printerValues)).map((plugin) => plugin.id)
+  return Object.keys(shownSettings(plugins, knownPluginValues(specs, plugins, printerValues), heldOf(printerValues)))
+}
+
+function shownKeysFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof makePlugin>[], printerValues: PrinterPluginValues): Record<string, string[]> {
+  const plugins = batchPlugins(specs, catalogPlugins)
+  const shown = shownSettings(plugins, knownPluginValues(specs, plugins, printerValues), heldOf(printerValues))
+
+  return Object.fromEntries(Object.entries(shown).map(([pluginId, fields]) => [pluginId, fields.map((field) => field.key)]))
 }
 
 describe('the values an Update all still needs', () => {
@@ -55,11 +67,11 @@ describe('the values an Update all still needs', () => {
     expect(missingFor([{ pluginId: 'camera' }], [CAMERA_TWO_BUILDS], { camera: {} })).toEqual([])
   })
 
-  it('asks the printer only about plugins the batch gives no value for', () => {
-    const plugins = [CAMERA, makePlugin({ id: 'light', config: [{ ...FREEZE_RECOVERY, key: 'LIGHT_PIN' }] })]
-    const specs = [{ pluginId: 'camera', vars: { CAMERA_FREEZE_RECOVERY: '1' } }, { pluginId: 'light' }]
+  it('asks the printer about plugins with settings, and those the batch gives no required value for', () => {
+    const plugins = [CAMERA, makePlugin({ id: 'light', config: [{ ...FREEZE_RECOVERY, key: 'LIGHT_PIN' }] }), makePlugin({ id: 'plain' })]
+    const specs = [{ pluginId: 'camera', vars: { CAMERA_FREEZE_RECOVERY: '1' } }, { pluginId: 'light' }, { pluginId: 'plain' }]
 
-    expect(pluginsToAskThePrinter(specs, batchPlugins(specs, plugins))).toEqual(['light'])
+    expect(pluginsToAskThePrinter(specs, batchPlugins(specs, plugins))).toEqual(['camera', 'light'])
   })
 
   it('checks the plugins arriving with a set too', () => {
@@ -76,5 +88,47 @@ describe('the values an Update all still needs', () => {
       { pluginId: 'camera', vars: { OTHER: 'kept', CAMERA_FREEZE_RECOVERY: '1' } },
       { pluginId: 'camera', vars: { CAMERA_FREEZE_RECOVERY: '1' } },
     ])
+  })
+})
+
+describe('the settings a newer version added', () => {
+  const NOTIFY_URL: PluginConfigField = { key: 'NOTIFY_URL', label: 'Notify URL', type: 'url', scope: 'global', default: 'http://notify.local' }
+  const OPTIONAL_NEW = makePlugin({ id: 'camera', config: [{ ...FREEZE_RECOVERY, required: false }, NOTIFY_URL] })
+
+  it('shows a setting the printer has never held, optional too', () => {
+    expect(shownKeysFor([{ pluginId: 'camera' }], [OPTIONAL_NEW], { camera: { CAMERA_FREEZE_RECOVERY: '1' } })).toEqual({ camera: ['NOTIFY_URL'] })
+  })
+
+  it('keeps the value the printer runs for a setting it already held', () => {
+    const specs = [{ pluginId: 'camera' }]
+    const plugins = batchPlugins(specs, [OPTIONAL_NEW])
+
+    expect(knownPluginValues(specs, plugins, { camera: { CAMERA_FREEZE_RECOVERY: '1' } }).camera).toEqual({ CAMERA_FREEZE_RECOVERY: '1' })
+  })
+
+  it('shows nothing when the printer already holds every setting', () => {
+    expect(shownKeysFor([{ pluginId: 'camera' }], [OPTIONAL_NEW], { camera: { CAMERA_FREEZE_RECOVERY: '1', NOTIFY_URL: '' } })).toEqual({})
+  })
+
+  it('counts no setting new when the printer did not answer', () => {
+    expect(shownKeysFor([{ pluginId: 'camera' }], [OPTIONAL_NEW], { camera: 'unreadable' })).toEqual({})
+  })
+
+  it('counts no setting new when the printer had no answer for it, as an older daemon', () => {
+    const plugins = batchPlugins([{ pluginId: 'camera' }], [OPTIONAL_NEW])
+
+    expect(shownSettings(plugins, { camera: { CAMERA_FREEZE_RECOVERY: '1' } }, {})).toEqual({})
+  })
+
+  it('leaves out an optional setting with no default, which the printer keeps only when typed', () => {
+    const noDefault = makePlugin({ id: 'camera', config: [{ ...NOTIFY_URL, default: undefined }] })
+
+    expect(shownKeysFor([{ pluginId: 'camera' }], [noDefault], { camera: {} })).toEqual({})
+  })
+
+  it('leaves out a setting the user cannot change', () => {
+    const fixed = makePlugin({ id: 'camera', config: [{ ...NOTIFY_URL, userEditable: false }] })
+
+    expect(shownKeysFor([{ pluginId: 'camera' }], [fixed], { camera: {} })).toEqual({})
   })
 })
