@@ -1,0 +1,4 @@
+{
+  "daemon": { "repository": "Bespok3d/daemon", "commit": "faac6dccb8c2808900d3647b47772f0fb8d8d754", "sibling": "../daemon" },
+  "adapters": { "repository": "Bespok3d/adapters", "commit": "7d940c00da62da5df53e92db0c71e91a15a8ff1a", "sibling": "../adapters" }
+}

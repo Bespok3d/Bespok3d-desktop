@@ -25,6 +25,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     setupFiles: [resolve(__dirname, 'src/renderer/src/test/dom-storage.ts')],
+    globalSetup: [resolve(__dirname, 'src/main/pinned-sources.global-setup.ts')],
     css: false,
     // Node 25+ defines its own globalThis.localStorage (undefined without --localstorage-file). Vitest
     // only overrides a global the jsdom window shares when it is on its fixed key list, and
