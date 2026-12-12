@@ -45,8 +45,10 @@ import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { REGISTRY_PUBLISHER, buildBundle, buildIndex, canonicalSourcePerId, findManifestDirs, firstSourcePerName } from '../app-bundle.mjs'
-import { SIGNING_KEY_VAR } from '../bundle-signing.mjs'
+import { pinnedSource, readPinnedFile } from '@bespok3d/tooling/pinned-source.mjs'
+
+import { buildBundle, buildIndex, canonicalSourcePerId, findManifestDirs, firstSourcePerName } from '../app-bundle.mjs'
+import { LIST_PUBLIC_KEY_IN_MAIN_INDEX, SIGNING_KEY_VAR } from '../bundle-signing.mjs'
 import {
   GOLDEN_DIR,
   REFRESH_COMMAND,
@@ -58,9 +60,9 @@ import {
   readGoldenIndexText,
   withoutWorkingCopyHashes,
 } from '../monorepo-golden.mjs'
+import { PINS_FILE } from '../pinned-workspace.mjs'
 import {
   APP_REPO_DIR,
-  WORKSPACE_DIR,
   builderAdapterPackage,
   builderCore,
   builderDependency,
@@ -168,10 +170,13 @@ function assertPassthroughWellFormed(entry) {
   assert.equal(entry.download_url, `${entry.name}-${entry.version}.b3`, `${entry.name}: download_url disagrees with version`)
 }
 
-const LIST_PUBLIC_KEY_PATH = join(WORKSPACE_DIR, 'main-index', 'keys', 'bespok3d-list.pub.asc')
+const MAIN_INDEX_PIN = 'main-index'
 
-// The list key lives in the main-index repo, which a checkout of this repo alone does not have.
-const NEEDS_LIST_PUBLIC_KEY = existsSync(LIST_PUBLIC_KEY_PATH) ? {} : { skip: `no list public key at ${LIST_PUBLIC_KEY_PATH}` }
+// The list key at the main-index commit the pins name: the same file the bundled build reads out of
+// the pinned workspace, and there in a bare clone of this repo too.
+function pinnedListPublicKey() {
+  return readPinnedFile(pinnedSource(PINS_FILE, MAIN_INDEX_PIN), LIST_PUBLIC_KEY_IN_MAIN_INDEX)
+}
 const APP_VERIFY_PATH = join(APP_REPO_DIR, 'src', 'main', 'registry', 'resolve', 'verify.ts')
 
 // The armored key the APP carries as its trust anchor, read out of its source rather than imported:
@@ -190,10 +195,11 @@ test('buildBundle (dev channel) reproduces the pre-consolidation monorepo golden
 
   assert.deepEqual(withoutVolatileValues(index), withoutVolatileValues(loadGolden('index.json')))
 
-  // An UNSIGNED build reads its publisher from the list key of the workspace it is built from. The
-  // pinned workspace holds no main-index, so the build names the placeholder in every clone; the key
-  // the app trusts is pinned against the list key by the drift test further down.
-  assert.equal(index.publisher, REGISTRY_PUBLISHER)
+  // An UNSIGNED build reads its publisher from the list key of the workspace it is built from, which
+  // holds main-index at its pin, so it names the real publisher in every clone; the key the app trusts
+  // is pinned against that same list key by the drift test further down.
+  const core = await builderCore()
+  assert.equal(index.publisher, await core.publicKeyFingerprint(pinnedListPublicKey()))
 
   // Every catalog entry names the identity the build derived, never the placeholder its source repo
   // shipped: an entry offering a package under a publisher the package itself does not name is two
@@ -352,10 +358,10 @@ test(
 // app's verify.ts, which the app pins as its install-time trust anchor). If those two ever name different
 // keys, every bundled package the app installs is refused as signed-by-an-unpinned-key, which is a hard
 // PackageRefusedError rather than a downgrade. This fails the moment one side is rotated without the other.
-test('the key the bundled build signs with is the key the app pins as its trust anchor', { ...NEEDS_LIST_PUBLIC_KEY }, async () => {
+test('the key the bundled build signs with is the key the app pins as its trust anchor', async () => {
   const core = await builderCore()
 
-  const listKeyFingerprint = await core.publicKeyFingerprint(readFileSync(LIST_PUBLIC_KEY_PATH, 'utf8'))
+  const listKeyFingerprint = await core.publicKeyFingerprint(pinnedListPublicKey())
   const appAnchorFingerprint = await core.publicKeyFingerprint(appPinnedPublicKey())
 
   assert.equal(listKeyFingerprint, appAnchorFingerprint)

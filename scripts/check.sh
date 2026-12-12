@@ -48,6 +48,12 @@ RUN_TS=1
 RUN_SHELL=1
 CHANGED=""
 
+# The shell rails also read pinned-sources.json (the pinned workspace they build from) and the CI
+# workflow (the tools it sets up), so a change to either reruns them.
+shell_rails_changed() {
+    grep -Eq '^(scripts/|\.github/workflows/|pinned-sources\.json$)'
+}
+
 if [ "$MODE" = "smart" ]; then
     if git -C "$REPO_ROOT" rev-parse HEAD > /dev/null 2>&1; then
         CHANGED="$( { git -C "$REPO_ROOT" diff --name-only HEAD --; \
@@ -55,7 +61,7 @@ if [ "$MODE" = "smart" ]; then
         RUN_TS=0
         RUN_SHELL=0
         if grep -Eq '^(src|tests|e2e)/|\.(json|mjs)$' <<< "$CHANGED"; then RUN_TS=1; fi
-        if grep -Eq '^scripts/' <<< "$CHANGED"; then RUN_SHELL=1; fi
+        if shell_rails_changed <<< "$CHANGED"; then RUN_SHELL=1; fi
     else
         echo "  smart gate: git/base-ref unavailable, running the full gate"
         MODE="full"

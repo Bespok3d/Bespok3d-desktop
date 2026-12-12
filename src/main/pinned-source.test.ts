@@ -16,7 +16,7 @@ describe('a drift guard reading another repo at its pin', () => {
   it('has a pin for every repo the drift guards compare with', () => {
     const pluginPins = pluginPinNames()
 
-    expect(pinNames().filter((pinName) => !pluginPins.includes(pinName)).sort()).toEqual(['adapters', 'daemon'])
+    expect(pinNames().filter((pinName) => !pluginPins.includes(pinName)).sort()).toEqual(['adapters', 'daemon', 'main-index'])
   })
 
   it.skipIf(!existsSync(SIBLING_PLUGINS_DIR))('pins every plugin repo beside this one, so a new repo is never left out of the manifest tests', () => {

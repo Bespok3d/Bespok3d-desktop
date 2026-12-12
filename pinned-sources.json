@@ -1,6 +1,7 @@
 {
   "daemon": { "repository": "Bespok3d/daemon", "commit": "faac6dccb8c2808900d3647b47772f0fb8d8d754", "sibling": "../daemon" },
   "adapters": { "repository": "Bespok3d/adapters", "commit": "7d940c00da62da5df53e92db0c71e91a15a8ff1a", "sibling": "../adapters" },
+  "main-index": { "repository": "Bespok3d/main-index", "commit": "28b6e4c468bf6fc20491af2b599acfbe2ca51361", "sibling": "../main-index" },
   "all-the-tags": { "repository": "Bespok3d/material-tags", "commit": "1a6ba12dd9cc1ee95a5e9e8c24f0091ee899bbba", "sibling": "../plugins/all-the-tags", "kind": "plugin" },
   "fluidd-plugin": { "repository": "Bespok3d/fluidd-plugin", "commit": "311fff32fffd7f7eacdb2e8cdcda7a1e9deb9ce8", "sibling": "../plugins/fluidd-plugin", "kind": "plugin" },
   "fluidd-timelapse": { "repository": "Bespok3d/fluidd-timelapse", "commit": "3a23a29a0909641ebcab0c37461f3a7272efd4bb", "sibling": "../plugins/fluidd-timelapse", "kind": "plugin" },

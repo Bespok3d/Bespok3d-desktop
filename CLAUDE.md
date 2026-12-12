@@ -144,7 +144,7 @@ stop-and-ask-the-maintainer event. The app specifics:
 
 `scripts/test/golden/monorepo/` holds a snapshot of the offline bundle built from the plugin commits
 **`pinned-sources.json`** names: `index.json` (the bundled catalog) and `packed-archives.json` (the .b3
-set it packs). Moving a pin therefore turns this repo's `app-bundle relocation rail` red, and the
+set it packs). The catalog's publisher is the fingerprint of the list key in `main-index` at its pin. Moving a pin therefore turns this repo's `app-bundle relocation rail` red, and the
 sanctioned answer is one command:
 
 ```sh

@@ -4,11 +4,11 @@
 // pinned-sources.json names, anything else from the sibling repos. These rails hold each piece of
 // that choice: where a pin lands in the workspace, which adapters get staged, which workspace
 // pack-plugins.sh picks and hands to the bundler, and that the bundler reads the publisher key from
-// that same workspace.
+// that same workspace. The CI gate sets up the tools the workspace is staged with.
 //
 // Run with: node --test scripts/test/pinned-workspace.test.mjs
 
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import * as fsPromises from 'node:fs/promises'
 import * as path from 'node:path'
@@ -23,6 +23,18 @@ import { APP_REPO_DIR, makeScratchOutputDir, shellFunction } from './builder-che
 
 const PACK_SCRIPT = readFileSync(join(APP_REPO_DIR, 'scripts', 'pack-plugins.sh'), 'utf8')
 const PINNED_WORKSPACE_STUB_DIR = '/pinned/workspace'
+
+const GATE_WORKFLOW_STEP_LINES = readFileSync(join(APP_REPO_DIR, '.github', 'workflows', 'pr-gate.yml'), 'utf8')
+  .split('\n')
+  .map((line) => (line.trimStart().startsWith('#') ? '' : line))
+const CHECK_SCRIPT = readFileSync(join(APP_REPO_DIR, 'scripts', 'check.sh'), 'utf8')
+
+function gateWorkflowLineOf(stepPattern) {
+  const lineIndex = GATE_WORKFLOW_STEP_LINES.findIndex((line) => stepPattern.test(line))
+  assert.notEqual(lineIndex, -1, `pr-gate.yml has no step matching ${stepPattern}`)
+
+  return lineIndex
+}
 
 function shellFunctions(functionNames) {
   return functionNames.map((functionName) => shellFunction(PACK_SCRIPT, functionName)).join('\n')
@@ -202,4 +214,28 @@ test('pack-plugins.sh hands the bundler the workspace it chose', () => {
 
   const passed = JSON.parse(readFileSync(argumentsPath, 'utf8'))
   assert.equal(passed[passed.indexOf('--workspace') + 1], '/chosen/workspace')
+})
+
+// The gate builds the pinned workspace, which stages the daemon with python3 -m venv and pip and the
+// adapters with npm ci; a runner without them fails the rails, not the code they check.
+test('CI sets up python3 and npm before the gate stages the pinned workspace', () => {
+  const gateRunLine = gateWorkflowLineOf(/run: .*scripts\/check\.sh/)
+
+  assert.ok(gateWorkflowLineOf(/uses: actions\/setup-python@/) < gateRunLine, 'python3 is set up after the gate runs')
+  assert.ok(gateWorkflowLineOf(/uses: actions\/setup-node@/) < gateRunLine, 'npm is set up after the gate runs')
+})
+
+function reRunsShellRails(changedPath) {
+  const script = `${shellFunction(CHECK_SCRIPT, 'shell_rails_changed')}\nshell_rails_changed`
+  const grepRun = spawnSync('bash', ['-c', script], { input: `${changedPath}\n`, encoding: 'utf8' })
+  assert.equal(grepRun.stderr, '', `shell_rails_changed failed: ${grepRun.stderr}`)
+
+  return grepRun.status === 0
+}
+
+test('the smart gate reruns the shell rails when the pins or the CI workflow change', () => {
+  assert.equal(reRunsShellRails('pinned-sources.json'), true)
+  assert.equal(reRunsShellRails('.github/workflows/pr-gate.yml'), true)
+  assert.equal(reRunsShellRails('scripts/pack-plugins.sh'), true)
+  assert.equal(reRunsShellRails('src/main/index.ts'), false)
 })

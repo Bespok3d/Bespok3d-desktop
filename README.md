@@ -113,6 +113,8 @@ payloads a packaged build bakes in (the daemon, the printer adapters, and the pl
   network, never a sibling checkout.
 - **A dev build** reads them from the sibling repos in the same workspace.
 - **The gate** fetches the pinned commits too, so it runs in a bare clone.
+- **The publisher** of an unsigned build (the gate, a dev build) is the list key in `main-index`
+  at its pin; a signed release names the key it is signed with.
 
 Both a release and the gate stage the pinned daemon and adapters, so they need the network,
 `python3` (with `venv` and `pip`) and `npm`.

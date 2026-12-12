@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A workspace laid out like the real one (plugins/, daemon/, adapters/), holding every repo of
+// A workspace laid out like the real one (plugins/, daemon/, adapters/, main-index/), holding every repo of
 // pinned-sources.json at its pinned commit. The bundle is built from it, so the plugins a release
 // ships are the plugins the app's tests read: the pins are the one place both come from, and nothing
 // has to be remembered to keep them together.

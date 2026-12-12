@@ -40,7 +40,8 @@ B3_BUILDER_DIR="$REPO_DIR/node_modules/@bespok3d/builder"
 
 PLUGIN_MAP=""
 
-# The workspace the bundle is built from, laid out like the real one (plugins/, daemon/, adapters/).
+# The workspace the bundle is built from, laid out like the real one (plugins/, daemon/, adapters/,
+# main-index/).
 # A release builds from the commits pinned-sources.json names (pinned-workspace.mjs lays them out and
 # stages the daemon and adapters), so a release ships the plugin commits the app's tests read and
 # nothing has to be remembered to keep the two together. Any other build reads the sibling repos as
