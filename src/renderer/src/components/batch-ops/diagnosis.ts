@@ -10,8 +10,12 @@ import type { TFunction } from '../../i18n'
 // daemon-authored reason string. A known token is localized; anything else (a prose reason, or a newer
 // daemon's unknown token) forward-degrades to itself, so what the printer said is never blank and is
 // never dropped for being newer than this app.
+// What the daemon says for a plugin picked for removal that is not on the printer.
+export const NOT_INSTALLED_REASON = 'not installed'
+
 export function diagnosisText(t: TFunction, diagnosis: string): string {
   if (diagnosis === 'broker-down') return t('diagnosis.broker_down')
+  if (diagnosis === NOT_INSTALLED_REASON) return t('diagnosis.not_installed')
   if (diagnosis === 'manifest-unreadable') return t('diagnosis.manifest_unreadable')
   const settings = batchReasonMissingSettings(diagnosis)
   if (settings) return t('diagnosis.missing_setting', { settings: settings.join(', ') })

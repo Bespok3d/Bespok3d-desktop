@@ -405,6 +405,7 @@
   "batch_failed.technical_reason": "프린터가 기술적인 오류로 응답했습니다.",
   "batch_failed.printer_words": "프린터가 보낸 그대로의 내용",
   "diagnosis.broker_down": "Klipper가 돌아오지 않았고 프린터의 MQTT 브로커가 다운되어 있습니다. 이 브로커는 플러그인이 아니라 기본 펌웨어입니다. 프린터 전원을 껐다 켠 뒤 다시 시도하세요.",
+  "diagnosis.not_installed": "설치되어 있지 않아 제거할 것이 없었습니다.",
   "diagnosis.missing_setting": "다음 값이 필요합니다: {settings}. 해당 페이지에서 입력한 뒤 다시 설치하세요.",
   "updating_all.title": "플러그인 업데이트 중",
   "updating_all.body": "Bespok3d가 플러그인을 업데이트한 뒤 Klipper와 Moonraker를 한 번 다시 시작합니다. 잠시 걸릴 수 있습니다.",

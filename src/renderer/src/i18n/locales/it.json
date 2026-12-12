@@ -405,6 +405,7 @@
   "batch_failed.technical_reason": "La stampante ha risposto con un errore tecnico.",
   "batch_failed.printer_words": "Le parole esatte della stampante",
   "diagnosis.broker_down": "Klipper non è ripartito e il broker MQTT della stampante è giù. Quel broker fa parte del firmware di serie, non è un plugin: spegni e riaccendi la stampante, poi riprova.",
+  "diagnosis.not_installed": "Non era installato, quindi non c'era nulla da rimuovere.",
   "diagnosis.missing_setting": "Serve un valore per: {settings}. Compilalo nella sua pagina, poi installa di nuovo.",
   "updating_all.title": "Aggiornamento dei plugin",
   "updating_all.body": "Bespok3d sta aggiornando i tuoi plugin, poi riavvia Klipper e Moonraker una volta sola. Può volerci un minuto.",

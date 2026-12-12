@@ -9,7 +9,7 @@ import { Button } from '../common/Button'
 import { useClipboard } from '../common/hooks/useClipboard'
 import { BatchReportModal } from './ReportModal'
 import { buildBatchReport } from './report-text'
-import { diagnosisText } from './diagnosis'
+import { diagnosisText, NOT_INSTALLED_REASON } from './diagnosis'
 import { PRINTER_SETUP_ROW, isSetupRepairOnly } from './setup-repair'
 import { somePluginNotPutBack } from '../../utils/plugins-left-off'
 import './batch-ops.css'
@@ -97,12 +97,13 @@ function RecoveryResultItem({ result, onOpenPluginPage }: { result: PluginRecove
   // A plugin that did not go through and the printer said why. A plugin the printer simply walked past
   // says nothing and needs nothing: there is nothing for the user to put right.
   const needsPuttingRight = !ok && Boolean(reason) && !isSetupRow
+  const wasNotInstalled = skipped && reason === NOT_INSTALLED_REASON
 
   return (
     <div className="recovery-row">
       <span style={{ color: iconColor, fontWeight: 600, width: 16 }}>{icon}</span>
       <span className="u-flex-1">{isSetupRow ? t('recovery_results.setup_row') : pluginId}</span>
-      {needsPuttingRight && (
+      {(needsPuttingRight || wasNotInstalled) && (
         <span className="u-hint">{diagnosisText(t, reason)}</span>
       )}
       {/* A plugin that did not go through is a dead end in this list: the batch is over and it will not

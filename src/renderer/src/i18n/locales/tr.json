@@ -405,6 +405,7 @@
   "batch_failed.technical_reason": "Yazıcı teknik bir hatayla yanıt verdi.",
   "batch_failed.printer_words": "Yazıcının kendi sözleri",
   "diagnosis.broker_down": "Klipper geri gelmedi ve yazıcının MQTT aracısı kapalı. Bu aracı bir eklenti değil, fabrika donanım yazılımının parçasıdır: yazıcıyı kapatıp açın, sonra yeniden deneyin.",
+  "diagnosis.not_installed": "Kurulu değil, kaldırılacak bir şey yoktu.",
   "diagnosis.missing_setting": "Şunun için bir değer gerekiyor: {settings}. Sayfasında doldurun, sonra yeniden yükleyin.",
   "updating_all.title": "Eklentiler güncelleniyor",
   "updating_all.body": "Bespok3d eklentilerinizi güncelliyor, ardından Klipper ve Moonraker'ı bir kez yeniden başlatacak. Bu bir dakika sürebilir.",

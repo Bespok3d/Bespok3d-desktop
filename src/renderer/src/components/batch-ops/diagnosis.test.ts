@@ -25,6 +25,10 @@ describe('diagnosisText', () => {
     expect(diagnosisText(en, sentence)).toBe(sentence)
   })
 
+  it('says a plugin the printer did not have was not installed', () => {
+    expect(diagnosisText(en, 'not installed')).toBe(en('diagnosis.not_installed'))
+  })
+
   it('keeps a reason it does not know as the printer wrote it', () => {
     expect(diagnosisText(en, 'install error: OSError: disk full')).toBe('install error: OSError: disk full')
   })

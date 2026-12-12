@@ -405,6 +405,7 @@
   "batch_failed.technical_reason": "打印机返回了一个技术性错误。",
   "batch_failed.printer_words": "打印机的原始回复",
   "diagnosis.broker_down": "Klipper 没有恢复，而且打印机的 MQTT broker 已停止。该 broker 属于原厂固件，不是插件：请给打印机断电重启，然后再试一次。",
+  "diagnosis.not_installed": "未安装，没有可移除的内容。",
   "diagnosis.missing_setting": "需要以下值：{settings}。请在它的页面中填写，然后重新安装。",
   "updating_all.title": "正在更新插件",
   "updating_all.body": "Bespok3d 正在更新你的插件，然后会重启一次 Klipper 和 Moonraker。这可能需要一分钟。",

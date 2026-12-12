@@ -276,6 +276,15 @@ describe('OtaRecoveryResultsModal on a plugin switched off during a recovery the
 
     expect(screen.getByText(en('uninstall_results.title_ok'))).toBeInTheDocument()
   })
+
+  it('says in plain words that a plugin picked for removal was not installed', () => {
+    var notInstalled = { pluginId: 'spoolman', ok: true, skipped: true, reason: 'not installed', log: [] }
+    setup(<OtaRecoveryResultsModal results={{ ok: true, results: [notInstalled] }} onOpenPlugin={vi.fn()} onClose={vi.fn()} variant="uninstall" />)
+
+    expect(screen.getByText('spoolman')).toBeInTheDocument()
+    expect(screen.getByText(en('diagnosis.not_installed'))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: en('btn.fix') })).not.toBeInTheDocument()
+  })
 })
 
 // The same printer walk past an unreadable plugin happens on an install or an update, which the printer

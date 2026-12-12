@@ -405,6 +405,7 @@
   "batch_failed.technical_reason": "Der Drucker hat mit einem technischen Fehler geantwortet.",
   "batch_failed.printer_words": "Die genauen Worte des Druckers",
   "diagnosis.broker_down": "Klipper ist nicht zurückgekommen und der MQTT-Broker des Druckers ist ausgefallen. Dieser Broker gehört zur Werksfirmware, nicht zu einem Plugin: schalte den Drucker aus und wieder ein und versuch es dann erneut.",
+  "diagnosis.not_installed": "Nicht installiert, es gab nichts zu entfernen.",
   "diagnosis.missing_setting": "Braucht einen Wert für: {settings}. Trage ihn auf seiner Seite ein und installiere dann erneut.",
   "updating_all.title": "Plugins werden aktualisiert",
   "updating_all.body": "Bespok3d aktualisiert deine Plugins und startet danach Klipper und Moonraker einmal neu. Das kann eine Minute dauern.",

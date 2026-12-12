@@ -405,6 +405,7 @@
   "batch_failed.technical_reason": "プリンターは技術的なエラーを返しました。",
   "batch_failed.printer_words": "プリンターの返答そのまま",
   "diagnosis.broker_down": "Klipper が復帰せず、プリンターの MQTT ブローカーも停止しています。このブローカーはプラグインではなく純正ファームウェアの一部です。プリンターの電源を入れ直してから、もう一度試してください。",
+  "diagnosis.not_installed": "インストールされていないため、削除するものはありませんでした。",
   "diagnosis.missing_setting": "次の値が必要です: {settings}。そのページで入力してから、もう一度インストールしてください。",
   "updating_all.title": "プラグインを更新しています",
   "updating_all.body": "Bespok3d はプラグインを更新し、その後 Klipper と Moonraker を一度再起動します。1 分ほどかかることがあります。",
