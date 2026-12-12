@@ -59,6 +59,11 @@ export function askableSettings(fields: PluginConfigField[] | undefined): Plugin
   return (fields ?? []).filter(userCanSet)
 }
 
+// The settings a plugin cannot go to the printer without, among those the user may set.
+export function requiredSettings(fields: PluginConfigField[] | undefined): PluginConfigField[] {
+  return askableSettings(fields).filter((field) => field.required === true)
+}
+
 // The settings a new version added that the user may leave as they come: the "good news" of an update.
 export function newOptionalSettings(newSettings: PluginConfigField[]): PluginConfigField[] {
   return newSettings.filter((field) => field.required !== true)

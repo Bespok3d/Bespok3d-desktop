@@ -5,7 +5,7 @@ import type { Plugin, PluginConfigField } from '../../../../data/types'
 import type { PluginVarsSave, ScopeChoice } from '../../../../data/plugin-vars'
 import { seedFieldScopes } from '../../../../data/plugin-vars'
 import { initialConfigValues } from '../../config/config-form'
-import { askableSettings, unseenSettings, userGivenValues } from '../../config/values'
+import { askableSettings, requiredSettings, unseenSettings, userGivenValues } from '../../config/values'
 import { useAsyncResource } from '../../../common/hooks/useAsyncResource'
 import type { PortClaimPlan } from '../../../../data/ports'
 import { httpPortField, httpPortValue, uiPortFields, suggestedPort, portClaimPlan, portSwapNote, steppedDownPort } from '../../../../data/ports'
@@ -86,14 +86,24 @@ export function uiPortControls(input: {
 
 // What the printer holds for an installed plugin, the only record that says which settings it was
 // already given (this computer may never have installed it). The values are undefined while unknown;
-// `asking` is true while an installed plugin's answer is still on its way.
+// `asking` is true while an installed plugin's answer is still on its way, and `unanswered` once the
+// printer has failed to say (it would not answer, or its daemon is too old to).
 function usePrinterHeldValues(printerId: string | undefined, pluginId: string, installed: boolean) {
   const held = useAsyncResource(
     () => (installed && printerId ? window.b3d.store.pluginConfig(printerId, pluginId) : Promise.resolve(null)),
     [printerId, pluginId, installed],
   )
+  const unanswered = installed && !!printerId && !held.loading && held.value == null
 
-  return { heldValues: held.value ?? undefined, asking: installed && held.loading, reload: held.reload }
+  return { heldValues: held.value ?? undefined, asking: installed && held.loading, unanswered, reload: held.reload }
+}
+
+// With no word from the printer on what it holds, any required setting may be one it lacks and would
+// refuse the Update for, so every required one is asked rather than guessed.
+function settingsNotYetShown(plugin: Plugin, installed: boolean, printerHeld: ReturnType<typeof usePrinterHeldValues>) {
+  if (printerHeld.unanswered) return requiredSettings(plugin.config)
+
+  return unseenSettings(plugin.config, installed, printerHeld.heldValues)
 }
 
 // The Config tab's state, bundled for the panel: the install-form values, the per-field scope
@@ -125,7 +135,7 @@ export function usePanelConfigState(input: {
     printerHeld.reload()
   }
   // The settings the user has not been shown yet; on an installed plugin, the ones its new version added.
-  const notYetShown = unseenSettings(plugin.config, installed, printerHeld.heldValues)
+  const notYetShown = settingsNotYetShown(plugin, installed, printerHeld)
   const newSettings = installed ? notYetShown : []
   const sendVars = installed ? userGivenValues(multiVars, seedVars, savedVars, newSettings.map((field) => field.key)) : multiVars
   function persistInstallVars() {

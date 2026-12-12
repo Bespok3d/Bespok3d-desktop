@@ -117,6 +117,40 @@ describe('usePanelConfigState values an Update sends', () => {
 
 })
 
+// A printer that would not say what it holds left every required setting unasked, and the Update then
+// went out without a value the printer may lack, to be refused there.
+describe('usePanelConfigState when the printer does not say what it holds', () => {
+  const KEY_FIELD: PluginConfigField = { key: 'SPOOLMAN_API_KEY', label: 'API key', type: 'text', scope: 'global', required: true }
+  const keyedPlugin = makePlugin({ id: 'spoolman', title: 'Spoolman', config: [SERVER_FIELD, KEY_FIELD] })
+
+  function openKeyed() {
+    return renderHook(() => usePanelConfigState({
+      plugin: keyedPlugin, plugins: [keyedPlugin], installed: true, installedIds: ['spoolman'], savedVars: {}, printerId: 'printer-1',
+    }))
+  }
+
+  it('asks every required setting when the printer would not answer', async () => {
+    installB3d({ store: { pluginConfig: vi.fn().mockRejectedValue(new Error('connect ETIMEDOUT')) } })
+    const panel = openKeyed()
+
+    await waitFor(() => expect(panel.result.current.newSettings).toEqual([KEY_FIELD]))
+    expect(panel.result.current.unseenSettings).toEqual([KEY_FIELD])
+  })
+
+  it('asks every required setting when its daemon is too old to answer', async () => {
+    installB3d({ store: { pluginConfig: vi.fn().mockResolvedValue(null) } })
+    const panel = openKeyed()
+
+    await waitFor(() => expect(panel.result.current.newSettings).toEqual([KEY_FIELD]))
+  })
+
+  it('asks nothing extra while the answer is still on its way', () => {
+    installB3d({ store: { pluginConfig: vi.fn().mockReturnValue(new Promise(() => {})) } })
+
+    expect(openKeyed().result.current.newSettings).toEqual([])
+  })
+})
+
 describe('usePanelConfigState waiting for the printer', () => {
   it('counts the settings as unknown while the printer has not answered yet', async () => {
     const answer = { resolve: (_held: Record<string, string>) => {} }
