@@ -39,6 +39,14 @@ export interface PluginConfigField {
   // stays for an app too old to know the word (resolved by pluginWithPrinterName).
   defaultFrom?: typeof PRINTER_NAME_DEFAULT
   portSetting?: PortSetting
+  // A password, an API key: the field masks what is typed and what is shown back (see masksValue).
+  secret?: boolean
+}
+
+// A toggle or a list of options has nothing to hide, so `secret` masks only a typed value; the edit
+// input and the shown row both ask here, so they never disagree.
+export function masksValue(field: PluginConfigField): boolean {
+  return field.secret === true && field.type !== 'toggle' && field.type !== 'select'
 }
 
 // A toggle saves the text its manifest names for on and off ("1" and "0", say); a manifest that names
@@ -110,4 +118,14 @@ export function domainConfig(wireFields: IndexConfigField[] | undefined): Plugin
   const fields = wireFields.map(withExplicitScope)
 
   return fields.map((field) => withPortSetting(field, fields))
+}
+
+// A manifest's `requires.variables` entry as an index carries it: what the printer refuses to install
+// without. data/setting-fields.ts folds these into the config fields the forms ask for.
+export interface IndexVariable {
+  name: string
+  description?: string
+  required?: boolean
+  default?: string | number | boolean
+  secret?: boolean
 }

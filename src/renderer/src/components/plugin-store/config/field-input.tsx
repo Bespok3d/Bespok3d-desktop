@@ -1,10 +1,25 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PluginConfigField } from '../../../data/types'
-import { toggleOffValue, toggleOnValue } from '../../../data/plugin-config'
+import { masksValue, toggleOffValue, toggleOnValue } from '../../../data/plugin-config'
 import { Toggle } from '../../common/Toggle'
 import { AddressField } from './address-field'
 import { UrlField } from './url-field'
+
+function SecretInput({ field, value, onChange }: {
+  field: PluginConfigField; value: string; onChange: (next: string) => void
+}) {
+  return (
+    <input
+      className="config-input"
+      type="password"
+      autoComplete="off"
+      placeholder={field.placeholder}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  )
+}
 
 // `formValues` are the plugin's other settings as the form holds them, for a field whose check
 // depends on one of them (a host tried at the plugin's own port setting).
@@ -21,6 +36,8 @@ export function FieldInput({ field, value, formValues, onChange }: {
       </select>
     )
   }
+  // A secret is masked whatever it holds: an address or a URL with a token in it is still a secret.
+  if (masksValue(field)) return <SecretInput field={field} value={value} onChange={onChange} />
   if (field.type === 'address') return <AddressField field={field} value={value} formValues={formValues} onChange={onChange} />
   if (field.type === 'url') return <UrlField field={field} value={value} onChange={onChange} />
   const numeric = field.type === 'number' || field.type === 'http-port'

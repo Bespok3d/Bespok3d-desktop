@@ -1,0 +1,60 @@
+// SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// A plugin declares its settings in two places: `config[]` is the form it wants shown, and
+// `requires.variables` is what the printer refuses to install without. The store asks for both, so
+// they are folded into one list of fields here, at the wire boundary, and every form reads that list.
+import type { IndexConfigField, IndexVariable, PluginConfigField } from './plugin-config'
+import { domainConfig, withExplicitScope } from './plugin-config'
+
+// The variables arrive unchecked from a package or a list; one with no name cannot be asked or saved.
+function isNamedVariable(variable: IndexVariable): boolean {
+  return typeof variable?.name === 'string' && variable.name.trim() !== ''
+}
+
+function withDemandsFrom(byName: Map<string, IndexVariable>, field: PluginConfigField): PluginConfigField {
+  return withVariableDemands(field, byName.get(field.key))
+}
+
+function variablesByName(variables: IndexVariable[]): Map<string, IndexVariable> {
+  return new Map(variables.map((variable) => [variable.name, variable]))
+}
+
+// The printer refuses an install without a required variable, so its field is required on the form
+// even when the config entry forgot to say so; a secret on either side masks the field.
+function withVariableDemands(field: PluginConfigField, variable: IndexVariable | undefined): PluginConfigField {
+  if (!variable) return field
+  const required = field.required === true || variable.required === true
+  const secret = field.secret === true || variable.secret === true
+
+  return { ...field, ...(required ? { required } : {}), ...(secret ? { secret } : {}) }
+}
+
+// A variable with no config entry still has to be asked: a plain text field named after it, with the
+// manifest's description as its help line.
+function variableAsField(variable: IndexVariable): PluginConfigField {
+  const wireField: IndexConfigField = {
+    key: variable.name,
+    label: variable.name,
+    type: 'text',
+    ...(variable.default !== undefined ? { default: String(variable.default) } : {}),
+    ...(variable.description ? { hint: variable.description } : {}),
+    ...(variable.required ? { required: true } : {}),
+    ...(variable.secret ? { secret: true } : {}),
+  }
+
+  return withExplicitScope(wireField)
+}
+
+export function settingFields(
+  config: IndexConfigField[] | undefined,
+  variables: IndexVariable[] | undefined,
+): PluginConfigField[] | undefined {
+  const declaredVariables = (variables ?? []).filter(isNamedVariable)
+  if (!config && declaredVariables.length === 0) return undefined
+  const byName = variablesByName(declaredVariables)
+  const configFields = (domainConfig(config) ?? []).map((field) => withDemandsFrom(byName, field))
+  const configKeys = new Set(configFields.map((field) => field.key))
+  const variableOnlyFields = declaredVariables.filter((variable) => !configKeys.has(variable.name)).map(variableAsField)
+
+  return [...configFields, ...variableOnlyFields]
+}

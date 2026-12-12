@@ -3,7 +3,7 @@
 // The Collection concept (its domain type, wire entry, member type, and resolution helpers) lives in
 // one cohesive module, data/collections.ts; CatalogPayload below carries the wire entries.
 import type { CollectionEntry } from './collections'
-import type { PluginConfigField, IndexConfigField } from './plugin-config'
+import type { PluginConfigField, IndexConfigField, IndexVariable } from './plugin-config'
 import type { NeedsNewerApp, RegistryTrust, SourceFailure, SourceFailureReason } from '../../../main/registry/model'
 
 // The renderer's name for the trust a SOURCE was granted. It is an alias, not a copy: the list of
@@ -180,7 +180,9 @@ export interface IndexEntry {
   printer_specific: boolean
   published_at: string
   updated_at: string
-  requires: { capabilities: string[] }
+  // `variables` are the values the printer refuses to install without (absent on lists built before
+  // the entry carried them).
+  requires: { capabilities: string[]; variables?: IndexVariable[] }
   provides: string[]
   deps: string[]
   conflicts: string[]

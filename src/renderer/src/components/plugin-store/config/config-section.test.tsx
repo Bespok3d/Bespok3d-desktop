@@ -89,3 +89,26 @@ describe('an installed toggle setting', () => {
     expect(shownFor('0')).toBe(en('store.config_off'))
   })
 })
+
+// Bespok3d-desktop#77: a secret setting (a password, an API key) is never shown back on screen.
+describe('PluginConfigSection secret settings', () => {
+  const tokenField: PluginConfigField = { key: 'API_TOKEN', label: 'API token', type: 'text', scope: 'global', secret: true }
+
+  it('masks a saved secret in the row and types it into a password field', async () => {
+    var { user, container } = setup(
+      <PluginConfigSection fields={[tokenField]} current={{ API_TOKEN: 'hunter2' }} installed printerId="printer-1" pluginId="notify" />,
+    )
+
+    expect(screen.queryByText('hunter2')).toBeNull()
+    await user.click(container.querySelector('.config-value') as HTMLButtonElement)
+
+    expect(container.querySelector('input[type="password"]')).toHaveValue('hunter2')
+  })
+
+  it('shows a secret toggle as on or off, as its switch does, since a switch hides nothing', () => {
+    const secretToggle: PluginConfigField = { key: 'USE_TLS', label: 'Use TLS', type: 'toggle', scope: 'global', secret: true }
+    setup(<PluginConfigSection fields={[secretToggle]} current={{ USE_TLS: 'true' }} installed printerId="printer-1" pluginId="notify" />)
+
+    expect(screen.queryByText('\u2022'.repeat(8))).toBeNull()
+  })
+})

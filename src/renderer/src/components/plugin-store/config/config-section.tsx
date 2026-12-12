@@ -8,7 +8,7 @@ import { PRIMARY_PORT } from '../../../data/ports/allocator'
 import type { PortClaim } from '../../../data/ports'
 import { httpPortError, httpPortValue } from '../../../data/ports'
 import { configAddressError } from '../../../data/address'
-import { toggleOffValue, toggleOnValue } from '../../../data/plugin-config'
+import { masksValue, toggleOffValue, toggleOnValue } from '../../../data/plugin-config'
 import { useI18n } from '../../../i18n/context'
 import { formatDateTime } from '../../../utils/datetime'
 import { knownFailureKey } from '../../../utils/knownFailures'
@@ -43,9 +43,13 @@ function PortRoleButtons({ value, portClaim, onChange }: { value: string; portCl
   )
 }
 
+// A secret is never shown back: the row says one is set, and editing it starts from the masked input.
+const SECRET_MASK = '\u2022'.repeat(8)
+
 // A toggle's saved text is the plugin's own word for on or off ("1", "0"), which tells the user nothing.
 function shownValue(t: TFunction, field: PluginConfigField, value: string, emptyLabel: string): string {
   if (!value) return emptyLabel
+  if (masksValue(field)) return SECRET_MASK
   if (field.type !== 'toggle') return value
   if (value === toggleOnValue(field)) return t('store.config_on')
   if (value === toggleOffValue(field)) return t('store.config_off')

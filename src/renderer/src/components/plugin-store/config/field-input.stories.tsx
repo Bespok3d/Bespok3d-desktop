@@ -34,3 +34,7 @@ export function SelectField() {
 export function ToggleField() {
   return <Field field={{ key: 'logging', label: 'Verbose logging', type: 'toggle', scope: 'global', onValue: 'on', offValue: 'off' }} />
 }
+
+export function SecretField() {
+  return <Field field={{ key: 'api_key', label: 'API key', type: 'text', scope: 'global', secret: true }} />
+}

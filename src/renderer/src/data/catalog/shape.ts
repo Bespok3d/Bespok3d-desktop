@@ -3,7 +3,7 @@
 import type { Plugin, IndexEntry, CatalogPayload, Repository, PluginSource, SourceRow, MigrationTerms } from '../types'
 import type { Collection, CollectionEntry } from '../collections'
 import type { Catalog } from '../../env'
-import { domainConfig } from '../plugin-config'
+import { settingFields } from '../setting-fields'
 import { isLocalRegistry } from './local-source'
 
 // The catalog is loaded from the generated index.json over IPC (data/catalog-context.tsx).
@@ -121,7 +121,7 @@ function entryToSource(variant: IndexEntry, labels: Record<string, string>): Plu
     local: isLocalRegistry(variant.registry_url),
     publishedAt: variant.published_at,
     downloadUrl: variant.download_url,
-    config: domainConfig(variant.config),
+    config: settingFields(variant.config, variant.requires?.variables),
     migration: migrationTermsOf(variant),
     description: variant.description,
     docUrl: fetchableDocUrl(variant.doc_url),
@@ -186,10 +186,10 @@ function entryToPlugin(entry: IndexEntry, labels: Record<string, string>): Plugi
     deps: entry.deps,
     conflicts: entry.conflicts,
     endpoints: entry.endpoints,
-    // The one place a legacy field (no `scope` key) becomes the strict domain shape: every path
-    // into the renderer (published lists, the bundled dev index, sideloaded local packages) rides
-    // this mapper, so absence never propagates past the wire.
-    config: domainConfig(entry.config),
+    // The one place a legacy field (no `scope` key) becomes the strict domain shape, and the printer's
+    // required variables join the form: every path into the renderer (published lists, the bundled
+    // dev index, sideloaded local packages) rides this mapper, so absence never propagates past it.
+    config: settingFields(entry.config, entry.requires?.variables),
     minDaemonVersion: entry.min_daemon_version,
     systemPackage: entry.system_package === true,
     macros: entry.macros,
