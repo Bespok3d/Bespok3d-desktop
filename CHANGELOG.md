@@ -4,6 +4,27 @@
 
 ## 0.7.8-beta - unreleased
 
+### Plugin settings are asked before install
+
+Pressing Install on a plugin that needs settings now opens its settings first, so you can fill
+them in. Press Install again to install it. This also covers plugins that only list a value they
+need. A plugin you add from a file now keeps those values too.
+
+### A missing setting is named
+
+When the printer refuses an install because a setting has no value, the app now says which
+setting is missing. Before, it said there was a problem with the plugin itself.
+
+### New settings show up on update
+
+When an update brings a setting you have never seen, optional ones too, the update asks you
+about it first. Your other values stay as they are.
+
+### Passwords stay hidden
+
+A plugin can mark a setting as secret, like a password or a token. It is then typed in a password
+field and shown masked.
+
 ### A host or IP is checked from the printer
 
 A plugin setting that asks for a host or an IP, like the Panda Breath address, is now tried from
