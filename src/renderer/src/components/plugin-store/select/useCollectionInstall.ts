@@ -5,7 +5,7 @@ import type { Plugin } from '../../../data/types'
 import type { ScopeChoice } from '../../../data/plugin-vars'
 import { seedFieldScopes } from '../../../data/plugin-vars'
 import { useI18n } from '../../../i18n/context'
-import { gatedInstallSpecs, captureStart, editedCapturedValues, pluginsWithSettings, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
+import { gatedInstallSpecs, captureStart, membersWithMissingDeps, editedCapturedValues, pluginsWithSettings, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
 import type { BatchInstallContext, CaptureStart, CapturedPluginValues } from './batch-install'
 import { installedUiPortHolders } from './batch-ports'
 import type { PortHolder } from './batch-ports'
@@ -40,23 +40,23 @@ export function useCollectionInstall(deps: BatchInstallContext): CollectionInsta
 
   function runInstall(members: Plugin[], captured: CapturedPluginValues = {}) {
     if (!deps.printerId || !deps.onInstallSelected) return
-    const memberIds = members.map((member) => member.id)
-    const specs = gatedInstallSpecs(t, memberIds, deps, captured)
+    const specs = gatedInstallSpecs(t, members.map((member) => member.id), deps, captured)
     if (specs.length === 0) return
 
     deps.onInstallSelected(deps.printerId, specs, editedCapturedValues(captured, configStart.shownValues))
   }
 
   function installMembers(missing: Plugin[]) {
-    const withSettings = pluginsWithSettings(missing)
+    const members = membersWithMissingDeps(deps.catalogPlugins, missing.map((member) => member.id), deps.installedIds)
+    const withSettings = pluginsWithSettings(members)
     if (withSettings.length === 0) {
-      runInstall(missing)
+      runInstall(members)
 
       return
     }
     setConfigScopes(seedFieldScopes(capturedConfigFields(withSettings), deps.scopeFor))
-    setConfigStart(captureStart(missing, deps))
-    setPendingMembers(missing)
+    setConfigStart(captureStart(members, deps))
+    setPendingMembers(members)
   }
 
   function confirmConfig(captured: CapturedPluginValues) {

@@ -7,7 +7,7 @@ import { seedFieldScopes } from '../../../data/plugin-vars'
 import { useI18n } from '../../../i18n/context'
 import { splitByBatchGate } from '../batch-gate'
 import { useSelectMode } from './useSelectMode'
-import { installablePlugins, pluginsWithSettings, gatedInstallSpecs, batchStartingValues, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
+import { installablePlugins, membersWithMissingDeps, pluginsWithSettings, gatedInstallSpecs, batchStartingValues, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
 import type { BatchInstallContext, CapturedPluginValues } from './batch-install'
 import { installedUiPortHolders } from './batch-ports'
 import type { PortHolder } from './batch-ports'
@@ -55,19 +55,18 @@ export function useBatchInstall(deps: BatchInstallDeps): BatchInstall {
     .eligible.map((plugin) => plugin.id)
 
   function run(captured: CapturedPluginValues = {}) {
-    const specs = gatedInstallSpecs(t, select.selectedIds, deps, captured)
-    if (deps.printerId && deps.onInstallSelected && specs.length > 0) {
-      deps.onInstallSelected(deps.printerId, specs)
-    }
+    const members = membersWithMissingDeps(deps.catalogPlugins, select.selectedIds, deps.installedIds)
+    const specs = gatedInstallSpecs(t, members.map((member) => member.id), deps, captured)
+    if (deps.printerId && deps.onInstallSelected && specs.length > 0) deps.onInstallSelected(deps.printerId, specs)
     select.exit()
   }
   function begin() {
-    const selected = deps.catalogPlugins.filter((plugin) => select.selectedIds.includes(plugin.id))
-    const withSettings = pluginsWithSettings(selected)
+    const members = membersWithMissingDeps(deps.catalogPlugins, select.selectedIds, deps.installedIds)
+    const withSettings = pluginsWithSettings(members)
     if (withSettings.length > 0) {
       setConfigPlugins(withSettings)
       setConfigScopes(seedFieldScopes(capturedConfigFields(withSettings), deps.scopeFor))
-      setConfigStartValues(batchStartingValues(select.selectedIds, deps))
+      setConfigStartValues(batchStartingValues(members.map((member) => member.id), deps))
 
       return
     }

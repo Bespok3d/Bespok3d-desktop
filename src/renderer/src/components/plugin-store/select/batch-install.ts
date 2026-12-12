@@ -42,6 +42,16 @@ export function installablePlugins(plugins: Plugin[], installedIds: string[], de
   return plugins.filter((plugin) => batchInstallable(plugin, installedIds, deactivatedIds))
 }
 
+// The members a batch really installs: the ones picked, and each one's dependencies the printer does
+// not have yet, which ride along as members of their own so their settings are asked on the same
+// screen instead of reaching the printer with none.
+export function membersWithMissingDeps(catalogPlugins: Plugin[], pickedIds: string[], installedIds: string[]): Plugin[] {
+  const depIds = pickedIds.flatMap((pickedId) => resolveMissingDeps(catalogPlugins, pickedId, installedIds))
+  const memberIds = new Set([...depIds, ...pickedIds])
+
+  return catalogPlugins.filter((plugin) => memberIds.has(plugin.id))
+}
+
 // Every selected plugin with a setting the user may set appears on the one capture screen, the way a
 // single install shows its form: a required value is asked before it can fail on the printer, and a
 // setting with a default is shown prefilled, so the user gets to know it.

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
-import { batchInstallable, installablePlugins, pluginsWithSettings, initialBatchValues, capturedFields, buildInstallSpecs, batchStartingValues, editedCapturedValues, unambiguousCapturedValues } from './batch-install'
+import { batchInstallable, installablePlugins, membersWithMissingDeps, pluginsWithSettings, initialBatchValues, capturedFields, buildInstallSpecs, batchStartingValues, editedCapturedValues, unambiguousCapturedValues } from './batch-install'
 import { makePlugin } from '../../../test/fixtures'
 
 describe('batchInstallable', () => {
@@ -15,6 +15,19 @@ describe('batchInstallable', () => {
   it('installablePlugins filters the catalog by the same rule', () => {
     const plugins = [makePlugin({ id: 'a' }), makePlugin({ id: 'b' }), makePlugin({ id: 'c' })]
     expect(installablePlugins(plugins, ['a'], ['c']).map((entry) => entry.id)).toEqual(['b'])
+  })
+})
+
+describe('membersWithMissingDeps', () => {
+  it('adds each dependency the printer lacks as a member of its own, and leaves out the installed ones', () => {
+    const plugins = [
+      makePlugin({ id: 'leaf', deps: ['core', 'base'] }),
+      makePlugin({ id: 'core' }),
+      makePlugin({ id: 'base' }),
+      makePlugin({ id: 'unpicked' }),
+    ]
+
+    expect(membersWithMissingDeps(plugins, ['leaf'], ['base']).map((member) => member.id)).toEqual(['leaf', 'core'])
   })
 })
 
