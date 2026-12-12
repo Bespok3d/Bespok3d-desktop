@@ -15,6 +15,10 @@ When you add a printer the scan found, the app picks its adapter from what each 
 about its own printers. A new kind of printer is recognized as soon as its adapter is out, with
 no app update.
 
+The scan list also asks the adapters which devices are printers, so a new kind shows there
+without an app update too. A printer that answers on several network services is recognized by
+any of them.
+
 ### Plugin settings are asked before install
 
 Pressing Install on a plugin that needs settings now opens its settings first, so you can fill

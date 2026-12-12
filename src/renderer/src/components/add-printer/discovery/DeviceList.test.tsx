@@ -6,16 +6,17 @@ import { screen } from '@testing-library/react'
 import { setup } from '../../../test/harness'
 import { makeT } from '../../../i18n'
 import { DeviceList } from './DeviceList'
-import type { DiscoveredPrinterRecord } from '../../../env'
+import { makeAdapterInfo } from '../../../test/fixtures'
+import type { NetworkDevice } from '../../../data/printerDiscovery'
 
 const en = makeT('en')
 
-function printer(host: string, ip: string): DiscoveredPrinterRecord {
-  return { id: `${host}-${ip}`, host, ip, model: 'Snapmaker U1', vendor: 'Snapmaker', service: '_klipper._tcp' }
+function printer(host: string, ip: string): NetworkDevice {
+  return { id: `${host}-${ip}`, host, ip, model: 'Snapmaker U1', vendor: 'Snapmaker', service: '_klipper._tcp', services: ['_klipper._tcp'] }
 }
 
-function gadget(host: string, ip: string): DiscoveredPrinterRecord {
-  return { id: `${host}-${ip}`, host, ip, model: 'Network device', vendor: 'Unknown', service: '_http._tcp' }
+function gadget(host: string, ip: string): NetworkDevice {
+  return { id: `${host}-${ip}`, host, ip, model: 'Network device', vendor: 'Unknown', service: '_http._tcp', services: ['_http._tcp'] }
 }
 
 describe('DeviceList show-all count', () => {
@@ -26,7 +27,7 @@ describe('DeviceList show-all count', () => {
       gadget('thing.local', '192.0.2.9'),
     ]
     setup(
-      <DeviceList discovered={discovered} scanning={false} isAlreadyAdded={() => false} onPick={vi.fn()} />,
+      <DeviceList discovered={discovered} adapters={[makeAdapterInfo()]} scanning={false} isAlreadyAdded={() => false} onPick={vi.fn()} />,
     )
     expect(
       screen.getByRole('button', { name: en('add.show_all_devices', { total: 2, hidden: 1 }) }),

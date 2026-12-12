@@ -1,45 +1,18 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { bestAdapterMatch } from '@bespok3d/contract/adapter-sdk'
 import type { DiscoveredPrinterRecord } from '../env'
 
-// 3D-printer brand and stack tokens, matched as whole words against the device's
-// name and descriptive fields (host, model, vendor). Word-boundary matching stops
-// "ender" from matching "extender" and keeps stray strings from reading as a brand.
-const PRINTER_BRAND_HINTS = [
-  'snapmaker',
-  'klipper',
-  'moonraker',
-  'mainsail',
-  'fluidd',
-  'octoprint',
-  'voron',
-  'prusa',
-  'creality',
-  'artillery',
-  'raise3d',
-  'bambu',
-  'qidi',
-  'anycubic',
-  'flsun',
-  'sovol',
-  'biqu',
-]
+// A device as the scan knows it: the last sighting's fields, plus every service it announced over the
+// scan. A printer often answers first for its web page and only later for moonraker, and an adapter
+// rule naming moonraker must still recognize it.
+export interface NetworkDevice extends DiscoveredPrinterRecord {
+  services: string[]
+}
 
-const BRAND_PATTERN = new RegExp(`(^|[^a-z0-9])(${PRINTER_BRAND_HINTS.join('|')})([^a-z]|$)`, 'i')
-
-// mDNS service types a Klipper/Moonraker print host advertises. Matched on the exact
-// service label (_moonraker._tcp), never as a loose substring, so a TV advertising
-// _googlecast or a phone advertising _companion-link can never read as a printer.
-const PRINTER_SERVICE_TYPES = new Set([
-  'octoprint',
-  'moonraker',
-  'klipper',
-  'mainsail',
-  'fluidd',
-  'snapmaker',
-  'prusalink',
-  'repetier',
-])
+export function networkDeviceOf(found: DiscoveredPrinterRecord): NetworkDevice {
+  return { ...found, services: [found.service] }
+}
 
 // Names that consumer gadgets put in their mDNS hostname. A match is a strong "not a
 // printer" signal even when we have no MAC and the device hides behind a generic model.
@@ -146,20 +119,6 @@ export function vendorFromMac(mac: string | undefined): string | undefined {
   return oui ? OUI_VENDORS.get(oui) : undefined
 }
 
-function serviceLabel(service: string): string | undefined {
-  return service.toLowerCase().match(/_([a-z0-9-]+)\._(?:tcp|udp)/)?.[1]
-}
-
-function describesPrinterBrand(record: DiscoveredPrinterRecord): boolean {
-  return BRAND_PATTERN.test(`${record.host} ${record.model} ${record.vendor}`)
-}
-
-function advertisesPrinterService(record: DiscoveredPrinterRecord): boolean {
-  const label = serviceLabel(record.service)
-
-  return label !== undefined && PRINTER_SERVICE_TYPES.has(label)
-}
-
 function looksLikeConsumerGadget(record: DiscoveredPrinterRecord): boolean {
   if (vendorFromMac(record.mac)) return true
   const name = record.host.toLowerCase()
@@ -167,11 +126,15 @@ function looksLikeConsumerGadget(record: DiscoveredPrinterRecord): boolean {
   return CONSUMER_NAME_HINTS.some((hint) => name.includes(hint))
 }
 
-export function looksLikePrinter(record: DiscoveredPrinterRecord): boolean {
-  if (describesPrinterBrand(record)) return true
-  if (looksLikeConsumerGadget(record)) return false
+// The adapters' own discovery rules say which devices are printers, so a new printer kind shows in the
+// scan without an app release. A rule naming the printer settles it; a rule naming only the software
+// it runs could also match some gadget running the same software, so a known gadget stays out.
+export function looksLikePrinter(device: NetworkDevice, adapters: AdapterInfo[]): boolean {
+  const match = bestAdapterMatch(adapters, device)
+  if (!match) return false
+  if (match.namesThePrinter) return true
 
-  return advertisesPrinterService(record)
+  return !looksLikeConsumerGadget(device)
 }
 
 // A friendly label for the discovered row: the OUI vendor if we know it, else the
@@ -183,25 +146,28 @@ export function discoveredVendorLabel(record: DiscoveredPrinterRecord): string |
   return record.vendor && record.vendor !== 'Unknown' ? record.vendor : undefined
 }
 
-// Fold a fresh discovery emit into the record we already hold for that IP. A later
-// emit can upgrade a generic "Network device" to a real model, or backfill the MAC
-// once the ARP table warms up. Returns the same object when nothing improved so the
-// caller can skip a re-render.
-export function mergeDiscovered(
-  existing: DiscoveredPrinterRecord,
-  found: DiscoveredPrinterRecord
-): DiscoveredPrinterRecord {
+// Fold a fresh discovery emit into the device we already hold for that IP. A later
+// emit can upgrade a generic "Network device" to a real model, add a service not seen
+// yet, or backfill the MAC once the ARP table warms up. Returns the same object when
+// nothing improved so the caller can skip a re-render.
+export function mergeDiscovered(existing: NetworkDevice, found: DiscoveredPrinterRecord): NetworkDevice {
   const modelUpgrade = found.model !== 'Network device' && existing.model === 'Network device'
   const macUpgrade = !existing.mac && Boolean(found.mac)
-  if (!modelUpgrade && !macUpgrade) return existing
+  const serviceUpgrade = !existing.services.includes(found.service)
+  if (!modelUpgrade && !macUpgrade && !serviceUpgrade) return existing
 
   return {
     ...existing,
     model: modelUpgrade ? found.model : existing.model,
     vendor: modelUpgrade ? found.vendor : existing.vendor,
     service: modelUpgrade ? found.service : existing.service,
+    services: servicesOfBoth(existing.services, [found.service]),
     mac: existing.mac ?? found.mac,
   }
+}
+
+function servicesOfBoth(kept: string[], seen: string[]): string[] {
+  return [...kept, ...seen.filter((service) => !kept.includes(service))]
 }
 
 function isIpv4(ip: string): boolean {
@@ -212,12 +178,22 @@ function isIpv4(ip: string): boolean {
 // addresses (IPv4 plus a long IPv6 link-local). The hostname is the real identity, so
 // collapse to one row per host and keep the IPv4 address when we have it: a routable
 // printer address beats an unusable fe80:: link-local in the row.
-export function dedupeDevices(records: DiscoveredPrinterRecord[]): DiscoveredPrinterRecord[] {
-  const byHost = new Map<string, DiscoveredPrinterRecord>()
-  records.forEach((record) => {
-    const current = byHost.get(record.host)
-    if (!current || (isIpv4(record.ip) && !isIpv4(current.ip))) byHost.set(record.host, record)
+export function dedupeDevices(devices: NetworkDevice[]): NetworkDevice[] {
+  const byHost = new Map<string, NetworkDevice>()
+  devices.forEach((device) => {
+    const current = byHost.get(device.host)
+    byHost.set(device.host, current ? oneDeviceOf(current, device) : device)
   })
 
   return Array.from(byHost.values())
+}
+
+// The row keeps the IPv4 sighting, upgraded with what the other sighting knew: its model, its MAC
+// and every service it announced.
+function oneDeviceOf(current: NetworkDevice, other: NetworkDevice): NetworkDevice {
+  const otherIsBetterAddress = isIpv4(other.ip) && !isIpv4(current.ip)
+  const kept = otherIsBetterAddress ? other : current
+  const dropped = otherIsBetterAddress ? current : other
+
+  return { ...mergeDiscovered(kept, dropped), services: servicesOfBoth(kept.services, dropped.services) }
 }

@@ -6,12 +6,12 @@ import { screen } from '@testing-library/react'
 import { setup } from '../../test/harness'
 import { makeT } from '../../i18n'
 import { AddPrinter } from './index'
-import type { DiscoveredPrinterRecord } from '../../env'
+import type { NetworkDevice } from '../../data/printerDiscovery'
 
 const en = makeT('en')
 
-function device(): DiscoveredPrinterRecord {
-  return { id: 'dev-1', host: 'u1.local', ip: '192.0.2.5', model: 'Snapmaker U1', vendor: 'Snapmaker', service: '_klipper._tcp' }
+function device(): NetworkDevice {
+  return { id: 'dev-1', host: 'u1.local', ip: '192.0.2.5', model: 'Snapmaker U1', vendor: 'Snapmaker', service: '_klipper._tcp', services: ['_klipper._tcp'] }
 }
 
 describe('AddPrinter manual entry', () => {
