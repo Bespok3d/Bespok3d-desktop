@@ -3,6 +3,7 @@
 import type { Plugin } from '../../data/types'
 import type { PluginConfigField } from '../../data/plugin-config'
 import type { CapturedPluginValues } from './select/batch-install'
+import { typeDefault } from '../../data/plugin-vars'
 
 // Per arriving plugin, the setting names the plugin it replaces may fill in.
 export type SettingsToCarry = Record<string, string[]>
@@ -10,10 +11,13 @@ export type SettingsToCarry = Record<string, string[]>
 // A setting the user never gave a value for, saved in this app or changed in the install form: the
 // arriving plugin would get its manifest default, while the leaving plugin may run a value the user
 // set on the printer. A given value counts even when it equals the default, because the spec alone
-// cannot tell the two apart. Only the setting names the arriving plugin declares, because the printer
-// keeps any name it is sent.
+// cannot tell the two apart. A field with no default is shown at its type's own default (a toggle off,
+// a select on its first option), so that value counts as a default too. Only the setting names the
+// arriving plugin declares, because the printer keeps any name it is sent.
 function fallsBackToDefault(field: PluginConfigField, sentValue: string | undefined, givenVars: Record<string, string>): boolean {
-  return givenVars[field.key] === undefined && (sentValue ?? '') === (field.default ?? '')
+  const shownDefault = field.default ?? typeDefault(field)
+
+  return givenVars[field.key] === undefined && (sentValue ?? shownDefault) === shownDefault
 }
 
 function defaultedSettingNames(plugin: Plugin | undefined, spec: PluginUpdateSpec, givenVars: Record<string, string>): string[] {

@@ -36,6 +36,15 @@ describe('the settings a plugin taking over may get from the plugin it replaces'
     expect(settingsToCarry([TOOLS], specs, {}, { 'spools-and-tools': { AFC_TOOLMAP_ASK: 'off' } })).toEqual({ 'spools-and-tools': ['AFC_TOOLMAP_FEED'] })
   })
 
+  it('names a toggle and a select with no default left as the install form shows them', () => {
+    const notify: PluginConfigField = { key: 'NOTIFY', label: 'Notify', type: 'toggle', scope: 'printer' }
+    const lane: PluginConfigField = { key: 'LANE', label: 'Lane', type: 'select', scope: 'printer', options: ['left', 'right'] }
+    const shelf = makePlugin({ id: 'shelf', config: [notify, lane] })
+    const specs = [{ pluginId: 'shelf', vars: { NOTIFY: 'false', LANE: 'left' } }]
+
+    expect(settingsToCarry([shelf], specs, {})).toEqual({ shelf: ['NOTIFY', 'LANE'] })
+  })
+
   it('has nothing to carry for a plugin with no settings', () => {
     const carry = settingsToCarry([makePlugin({ id: 'plain' })], [{ pluginId: 'plain' }], {})
 
