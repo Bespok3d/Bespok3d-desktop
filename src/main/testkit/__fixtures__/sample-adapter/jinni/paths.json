@@ -1,0 +1,5 @@
+{
+  "BESPOK3D": "/opt/acme/b3d",
+  "BESPOK3D_KLIPPER": "/opt/acme/config/b3d/klipper",
+  "KLIPPER_EXTRAS": "/opt/acme/klipper/klippy/extras"
+}

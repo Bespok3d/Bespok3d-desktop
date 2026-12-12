@@ -1,0 +1,16 @@
+{
+  "$comment": "A made-up adapter for the loader's own test. Real adapters ship their fixture in their own repo.",
+  "ssh": { "user": "root", "password": "test-root", "port": 2222 },
+  "baseImage": "bespok3d/fake-printer-base",
+  "daemonVenvDir": "$BESPOK3D/venv",
+  "skeleton": {
+    "seed": "skeleton",
+    "dirs": ["$KLIPPER_EXTRAS", "/etc/init.d"],
+    "files": [{ "path": "/etc/FULLVERSION", "content": "9.9.9_20260101000000" }]
+  },
+  "services": { "klipper": { "stub": true } },
+  "postEnroll": {
+    "dirs": ["$BESPOK3D/bin", "$BESPOK3D_KLIPPER"],
+    "files": ["$BESPOK3D/auth/acl.json", "/etc/init.d/S99bespok3d"]
+  }
+}

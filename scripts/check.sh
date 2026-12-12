@@ -8,10 +8,6 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIR="$REPO_ROOT"
 
-PASS=0
-FAIL=0
-FAILURES=""
-
 # ── Mode / arguments ─────────────────────────────────────────────────────────
 # Default (no args) is the SMART gate: the cheap floor (cleanup ratchet + em-dash guard) ALWAYS runs,
 # plus only the blocks whose sources changed vs HEAD, so the local edit/check loop stays fast.
@@ -28,20 +24,6 @@ for arg in "$@"; do
         *) echo "Unknown argument: $arg (supported: full, e2e)" >&2; exit 2 ;;
     esac
 done
-
-run_check() {
-    local label="$1"
-    shift
-    printf "  %-42s" "$label"
-    if "$@" > /tmp/b3_check_out 2>&1; then
-        echo "ok"
-        PASS=$((PASS + 1))
-    else
-        echo "FAIL"
-        FAIL=$((FAIL + 1))
-        FAILURES="$FAILURES\n--- $label ---\n$(cat /tmp/b3_check_out)\n"
-    fi
-}
 
 # eslint reads its flat config from the working directory, so run the changed-file pass from APP_DIR.
 # shellcheck disable=SC2329  # run_check invokes this by name, which shellcheck cannot follow.
@@ -100,15 +82,21 @@ fi
 
 # The detectors that enforce a workspace-wide rule live in one place and are invoked by every repo's
 # gate: the npm package @bespok3d/tooling, an exact-pinned devDependency in package.json. This is the
-# only line that knows where they are. `|| true` because a missing install must reach the message below
-# instead of ending the script silently under `set -e`.
-B3D_TOOLING="${B3D_TOOLING:-$(cd "$REPO_ROOT" && npx --no-install b3d-tooling-path 2> /dev/null || true)}"
-if [ ! -f "$B3D_TOOLING/em-dash-guard.mjs" ] || [ ! -f "$B3D_TOOLING/workflow-pinning-detector.mjs" ]; then
-    echo "The shared gate helpers (@bespok3d/tooling) are not installed. Run this once from the repo" >&2
-    echo "root, then try again:" >&2
+# only line that knows where they are. `|| true` because a missing or stale install must reach the
+# message below instead of ending the script silently under `set -e`.
+B3D_TOOLING="${B3D_TOOLING:-$(cd "$REPO_ROOT" && npx --no-install b3d-tooling-path || true)}"
+if [ ! -f "$B3D_TOOLING/gate-lib.sh" ] || [ ! -f "$B3D_TOOLING/em-dash-guard.mjs" ] ||
+    [ ! -f "$B3D_TOOLING/workflow-pinning-detector.mjs" ]; then
+    echo "The shared gate helpers (@bespok3d/tooling) are missing or out of date. Run this once from" >&2
+    echo "the repo root, then try again:" >&2
     echo "  npm ci" >&2
     exit 1
 fi
+
+# The reporting shell every repo's gate shares: run_check, skip_check and gate_summary, writing each
+# check's output to a file of this run's own.
+# shellcheck source=/dev/null
+. "$B3D_TOOLING/gate-lib.sh"
 
 # ── TypeScript app ───────────────────────────────────────────────────────────
 
@@ -160,11 +148,11 @@ fi
 echo ""
 echo "Project conventions"
 
-run_check "em-dash / en-dash ban" node "$B3D_TOOLING/em-dash-guard.mjs" \
+em_dash_check \
     "$REPO_ROOT/src" "$REPO_ROOT/scripts" "$REPO_ROOT/tools" "$REPO_ROOT/tests" "$REPO_ROOT/e2e" \
     "$REPO_ROOT/doc" "$REPO_ROOT/.ladle" \
     "$REPO_ROOT/CLAUDE.md" "$REPO_ROOT/AGENTS.md" "$REPO_ROOT/README.md"
-run_check "workflow pinning"      node "$B3D_TOOLING/workflow-pinning-detector.mjs" "$REPO_ROOT"
+workflow_pinning_check "$REPO_ROOT"
 run_check "shared contract from npm" node --test "$REPO_ROOT/scripts/test/contract-from-npm.test.mjs"
 run_check "cleanup ratchet"       node "$REPO_ROOT/tools/ratchet.mjs"
 run_check "component inventory fresh" node "$REPO_ROOT/scripts/component-inventory.mjs" --check
@@ -215,13 +203,7 @@ echo ""
 echo "Shell scripts"
 
 if [ "$RUN_SHELL" -eq 1 ]; then
-    if command -v shellcheck > /dev/null 2>&1; then
-        while IFS= read -r -d '' script; do
-            run_check "shellcheck $(basename "$script")"   shellcheck "$script"
-        done < <(find "$REPO_ROOT/scripts" -name "*.sh" -print0 2>/dev/null)
-    else
-        echo "  shellcheck not found; skipping (brew install shellcheck)"
-    fi
+    shellcheck_repo "$REPO_ROOT/scripts"
 
     # app-bundle.mjs's relocation rail (relay stage 4): proves buildBundle() still reproduces the
     # pre-consolidation monorepo bundle against the golden relocated from b3-builder.
@@ -263,6 +245,9 @@ if [ "$RUN_SHELL" -eq 1 ]; then
     # v0.7.5-beta went out with no Linux Flatpak and nothing said so: a platform can go missing in
     # silence, in the build and again on the release.
     run_check "release completeness rail" node --test "$REPO_ROOT/scripts/test/release-artifacts.test.mjs"
+
+    # The gate itself: its helpers come from the shared gate-lib.sh and it writes to no fixed path.
+    run_check "gate wiring rail" node --test "$REPO_ROOT/scripts/test/check-sh.test.mjs"
 else
     echo "  skipped (no scripts/ changes; ./scripts/check.sh full runs it)"
 fi
@@ -294,21 +279,15 @@ fi
 
 # ── Summary ─────────────────────────────────────────────────────────────────
 
-echo ""
-if [ "$FAIL" -eq 0 ]; then
-    echo "All checks passed ($PASS/$((PASS + FAIL)))"
-    if [ "$MODE" = "smart" ]; then
-        SKIPPED=""
-        [ "$RUN_TS" -eq 1 ]    || SKIPPED="$SKIPPED TypeScript"
-        [ "$RUN_SHELL" -eq 1 ] || SKIPPED="$SKIPPED Shell"
-        if [ -n "$SKIPPED" ]; then
-            echo "smart gate skipped:$SKIPPED (run ./scripts/check.sh full before committing / in CI)"
-        fi
-    fi
-    echo ""
-    exit 0
-else
-    echo "Failures: $FAIL / $((PASS + FAIL))"
-    printf "%b\n" "$FAILURES"
+if ! gate_summary; then
     exit 1
 fi
+if [ "$MODE" = "smart" ]; then
+    SKIPPED=""
+    [ "$RUN_TS" -eq 1 ]    || SKIPPED="$SKIPPED TypeScript"
+    [ "$RUN_SHELL" -eq 1 ] || SKIPPED="$SKIPPED Shell"
+    if [ -n "$SKIPPED" ]; then
+        echo "smart gate skipped:$SKIPPED (run ./scripts/check.sh full before committing / in CI)"
+    fi
+fi
+echo ""

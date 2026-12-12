@@ -97,6 +97,13 @@ older way of writing one. It now shows the current one: the steps an adapter can
 tells the app about the printer, and which steps the app asks for by name. It is now in every
 language the app speaks.
 
+### Every change runs all of the app's own checks
+
+Each change sent to the app's repository now runs every test and check, not only the ones for the
+files it touched. Before, a fresh copy looked unchanged, so the tests, the type check and the build
+never ran there. The tests also take the daemon's sample answers from the published package, so the
+app no longer needs a copy of the daemon beside it. Nothing changes on screen.
+
 ### Printer passwords and tokens are kept private on your computer
 
 The files that hold each printer's access token, certificate and access key, and the git host

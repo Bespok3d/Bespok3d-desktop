@@ -19,7 +19,7 @@ export interface ManifestWarning {
 // because the daemon does not send them yet. This is the reading half, written first, and the field
 // is optional precisely because every daemon in the field today answers without it. When the daemon
 // side lands, this moves into the shared contract and gains the generated-fixture drift guard the
-// other response shapes already have (see `contract.test.ts` beside this file).
+// other response shapes already have (the daemon contract sample in @bespok3d/contract).
 export interface BatchResult extends RecoverResult {
   manifestWarnings?: ManifestWarning[]
 }

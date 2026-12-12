@@ -37,7 +37,7 @@ vi.mock('../client', () => ({ makeAgent: vi.fn(() => ({})) }))
 import WebSocket from 'ws'
 import { watchInstallProgress, parseEvent, batchEventFrom, installPhaseMessage } from './install-progress'
 import { printerSaysItIsAtWork } from '../printer-at-work'
-import daemonContract from '../__fixtures__/daemon-contract.json'
+import daemonContract from '@bespok3d/contract/fixtures/daemon-contract.json'
 import type { BatchProgressEvent } from './install-progress'
 import type { InstallLogPhase } from '@bespok3d/contract'
 
