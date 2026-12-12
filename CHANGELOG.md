@@ -11,6 +11,12 @@ the printer, the same way the Spoolman address is. Before, it was tried from thi
 name like "PandaBreath.local" looked fine even when the printer could not reach it. Now the line
 under the field says when nothing answered the printer, so you know to type the IP instead.
 
+When the plugin has its own Port setting, like the Panda Breath, the printer tries the port set
+there. A port typed in the host field as well, like "192.168.1.50:8080", now shows "Type only the
+host name or IP address here. The port has its own setting." and the plugin cannot be installed
+or updated until it is fixed. A pasted link with no port in it is cut down to the host. Before,
+that port was dropped from the check and the plugin could not connect.
+
 ### Plugins can start a setting from the printer's name
 
 A plugin can now ask for the name you gave the printer in the app. Its setting then starts filled
