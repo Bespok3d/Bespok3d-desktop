@@ -7,6 +7,7 @@ import { rememberAdapter } from './catalogue'
 import { openChosenAdapter } from './index'
 import { adapterOfferFor, setAdapterOffer } from './offers'
 
+vi.mock('../app-ipc', () => import('../app-ipc.test.helpers'))
 vi.mock('electron', () => ({ app: { getPath: () => '/nonexistent', getVersion: () => '0.7.8' }, ipcMain: { handle: vi.fn() } }))
 vi.mock('@electron-toolkit/utils', () => ({ is: { dev: true } }))
 vi.mock('./index', () => ({ openChosenAdapter: vi.fn() }))

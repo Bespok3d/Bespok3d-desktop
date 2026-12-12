@@ -6,6 +6,7 @@ import { app } from 'electron'
 import * as openpgp from 'openpgp'
 import { readJsonFile } from './json-store'
 import { userDataPath } from './app-paths'
+import { OWNER_ONLY_FILE_MODE } from './owner-only-files'
 import type { KeyPurpose, KeyAssignment, GenerateKeyOptions, KeyRecord } from '@bespok3d/contract'
 
 function keysDir(): string {
@@ -68,7 +69,7 @@ function readMeta(id: string): KeyRecord {
 }
 
 function writeMeta(record: KeyRecord): void {
-  writeFileSync(metaPath(record.id), JSON.stringify(record, null, 2), { mode: 0o600 })
+  writeFileSync(metaPath(record.id), JSON.stringify(record, null, 2), { mode: OWNER_ONLY_FILE_MODE })
 }
 
 export async function generateKey(opts: GenerateKeyOptions): Promise<KeyRecord> {
@@ -98,7 +99,7 @@ export async function generateKey(opts: GenerateKeyOptions): Promise<KeyRecord> 
   }
 
   writeMeta(record)
-  writeFileSync(privPath(id), privateKey, { mode: 0o600 })
+  writeFileSync(privPath(id), privateKey, { mode: OWNER_ONLY_FILE_MODE })
 
   return record
 }
@@ -259,9 +260,9 @@ export async function importKeyFromProfile(fingerprint: string, profileName: str
     fingerprintShort: fingerprint.slice(-16).toUpperCase(), publicKey: publishedPublicKey,
     isDefault: listKeys().length === 0, assignments: [],
   }
-  writeFileSync(privPath(record.id), privateKey, { flag: 'wx', mode: 0o600 })
+  writeFileSync(privPath(record.id), privateKey, { flag: 'wx', mode: OWNER_ONLY_FILE_MODE })
   try {
-    if (!existing) writeFileSync(metaPath(record.id), JSON.stringify(record, null, 2), { flag: 'wx', mode: 0o600 })
+    if (!existing) writeFileSync(metaPath(record.id), JSON.stringify(record, null, 2), { flag: 'wx', mode: OWNER_ONLY_FILE_MODE })
   } catch (error) {
     rmSync(privPath(record.id))
     throw error

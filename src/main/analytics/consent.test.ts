@@ -70,12 +70,12 @@ describe('the answer the window sends back', () => {
   const mainIpc = readFileSync(join(__dirname, '../ipc.ts'), 'utf-8')
 
   it('is written through the analytics code that reads it, not through the general settings door', () => {
-    expect(mainIpc).toContain("ipcMain.handle('analytics:setConsent'")
+    expect(mainIpc).toContain("handleFromApp('analytics:setConsent'")
     expect(mainIpc).toContain('setAnalyticsConsent(granted)')
   })
 
   it('can be read back by the window, or neither surface could show the state it is in', () => {
-    expect(mainIpc).toContain("ipcMain.handle('analytics:consent'")
+    expect(mainIpc).toContain("handleFromApp('analytics:consent'")
   })
 
   // Nothing to start over from: offering it would tell the user the app holds something that follows

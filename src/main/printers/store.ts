@@ -4,6 +4,7 @@ import { join } from 'path'
 import { writeFileSync, mkdirSync, existsSync, rmSync, readdirSync } from 'fs'
 import { readJsonFile } from '../json-store'
 import { userDataPath } from '../app-paths'
+import { OWNER_ONLY_FILE_MODE, makeFilesOwnerOnly } from '../owner-only-files'
 import type { PrinterRecord, PublicPrinterRecord } from './record'
 import { toPublicRecord } from './record'
 
@@ -19,7 +20,12 @@ function printerFilePath(id: string): string {
 }
 
 export function savePrinter(record: PrinterRecord): void {
-  writeFileSync(printerFilePath(record.id), JSON.stringify(record, null, 2), 'utf-8')
+  writeFileSync(printerFilePath(record.id), JSON.stringify(record, null, 2), { encoding: 'utf-8', mode: OWNER_ONLY_FILE_MODE })
+}
+
+// A record carries the printer's token, certificate and access key.
+export function makePrinterFilesOwnerOnly(): void {
+  makeFilesOwnerOnly(userDataPath('printers'))
 }
 
 // A record saved by an older app still carries the one-shot repair-vs-recover verdict. That verdict is

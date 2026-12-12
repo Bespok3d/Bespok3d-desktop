@@ -36,8 +36,11 @@ export default defineConfig(({ command }) => ({
   // shares no module with the app preload, so it builds as one file; the gate's sandbox preload rail
   // checks that. isolatedEntries would enforce it, but in electron-vite 5.0.0 it fails any build run
   // outside a terminal, as in CI.
+  // The main window's renderer is sandboxed too, so the app preload bundles the one package it uses
+  // at run time instead of requiring it from node_modules, which a sandboxed preload cannot do.
   preload: {
     build: {
+      externalizeDeps: { exclude: ['@electron-toolkit/preload'] },
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/preload/index.ts'),

@@ -24,6 +24,7 @@ const hoisted = vi.hoisted(() => ({
   userDataDir: '',
   managedRecord: { id: 'printer-1', ip: '192.0.2.5', daemonToken: 'T', daemonCert: 'C' },
 }))
+vi.mock('./app-ipc', () => import('./app-ipc.test.helpers'))
 vi.mock('electron', () => ({
   ipcMain: { handle: fakeHandle, on: fakeOn },
   shell: { openExternal: vi.fn() },

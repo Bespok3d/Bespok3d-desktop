@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { ipcMain, type BrowserWindow } from 'electron'
+import { type BrowserWindow } from 'electron'
+import { handleFromApp } from '../app-ipc'
 import { updatePrinter, removePrinter, resolveLiveAddress, loadPrinters } from '../printers'
 import type { PrinterRecord } from '../printers'
 import type { PrinterLogin } from '../printers/ssh-login'
@@ -118,25 +119,25 @@ async function opAddress(printerId: string, hintIp: string): Promise<string> {
 }
 
 export function registerPrinterOperationHandlers(getMainWindow: () => BrowserWindow): void {
-  ipcMain.handle('printer:update-daemon', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+  handleFromApp('printer:update-daemon', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
     runUpdateDaemon(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:update-jinni', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+  handleFromApp('printer:update-jinni', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
     runUpdateJinni(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:deactivate', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+  handleFromApp('printer:deactivate', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
     runDeactivate(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:reactivate', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+  handleFromApp('printer:reactivate', async (_ev, printerId: string, ip: string, login: PrinterLogin) =>
     runReactivate(getMainWindow(), printerId, await opAddress(printerId, ip), login)
   )
-  ipcMain.handle('printer:uninstall', async (_ev, printerId: string, ip: string, login: PrinterLogin, removeData?: boolean) =>
+  handleFromApp('printer:uninstall', async (_ev, printerId: string, ip: string, login: PrinterLogin, removeData?: boolean) =>
     runUninstall(getMainWindow(), printerId, await opAddress(printerId, ip), login, removeData === true)
   )
-  ipcMain.handle('printer:reboot', async (_ev, printerId: string, ip: string, login: PrinterLogin, adapterId?: string) =>
+  handleFromApp('printer:reboot', async (_ev, printerId: string, ip: string, login: PrinterLogin, adapterId?: string) =>
     runReboot(getMainWindow(), printerId, await opAddress(printerId, ip), login, adapterId)
   )
-  ipcMain.handle('printer:repair', async (_ev, printerId: string, ip: string, login: PrinterLogin, forced?: boolean) =>
+  handleFromApp('printer:repair', async (_ev, printerId: string, ip: string, login: PrinterLogin, forced?: boolean) =>
     runRepair(getMainWindow(), printerId, await opAddress(printerId, ip), login, forced)
   )
 }

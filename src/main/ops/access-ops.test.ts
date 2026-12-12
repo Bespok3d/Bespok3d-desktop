@@ -8,6 +8,7 @@ const fixture = vi.hoisted(() => ({
   existingClientRecord: { id: 'fixture-existing-client', ip: '192.0.2.23', daemonToken: 'fixture-existing-token', daemonCert: 'fixture-existing-cert', accessIdentity: 'fixture-existing-identity' },
 }))
 
+vi.mock('../app-ipc', () => import('../app-ipc.test.helpers'))
 vi.mock('electron', () => ({ ipcMain: { handle: (channel: string, handler: (...args: unknown[]) => unknown) => handlers.set(channel, handler) } }))
 vi.mock('../printers', () => ({ loadPrinters: vi.fn(() => [fixture.record, fixture.existingClientRecord]), updatePrinter: vi.fn((_id: string, fields: object) => Object.assign(fixture.record, fields)) }))
 vi.mock('../daemon-client/status', () => ({ recordOrThrow: vi.fn(() => fixture.record) }))

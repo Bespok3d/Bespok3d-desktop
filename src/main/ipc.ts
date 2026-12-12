@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { dialog, ipcMain, shell, type BrowserWindow } from 'electron'
+import { dialog, type BrowserWindow } from 'electron'
+import { handleFromApp, onFromApp } from './app-ipc'
+import { openWebLink } from './external-link'
 import { checkSsh, enrollPrinter } from './enrollment'
 import type { PrinterLogin } from './printers/ssh-login'
 import { requestCancel } from './ops/cancel-requests'
@@ -10,20 +12,7 @@ import { refreshAdapterCatalogue } from './adapters/catalogue-refresh'
 import { loadSettings, saveSettings, setSourceEnabled, setChannelEnabled } from './settings'
 import type { ReleaseChannel } from './settings'
 import type { AppSettings } from './settings'
-import {
-  generateKey,
-  listKeys,
-  removeKey,
-  exportPublicKey,
-  exportPrivateKey,
-  setDefault,
-  setAssignments,
-  setKeyIcon,
-  setPublishedAt,
-  localProfilesWithKey,
-  importKeyFromProfile,
-} from './keys'
-import { listPublishedAccountKeys } from './publisher/published-keys'
+import { registerKeyHandlers } from './keys-ipc'
 import { savePrinter, loadPrinters, loadPublicPrinters, updatePrinter, removePrinter, withoutAccessFact, pingPrinter, sshLoginAnswers, resolveLiveAddress } from './printers'
 import type { PublicPrinterRecord } from './printers'
 import { setAddressResolver, askPrinterToReach } from './daemon-client/client'
@@ -67,22 +56,6 @@ import {
 import { openBespok3dWebsite } from './app-update/website'
 export type { PluginProgressEvent } from './store/progress'
 
-function registerKeyHandlers(): void {
-  ipcMain.handle('keys:list', () => listKeys())
-  ipcMain.handle('keys:generate', (_ev, opts) => generateKey(opts))
-  ipcMain.handle('keys:remove', (_ev, id) => removeKey(id))
-  ipcMain.handle('keys:export', (_ev, id) => exportPublicKey(id))
-  ipcMain.handle('keys:exportPrivate', (_ev, id) => exportPrivateKey(id))
-  ipcMain.handle('keys:setDefault', (_ev, id) => setDefault(id))
-  ipcMain.handle('keys:setAssignments', (_ev, id, assignments) => setAssignments(id, assignments))
-  ipcMain.handle('keys:setIcon', (_ev, id, color, image, size) => setKeyIcon(id, color, image, size))
-  ipcMain.handle('keys:setPublishedAt', (_ev, id: string, date: string | null) => setPublishedAt(id, date))
-  ipcMain.handle('keys:published', () => listPublishedAccountKeys())
-  ipcMain.handle('keys:localProfiles', (_ev, fingerprint: string) => localProfilesWithKey(fingerprint))
-  ipcMain.handle('keys:importLocal', (_ev, fingerprint: string, profile: string, publicKey: string) =>
-    importKeyFromProfile(fingerprint, profile, publicKey))
-}
-
 // A private key lives in ~/.ssh, a hidden folder the picker would not show on its own.
 async function pickKeyFile(): Promise<string | null> {
   const picked = await dialog.showOpenDialog({ properties: ['openFile', 'showHiddenFiles'] })
@@ -91,31 +64,31 @@ async function pickKeyFile(): Promise<string | null> {
 }
 
 function registerPrinterHandlers(getMainWindow: () => BrowserWindow): void {
-  ipcMain.handle('printers:load', () => loadPublicPrinters())
-  ipcMain.handle('printers:save', (_ev, record: PublicPrinterRecord) => savePrinter(withoutAccessFact(record)))
+  handleFromApp('printers:load', () => loadPublicPrinters())
+  handleFromApp('printers:save', (_ev, record: PublicPrinterRecord) => savePrinter(withoutAccessFact(record)))
   // Field-level merge so a renderer write touches only the named fields and can never clobber a
   // daemon credential it does not hold. Returns nothing: the merged record carries the secrets, and
   // the renderer updates its own state optimistically.
-  ipcMain.handle('printers:patch', (_ev, id: string, fields: Partial<PublicPrinterRecord>): void => { updatePrinter(id, withoutAccessFact(fields)) })
-  ipcMain.handle('printers:remove', (_ev, id) => removePrinter(id))
-  ipcMain.handle('printers:ping', (_ev, ip) => pingPrinter(ip))
-  ipcMain.handle('printers:checkSshOpen', (_ev, printerId: string, ip: string) => sshLoginAnswers(printerId, ip))
+  handleFromApp('printers:patch', (_ev, id: string, fields: Partial<PublicPrinterRecord>): void => { updatePrinter(id, withoutAccessFact(fields)) })
+  handleFromApp('printers:remove', (_ev, id) => removePrinter(id))
+  handleFromApp('printers:ping', (_ev, ip) => pingPrinter(ip))
+  handleFromApp('printers:checkSshOpen', (_ev, printerId: string, ip: string) => sshLoginAnswers(printerId, ip))
   // Any address a person typed into a plugin's config, checked before it is sent, from the printer
   // that will use it.
-  ipcMain.handle('net:askPrinterToReach', (_ev, printerId: string, address: string) => askPrinterToReach(printerId, address))
-  ipcMain.handle('printers:checkWriteLayer', (_ev, printerId: string) => checkWriteLayer(printerId))
-  ipcMain.handle('printers:checkDaemon', (_ev, printerId: string) => checkDaemonRecord(printerId))
-  ipcMain.handle('printers:watchPrintState', (_ev, printerId: string) =>
+  handleFromApp('net:askPrinterToReach', (_ev, printerId: string, address: string) => askPrinterToReach(printerId, address))
+  handleFromApp('printers:checkWriteLayer', (_ev, printerId: string) => checkWriteLayer(printerId))
+  handleFromApp('printers:checkDaemon', (_ev, printerId: string) => checkDaemonRecord(printerId))
+  handleFromApp('printers:watchPrintState', (_ev, printerId: string) =>
     watchPrintState(printerId, (event) => {
       const win = getMainWindow()
       if (win && !win.isDestroyed()) win.webContents.send('printer:printState', event)
     })
   )
-  ipcMain.handle('printers:unwatchPrintState', (_ev, printerId: string) => unwatchPrintState(printerId))
-  ipcMain.handle('printers:checkSsh', (_ev, ip: string, login: PrinterLogin) => checkSsh(ip, login))
-  ipcMain.handle('printers:pickKeyFile', () => pickKeyFile())
-  ipcMain.handle('printers:cancelOp', (_ev, printerId: string) => requestCancel(printerId))
-  ipcMain.handle(
+  handleFromApp('printers:unwatchPrintState', (_ev, printerId: string) => unwatchPrintState(printerId))
+  handleFromApp('printers:checkSsh', (_ev, ip: string, login: PrinterLogin) => checkSsh(ip, login))
+  handleFromApp('printers:pickKeyFile', () => pickKeyFile())
+  handleFromApp('printers:cancelOp', (_ev, printerId: string) => requestCancel(printerId))
+  handleFromApp(
     'printers:enroll',
     async (_ev, printerId: string, ip: string, adapterId: string, login: PrinterLogin, retryFromStepId?: string, forced?: boolean) => {
       const result = await runEnrollmentAlone(printerId, () =>
@@ -130,34 +103,34 @@ function registerPrinterHandlers(getMainWindow: () => BrowserWindow): void {
 }
 
 function registerGitHostHandlers(): void {
-  ipcMain.handle('git-host:settings', () => readSettings())
-  ipcMain.handle('git-host:settings:write', (_ev, settings) => writeSettings(settings))
-  ipcMain.handle('git-host:isConnected', () => activeConnector().isConnected())
-  ipcMain.handle('git-host:storageEncrypted', () => encryptionAvailable())
-  ipcMain.handle('git-host:getTokenInfo', () => activeConnector().getTokenInfo())
-  ipcMain.handle('git-host:getAccount', () => activeConnector().getAccount())
-  ipcMain.handle('git-host:beginConnect', (_ev, pat?: string) => activeConnector().beginConnect(pat))
-  ipcMain.handle('git-host:waitForAuth', (_ev, request: ConnectionRequest) => activeConnector().waitForAuthorization(request))
-  ipcMain.handle('git-host:disconnect', () => activeConnector().disconnect())
-  ipcMain.handle('git-host:createRepo', (_ev, name: string, description: string, isPrivate?: boolean, owner?: string) =>
+  handleFromApp('git-host:settings', () => readSettings())
+  handleFromApp('git-host:settings:write', (_ev, settings) => writeSettings(settings))
+  handleFromApp('git-host:isConnected', () => activeConnector().isConnected())
+  handleFromApp('git-host:storageEncrypted', () => encryptionAvailable())
+  handleFromApp('git-host:getTokenInfo', () => activeConnector().getTokenInfo())
+  handleFromApp('git-host:getAccount', () => activeConnector().getAccount())
+  handleFromApp('git-host:beginConnect', (_ev, pat?: string) => activeConnector().beginConnect(pat))
+  handleFromApp('git-host:waitForAuth', (_ev, request: ConnectionRequest) => activeConnector().waitForAuthorization(request))
+  handleFromApp('git-host:disconnect', () => activeConnector().disconnect())
+  handleFromApp('git-host:createRepo', (_ev, name: string, description: string, isPrivate?: boolean, owner?: string) =>
     activeConnector().createRepo(name, description, isPrivate, owner)
   )
-  ipcMain.handle('git-host:listRepos', () => activeConnector().listRepos())
-  ipcMain.handle('git-host:listOrgs', () => activeConnector().listOrgs())
-  ipcMain.handle('git-host:getFile', (_ev, owner: string, repo: string, path: string) => activeConnector().getFile({ owner, repo }, path))
-  ipcMain.handle('git-host:putFile', (_ev, owner: string, repo: string, path: string, content: string, message: string, sha?: string) =>
+  handleFromApp('git-host:listRepos', () => activeConnector().listRepos())
+  handleFromApp('git-host:listOrgs', () => activeConnector().listOrgs())
+  handleFromApp('git-host:getFile', (_ev, owner: string, repo: string, path: string) => activeConnector().getFile({ owner, repo }, path))
+  handleFromApp('git-host:putFile', (_ev, owner: string, repo: string, path: string, content: string, message: string, sha?: string) =>
     activeConnector().putFile({ owner, repo }, path, content, message, sha)
   )
-  ipcMain.handle('git-host:deleteFile', (_ev, owner: string, repo: string, path: string, message: string, sha: string) =>
+  handleFromApp('git-host:deleteFile', (_ev, owner: string, repo: string, path: string, message: string, sha: string) =>
     activeConnector().deleteFile({ owner, repo }, path, message, sha)
   )
-  ipcMain.handle('git-host:openPr', (_ev, owner: string, repo: string, opts) => activeConnector().openPullRequest({ owner, repo }, opts))
-  ipcMain.handle('git-host:createRelease', (_ev, owner: string, repo: string, opts) => activeConnector().createRelease({ owner, repo }, opts))
-  ipcMain.handle('git-host:uploadAsset', (_ev, owner: string, repo: string, releaseId: string, name: string, data: Buffer) =>
-    activeConnector().uploadReleaseAsset({ owner, repo }, releaseId, name, data)
+  handleFromApp('git-host:openPr', (_ev, owner: string, repo: string, opts) => activeConnector().openPullRequest({ owner, repo }, opts))
+  handleFromApp('git-host:createRelease', (_ev, owner: string, repo: string, opts) => activeConnector().createRelease({ owner, repo }, opts))
+  handleFromApp('git-host:uploadAsset', (_ev, owner: string, repo: string, releaseId: string, name: string, data: Uint8Array) =>
+    activeConnector().uploadReleaseAsset({ owner, repo }, releaseId, name, Buffer.from(data.buffer, data.byteOffset, data.byteLength))
   )
-  ipcMain.handle('git-host:publishRelease', (_ev, owner: string, repo: string, releaseId: string) => activeConnector().publishRelease({ owner, repo }, releaseId))
-  ipcMain.handle('git-host:listReleases', (_ev, owner: string, repo: string) => activeConnector().listReleases({ owner, repo }))
+  handleFromApp('git-host:publishRelease', (_ev, owner: string, repo: string, releaseId: string) => activeConnector().publishRelease({ owner, repo }, releaseId))
+  handleFromApp('git-host:listReleases', (_ev, owner: string, repo: string) => activeConnector().listReleases({ owner, repo }))
 }
 
 // The ONE catalog the renderer is ever handed: every path that returns it comes through here, so the
@@ -174,25 +147,25 @@ async function catalogForRenderer(): Promise<Catalog> {
 }
 
 function registerRegistryHandlers(): void {
-  ipcMain.handle('registry:catalog', () => catalogForRenderer())
-  ipcMain.handle('registry:setSourceEnabled', (_event, url: string, enabled: boolean) => {
+  handleFromApp('registry:catalog', () => catalogForRenderer())
+  handleFromApp('registry:setSourceEnabled', (_event, url: string, enabled: boolean) => {
     setSourceEnabled(url, enabled)
 
     return catalogForRenderer()
   })
-  ipcMain.handle('registry:setChannelEnabled', (_event, channel: ReleaseChannel, enabled: boolean) =>
+  handleFromApp('registry:setChannelEnabled', (_event, channel: ReleaseChannel, enabled: boolean) =>
     setChannelEnabled(channel, enabled),
   )
-  ipcMain.handle('registry:assetInfo', (_event, url: string) => readAssetStat(url))
+  handleFromApp('registry:assetInfo', (_event, url: string) => readAssetStat(url))
   // A doc published with a release is a release asset like the .b3 is, and a visitor reads it without an
   // account. Neither of these two can reject: both are opened by simply looking at a plugin, and a
   // rejection here is a stack trace in the log on every click that tells nobody anything.
-  ipcMain.handle('registry:releaseDoc', (_event, url: string) => readReleaseDoc(url))
-  ipcMain.handle('registry:freshestVersion', (_event, pluginId: string, sourceUrl?: string) =>
+  handleFromApp('registry:releaseDoc', (_event, url: string) => readReleaseDoc(url))
+  handleFromApp('registry:freshestVersion', (_event, pluginId: string, sourceUrl?: string) =>
     freshestListedVersion(pluginId, sourceUrl),
   )
-  ipcMain.handle('registry:refreshOffer', () => offerListingRefresh())
-  ipcMain.handle('registry:refreshListing', () => refreshListing())
+  handleFromApp('registry:refreshOffer', () => offerListingRefresh())
+  handleFromApp('registry:refreshListing', () => refreshListing())
 }
 
 // Ingest side of the user-local registry. local-store owns the files; this is thin glue that returns
@@ -220,20 +193,20 @@ async function runLocalRemove(win: BrowserWindow, pluginId: string, uninstallFro
 function registerLocalStoreHandlers(getMainWindow: () => BrowserWindow): void {
   // addLocalPackages writes the index synchronously, so a follow-up registry:catalog re-read by the
   // renderer sees the new package. We return only the per-file result (added / errors), not the catalog.
-  ipcMain.handle('localStore:add', (_event, paths: string[]) => addLocalPackages(paths))
-  ipcMain.handle('localStore:doc', (_event, id: string, relativePath: string) => readLocalDoc(id, relativePath))
-  ipcMain.handle('localStore:removeContext', (_event, id: string) => localRemoveContext(id))
-  ipcMain.handle('localStore:remove', (_event, id: string, uninstallFrom: string[]) => runLocalRemove(getMainWindow(), id, uninstallFrom))
+  handleFromApp('localStore:add', (_event, paths: string[]) => addLocalPackages(paths))
+  handleFromApp('localStore:doc', (_event, id: string, relativePath: string) => readLocalDoc(id, relativePath))
+  handleFromApp('localStore:removeContext', (_event, id: string) => localRemoveContext(id))
+  handleFromApp('localStore:remove', (_event, id: string, uninstallFrom: string[]) => runLocalRemove(getMainWindow(), id, uninstallFrom))
 }
 
 function registerDevToolsHandlers(): void {
-  ipcMain.handle(
+  handleFromApp(
     'devtools:patch:session',
     (_ev, patchId: string, targetId: string, targetName: string, targetContent: string, patchContent: string) =>
       buildSession(patchId, { id: targetId, name: targetName, content: targetContent }, patchContent),
   )
 
-  ipcMain.handle(
+  handleFromApp(
     'devtools:patch:apply',
     (_ev, req: ApplyRequest, targetContent: string, hunksJson: string) => {
       const hunks = JSON.parse(hunksJson)
@@ -244,20 +217,20 @@ function registerDevToolsHandlers(): void {
 }
 
 function registerSettingsHandlers(): void {
-  ipcMain.handle('settings:get', () => loadSettings())
-  ipcMain.handle('settings:set', (_ev, patch: Partial<AppSettings>) => saveSettings(patch))
+  handleFromApp('settings:get', () => loadSettings())
+  handleFromApp('settings:set', (_ev, patch: Partial<AppSettings>) => saveSettings(patch))
 }
 
 function registerAppUpdateHandlers(getMainWindow: () => BrowserWindow): void {
-  ipcMain.handle('app-update:installNow', () => installAppUpdate())
-  ipcMain.handle('app-update:openDownload', (_ev, url: string) => openAppDownloadPage(url))
-  ipcMain.handle('app-update:openWebsite', () => openBespok3dWebsite())
-  ipcMain.handle('app-update:checkNow', () => checkForUpdatesNow(getMainWindow))
-  ipcMain.handle('app-update:download', () => downloadAppUpdate())
-  ipcMain.handle('app-update:reconfigure', () => reconfigureUpdates(getMainWindow))
-  ipcMain.handle('app-update:listReleases', () => listAppReleases())
-  ipcMain.handle('app-update:rollback', (_ev, tag: string) => rollbackToRelease(tag))
-  ipcMain.handle('app-update:consumeApplied', () => consumeAppliedUpdate())
+  handleFromApp('app-update:installNow', () => installAppUpdate())
+  handleFromApp('app-update:openDownload', (_ev, url: string) => openAppDownloadPage(url))
+  handleFromApp('app-update:openWebsite', () => openBespok3dWebsite())
+  handleFromApp('app-update:checkNow', () => checkForUpdatesNow(getMainWindow))
+  handleFromApp('app-update:download', () => downloadAppUpdate())
+  handleFromApp('app-update:reconfigure', () => reconfigureUpdates(getMainWindow))
+  handleFromApp('app-update:listReleases', () => listAppReleases())
+  handleFromApp('app-update:rollback', (_ev, tag: string) => rollbackToRelease(tag))
+  handleFromApp('app-update:consumeApplied', () => consumeAppliedUpdate())
 }
 
 export function registerIpc(getMainWindow: () => BrowserWindow): void {
@@ -267,10 +240,10 @@ export function registerIpc(getMainWindow: () => BrowserWindow): void {
   // Synchronous because the preload script publishes this on the api object it builds at load, before
   // any renderer code can await anything. Only main knows where this build keeps the packages it
   // ships, so preload cannot read the version itself.
-  ipcMain.on('daemon:expected-version', (event) => { event.returnValue = expectedDaemonVersion() })
-  ipcMain.handle('shell:openUrl', (_ev, url: string) => shell.openExternal(url))
-  ipcMain.handle('mdns:start', () => startMdnsScan(getMainWindow()))
-  ipcMain.handle('mdns:stop', () => stopMdnsScan())
+  onFromApp('daemon:expected-version', (event) => { event.returnValue = expectedDaemonVersion() })
+  handleFromApp('shell:openUrl', (_ev, url: unknown) => openWebLink(url))
+  handleFromApp('mdns:start', () => startMdnsScan(getMainWindow()))
+  handleFromApp('mdns:stop', () => stopMdnsScan())
   registerSettingsHandlers()
   registerAppUpdateHandlers(getMainWindow)
   registerAccessHandlers()
@@ -293,7 +266,7 @@ export function registerIpc(getMainWindow: () => BrowserWindow): void {
 // that decides whether anything is sent at all, so it is written through the analytics code that
 // reads it rather than through the general settings door any window can push a value through.
 function registerAnalyticsHandlers(): void {
-  ipcMain.handle('analytics:renderFailure', (_ev, errorClass) => reportRenderFailure(errorClass))
-  ipcMain.handle('analytics:consent', () => usageReportingConsent())
-  ipcMain.handle('analytics:setConsent', (_ev, granted: boolean) => setAnalyticsConsent(granted))
+  handleFromApp('analytics:renderFailure', (_ev, errorClass) => reportRenderFailure(errorClass))
+  handleFromApp('analytics:consent', () => usageReportingConsent())
+  handleFromApp('analytics:setConsent', (_ev, granted: boolean) => setAnalyticsConsent(granted))
 }

@@ -11,6 +11,7 @@ const fixture = vi.hoisted(() => ({
   existingClient: { id: 'fixture-existing-client', ip: '192.0.2.23', daemonToken: 'fixture-existing-token', daemonCert: 'fixture-existing-cert', accessIdentity: 'fixture-existing-identity' },
 }))
 
+vi.mock('../app-ipc', () => import('../app-ipc.test.helpers'))
 vi.mock('electron', () => ({ ipcMain: { handle: (channel: string, handler: (...args: unknown[]) => unknown) => handlers.set(channel, handler) } }))
 vi.mock('../printers', () => ({
   loadPrinters: vi.fn(() => [fixture.printer, fixture.existingClient]),

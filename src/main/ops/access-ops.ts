@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { ipcMain } from 'electron'
 import { randomBytes } from 'crypto'
+import { handleFromApp } from '../app-ipc'
 import { hostname } from 'os'
 import { loadPrinters, updatePrinter } from '../printers'
 import { recordOrThrow } from '../daemon-client/status'
@@ -74,14 +74,14 @@ async function runResetAccess(printerId: string, ip: string, login: PrinterLogin
 }
 
 export function registerAccessHandlers(daemonPort = DAEMON_PORT): void {
-  ipcMain.handle('access:request', (_ev, printerId: string, label: string) =>
+  handleFromApp('access:request', (_ev, printerId: string, label: string) =>
     runRequestAlone(printerId, () => runRequestAccess(printerId, label, daemonPort)),
   )
-  ipcMain.handle('access:status', (_ev, printerId: string) => runAccessStatus(printerId, daemonPort))
-  ipcMain.handle('access:clients', (_ev, printerId: string) => fetchAccessClients(recordOrThrow(printerId)))
-  ipcMain.handle('access:grant', (_ev, printerId: string, identity: string) => grantAccess(recordOrThrow(printerId), identity))
-  ipcMain.handle('access:revoke', (_ev, printerId: string, identity: string) => revokeAccess(recordOrThrow(printerId), identity))
-  ipcMain.handle('printer:reset-access', (_ev, printerId: string, ip: string, login: PrinterLogin) =>
+  handleFromApp('access:status', (_ev, printerId: string) => runAccessStatus(printerId, daemonPort))
+  handleFromApp('access:clients', (_ev, printerId: string) => fetchAccessClients(recordOrThrow(printerId)))
+  handleFromApp('access:grant', (_ev, printerId: string, identity: string) => grantAccess(recordOrThrow(printerId), identity))
+  handleFromApp('access:revoke', (_ev, printerId: string, identity: string) => revokeAccess(recordOrThrow(printerId), identity))
+  handleFromApp('printer:reset-access', (_ev, printerId: string, ip: string, login: PrinterLogin) =>
     runResetAlone(printerId, () => runResetAccess(printerId, ip, login)),
   )
 }

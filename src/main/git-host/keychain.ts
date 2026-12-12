@@ -4,6 +4,7 @@ import { safeStorage } from 'electron'
 import { join } from 'path'
 import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from 'fs'
 import { userDataPath } from '../app-paths'
+import { OWNER_ONLY_FILE_MODE, makeFilesOwnerOnly } from '../owner-only-files'
 
 // Decrypted secrets are cached for the process lifetime. Each safeStorage.decryptString is a macOS
 // keychain access (a system prompt until the user allows it), and several call sites read the same
@@ -29,6 +30,10 @@ function removeIfPresent(path: string): void {
   if (existsSync(path)) rmSync(path)
 }
 
+export function makeKeychainFilesOwnerOnly(): void {
+  makeFilesOwnerOnly(userDataPath('keychain'))
+}
+
 export function encryptionAvailable(): boolean {
   return safeStorage.isEncryptionAvailable()
 }
@@ -39,10 +44,10 @@ export function encryptionAvailable(): boolean {
 // would live in either way. Honest degradation beats blocking the user out of the git host entirely.
 export function save(key: string, value: string): void {
   if (safeStorage.isEncryptionAvailable()) {
-    writeFileSync(encryptedPath(key), safeStorage.encryptString(value))
+    writeFileSync(encryptedPath(key), safeStorage.encryptString(value), { mode: OWNER_ONLY_FILE_MODE })
     removeIfPresent(plaintextPath(key))
   } else {
-    writeFileSync(plaintextPath(key), Buffer.from(value, 'utf8'))
+    writeFileSync(plaintextPath(key), Buffer.from(value, 'utf8'), { mode: OWNER_ONLY_FILE_MODE })
     removeIfPresent(encryptedPath(key))
   }
   decryptedCache.set(key, value)

@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { ipcMain } from 'electron'
 import { getAdapter, listAdapters, serializeAdapter, type AdapterInfo } from './catalogue'
+import { handleFromApp } from '../app-ipc'
 import { openChosenAdapter } from './index'
 import { adapterOfferFor, setAdapterOffer } from './offers'
 
 export function registerAdapterHandlers(): void {
-  ipcMain.handle('printers:adapter:get', (_ev, id: string) => serializeAdapter(getAdapter(id)))
-  ipcMain.handle('printers:adapters:list', () => listAdapters().map((def) => serializeAdapter(def)))
-  ipcMain.handle('printers:adapters:apply-offer', (_ev, adapterId: string) => applyAdapterOffer(adapterId))
+  handleFromApp('printers:adapter:get', (_ev, id: string) => serializeAdapter(getAdapter(id)))
+  handleFromApp('printers:adapters:list', () => listAdapters().map((def) => serializeAdapter(def)))
+  handleFromApp('printers:adapters:apply-offer', (_ev, adapterId: string) => applyAdapterOffer(adapterId))
 }
 
 // The user pressed "Update my X adapter" or "Roll back my X adapter": only now does the copy the

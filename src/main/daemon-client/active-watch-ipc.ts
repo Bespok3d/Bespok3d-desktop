@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The window's door to a printer's active watch: the live feed and the setting.
-import { ipcMain, type BrowserWindow } from 'electron'
+import { type BrowserWindow } from 'electron'
+import { handleFromApp } from '../app-ipc'
 import { getManagedRecord } from './status'
 import { watchActiveWatch, unwatchActiveWatch } from './feeds/active-watch'
 import type { ActiveWatchEvent } from './feeds/active-watch'
@@ -18,10 +19,10 @@ function watchForWindow(getMainWindow: () => BrowserWindow, printerId: string): 
 }
 
 export function registerActiveWatchHandlers(getMainWindow: () => BrowserWindow): void {
-  ipcMain.handle('printers:watchActiveWatch', (_ev, printerId: string) => watchForWindow(getMainWindow, printerId))
-  ipcMain.handle('printers:unwatchActiveWatch', (_ev, printerId: string) => unwatchActiveWatch(printerId))
-  ipcMain.handle('printers:activeWatchSetting', (_ev, printerId: string) =>
+  handleFromApp('printers:watchActiveWatch', (_ev, printerId: string) => watchForWindow(getMainWindow, printerId))
+  handleFromApp('printers:unwatchActiveWatch', (_ev, printerId: string) => unwatchActiveWatch(printerId))
+  handleFromApp('printers:activeWatchSetting', (_ev, printerId: string) =>
     fetchActiveWatchSetting(getManagedRecord(printerId)))
-  ipcMain.handle('printers:saveActiveWatchSetting', (_ev, printerId: string, setting: ActiveWatchSetting) =>
+  handleFromApp('printers:saveActiveWatchSetting', (_ev, printerId: string, setting: ActiveWatchSetting) =>
     saveActiveWatchSetting(getManagedRecord(printerId), setting))
 }

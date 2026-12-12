@@ -65,7 +65,7 @@ export const gitHostApi = {
     name: string,
     data: Uint8Array
   ): Promise<AssetInfo> =>
-    ipcRenderer.invoke('git-host:uploadAsset', owner, repo, releaseId, name, Buffer.from(data)),
+    ipcRenderer.invoke('git-host:uploadAsset', owner, repo, releaseId, name, data),
   publishRelease: (owner: string, repo: string, releaseId: string): Promise<void> =>
     ipcRenderer.invoke('git-host:publishRelease', owner, repo, releaseId),
   listReleases: (owner: string, repo: string): Promise<ReleaseInfo[]> =>

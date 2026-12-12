@@ -50,6 +50,22 @@ The rules a printer adapter talks to the app with now come from one published pa
 release the adapters are built against. Before, the app read its own working copy, which could drift
 from what the adapters used. Nothing changes on screen.
 
+### Printer passwords and tokens are kept private on your computer
+
+The files that hold each printer's access token, certificate and access key, and the git host
+token, can now be read only by your own user account, like the signing keys already were. Files
+saved by an older version are fixed the first time the new version starts.
+
+### Links open only in your browser
+
+The app now opens only web links (http and https) outside itself. Any other kind of link, such as
+a file on your computer or a network share, is refused.
+
+### A safer main window
+
+The main window now runs in a locked-down mode, and the app answers requests only from its own
+page. A page that is not the app gets nothing.
+
 ## 0.7.7-beta - 2026-11-30
 
 ### Settings open with the usual shortcut

@@ -14,6 +14,7 @@ function fakeHandle(channel: string, listener: IpcListener): void {
 const hoisted = vi.hoisted(() => ({
   managedRecord: { id: 'printer-1', ip: '192.0.2.5', daemonToken: 'T', daemonCert: 'C' },
 }))
+vi.mock('../app-ipc', () => import('../app-ipc.test.helpers'))
 vi.mock('electron', () => ({ ipcMain: { handle: fakeHandle } }))
 vi.mock('./status', () => ({ getManagedRecord: vi.fn(() => hoisted.managedRecord) }))
 vi.mock('./feeds/active-watch', () => ({ watchActiveWatch: vi.fn(), unwatchActiveWatch: vi.fn() }))

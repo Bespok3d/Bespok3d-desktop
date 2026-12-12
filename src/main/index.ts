@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { app, BrowserWindow, shell, nativeImage, screen } from 'electron'
+import { app, BrowserWindow, nativeImage, screen } from 'electron'
 import { join } from 'path'
 import { existsSync } from 'fs'
-import { is } from '@electron-toolkit/utils'
 import { APP_CHANNEL } from './channel'
 import { prepareBetaProfileTransition } from './channel-transition-prompt'
 import { loadAdapterCatalogue } from './adapters/catalogue-load'
 import { registerIpc } from './ipc'
+import { devServerUrl, loadAppPage } from './app-page'
+import { openWebLink } from './external-link'
 import { stopMdnsScan } from './mdns'
 import { closeAllPrintStateWatches } from './daemon-client/feeds/print-state'
 import { closeAllActiveWatchWatches } from './daemon-client/feeds/active-watch'
@@ -18,6 +19,8 @@ import { installAppMenu } from './menu'
 import { createSplash } from './splash'
 import { leaveTheScreenAlone, runsHeadless } from './headless'
 import { addLocalPackages } from './registry/local'
+import { makePrinterFilesOwnerOnly } from './printers/store'
+import { makeKeychainFilesOwnerOnly } from './git-host/keychain'
 import { registerB3dScheme, b3dUrlsFromArgv, dispatchB3dUrl } from './protocol'
 import { registerAdapterScheme } from './adapter-sandbox'
 import { reportEvent, startAnalytics } from './analytics'
@@ -120,7 +123,7 @@ function createWindow(splash: BrowserWindow): void {
     icon: iconPath,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      sandbox: true,
       backgroundThrottling: false,
     },
   })
@@ -139,17 +142,13 @@ function createWindow(splash: BrowserWindow): void {
   })
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
+    openWebLink(url).catch((refused: unknown) => console.warn(String(refused)))
 
     return { action: 'deny' }
   })
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
-    if (!runsHeadless()) win.webContents.openDevTools({ mode: 'detach' })
-  } else {
-    win.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  loadAppPage(win)
+  if (devServerUrl() && !runsHeadless()) win.webContents.openDevTools({ mode: 'detach' })
 }
 
 // An automated test launch is a harness measuring itself, and its events would be noise in the same
@@ -200,6 +199,8 @@ async function onAppReady(): Promise<void> {
   // The whole reason this exists: how many installs are running. Sent once per start, from the one
   // place the app starts, so it cannot be missed by a window closing or double-counted by one opening.
   reportEvent('app_launched', {})
+  makePrinterFilesOwnerOnly()
+  makeKeychainFilesOwnerOnly()
   // Filled before any IPC handler can be asked for an adapter.
   await loadAdapterCatalogue()
   registerIpc(() => mainWindow)

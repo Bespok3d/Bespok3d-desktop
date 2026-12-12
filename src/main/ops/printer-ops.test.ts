@@ -17,6 +17,7 @@ const hoisted = vi.hoisted(() => ({
   userDataDir: '',
 }))
 
+vi.mock('../app-ipc', () => import('../app-ipc.test.helpers'))
 vi.mock('electron', () => ({
   ipcMain: { handle: (channel: string, listener: (...args: unknown[]) => unknown) => { hoisted.handlers.set(channel, listener) } },
   app: { isPackaged: false, getPath: () => hoisted.userDataDir },
