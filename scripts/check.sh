@@ -8,10 +8,6 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIR="$REPO_ROOT"
 
-# The detectors that enforce a workspace-wide rule live in one place and are invoked by every repo's
-# gate. See lib_bespok3d/tooling/README.md. This is the only line that knows where they are.
-B3D_TOOLING="${B3D_TOOLING:-$REPO_ROOT/../lib_bespok3d/tooling}"
-
 PASS=0
 FAIL=0
 FAILURES=""
@@ -100,6 +96,18 @@ if [ ! -d "$APP_DIR/node_modules" ]; then
     echo ""
     echo "  Installing npm dependencies..."
     npm --prefix "$APP_DIR" install --silent
+fi
+
+# The detectors that enforce a workspace-wide rule live in one place and are invoked by every repo's
+# gate: the npm package @bespok3d/tooling, an exact-pinned devDependency in package.json. This is the
+# only line that knows where they are. `|| true` because a missing install must reach the message below
+# instead of ending the script silently under `set -e`.
+B3D_TOOLING="${B3D_TOOLING:-$(cd "$REPO_ROOT" && npx --no-install b3d-tooling-path 2> /dev/null || true)}"
+if [ ! -f "$B3D_TOOLING/em-dash-guard.mjs" ] || [ ! -f "$B3D_TOOLING/workflow-pinning-detector.mjs" ]; then
+    echo "The shared gate helpers (@bespok3d/tooling) are not installed. Run this once from the repo" >&2
+    echo "root, then try again:" >&2
+    echo "  npm ci" >&2
+    exit 1
 fi
 
 # ── TypeScript app ───────────────────────────────────────────────────────────

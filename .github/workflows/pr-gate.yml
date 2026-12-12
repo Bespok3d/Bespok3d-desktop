@@ -3,9 +3,10 @@
 name: pr-gate
 
 # Every pull request and every push to dev or main runs the app's own gate, so nothing reaches a
-# release branch without the check you run locally. The app's check.sh reuses the shared detectors that
-# live in lib_bespok3d, so that sibling is checked out beside the app at the path check.sh expects
-# (../lib_bespok3d). check.sh installs the app's own node_modules itself.
+# release branch without the check you run locally. The app builds against the shared contract sources
+# in lib_bespok3d, so that sibling is checked out beside the app at the path its config expects
+# (../lib_bespok3d). The shared detectors come from npm (@bespok3d/tooling), with the app's own
+# node_modules, which check.sh installs itself.
 #
 # lib_bespok3d is public, so that checkout carries no token. A token here would break every fork pull
 # request, because a fork receives an empty secrets context and the checkout would die before the
@@ -26,9 +27,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Bespok3d/lib_bespok3d
-          # Pinned to a commit, not a branch: the shared-tooling checkout must be immutable or whoever
-          # can push to lib_bespok3d changes what this gate executes. Bump this SHA when the shared
-          # detectors move. The workflow-pinning guard fails the gate on any non-40-hex ref here.
+          # Pinned to a commit, not a branch: the shared-contract checkout must be immutable or whoever
+          # can push to lib_bespok3d changes what this gate builds. Bump this SHA when the shared
+          # contract moves. The workflow-pinning guard fails the gate on any non-40-hex ref here.
           ref: 37b692c178deea3795a594ece4992601f53b1149
           path: lib_bespok3d
       - uses: actions/setup-node@v7
