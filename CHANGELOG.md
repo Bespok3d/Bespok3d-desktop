@@ -83,6 +83,9 @@ caught there before it ships.
 The app now checks the adapter it carries against the builder release that builds adapters, so the
 two cannot drift apart. Nothing changes on screen.
 
+That check now uses a builder release that no longer brings its own test tools along, so setting up
+the app's source for development downloads less. Nothing changes on screen.
+
 ### Printer passwords and tokens are kept private on your computer
 
 The files that hold each printer's access token, certificate and access key, and the git host
