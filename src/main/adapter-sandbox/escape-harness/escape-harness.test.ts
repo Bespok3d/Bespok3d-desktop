@@ -156,11 +156,15 @@ function describeRefusals(): void {
   SANDBOX_OFF_MODES.forEach(describeSandboxOff)
 }
 
+// An unreadable namespace is recorded as a sentence, which differs from the app's and would pass as "separate".
+const PID_NAMESPACE_LINK = /^pid:\[\d+\]$/
+
 // Only Linux shows the sandbox in /proc: a seccomp filter in force and a pid namespace of its own.
 function describeLinuxSandbox(): void {
   it('runs the adapter renderer under seccomp in its own pid namespace', () => {
     const renderer = scenario('escape').renderer
     expect(renderer?.statusLines).toContain('Seccomp:\t2')
+    expect(renderer?.pidNamespace).toMatch(PID_NAMESPACE_LINK)
     expect(renderer?.pidNamespace).not.toBe(renderer?.appPidNamespace)
   })
 }

@@ -59,17 +59,24 @@ async function readPageVisibility(contents: WebContents): Promise<string> {
   }
 }
 
-// Only Linux has /proc; elsewhere the pid and the page visibility alone are recorded.
-export async function rendererEvidence(contents: WebContents): Promise<RendererEvidence> {
-  const pid = contents.getOSProcessId()
-  const pageVisibility = await readPageVisibility(contents)
-  if (process.platform !== 'linux') return { pid, pageVisibility, statusLines: [], pidNamespace: '', appPidNamespace: '' }
+type SandboxProcessState = Pick<RendererEvidence, 'statusLines' | 'pidNamespace' | 'appPidNamespace'>
+
+// Only Linux has /proc; elsewhere the sandbox fields stay empty.
+function sandboxProcessState(pid: number): SandboxProcessState {
+  if (process.platform !== 'linux') return { statusLines: [], pidNamespace: '', appPidNamespace: '' }
 
   return {
-    pid,
-    pageVisibility,
     statusLines: sandboxStatusLines(pid),
     pidNamespace: readOr(() => readlinkSync(`/proc/${pid}/ns/pid`), 'namespace unreadable'),
     appPidNamespace: readOr(() => readlinkSync('/proc/self/ns/pid'), 'namespace unreadable'),
   }
+}
+
+// The sandbox state is read first: the visibility read can wait seconds, and the renderer may be gone by then.
+export async function rendererEvidence(contents: WebContents): Promise<RendererEvidence> {
+  const pid = contents.getOSProcessId()
+  const processState = sandboxProcessState(pid)
+  const pageVisibility = await readPageVisibility(contents)
+
+  return { pid, pageVisibility, ...processState }
 }
