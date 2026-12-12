@@ -4,7 +4,7 @@
 // carries. Filled at startup from the copies this computer holds and updated each time a copy is
 // proved, so the screens read it synchronously. An adapter the list dropped and nobody uses leaves it.
 import type { AdapterStepInfo } from '@bespok3d/contract/adapter-sdk'
-import type { AdapterDefaults, AdapterEnvVar } from './adapter-metadata'
+import type { AdapterDefaults, AdapterEnvVar } from '@bespok3d/contract/adapter-sdk'
 import type { OpenedAdapter } from './adapter-package'
 import { adapterOfferFor } from './offers'
 import type { AdapterOffer } from './offers'

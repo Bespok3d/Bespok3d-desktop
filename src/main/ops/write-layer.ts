@@ -3,7 +3,7 @@
 // Whether the printer's Bespok3d setup is still in place, asked of the adapter: which layer a firmware
 // update wipes is the printer's own fact. The adapter's verify-enrolled step throws, with its own
 // reason, when the setup is gone.
-import type { AdapterDefaults } from '../adapters/adapter-metadata'
+import type { AdapterDefaults } from '@bespok3d/contract/adapter-sdk'
 import { openExistingAdapter } from '../adapters'
 import { AdapterRun } from '../adapters/adapter-run'
 import type { StepProgress } from '../adapters/adapter-run'

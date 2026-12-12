@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { beforeAll, describe, expect, it } from 'vitest'
 import AdmZip from 'adm-zip'
+import { ADAPTER_PAYLOAD_PREFIX } from '@bespok3d/contract/adapter-sdk'
 import { PACKAGE_REFUSED_PREFIX } from '../store/package-refused'
+import { PAYLOAD_PREFIX } from '../store/payload-entries'
 import { openAdapterPackage } from './adapter-package'
 import { adapterDescriptionKey, signedAdapterPackage, throwawayKey, withClientByteFlipped, type ThrowawayKey } from './adapter-package.test.helpers'
 
@@ -71,6 +73,16 @@ describe('openAdapterPackage, on a signed package it cannot use', () => {
     const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { sdk_version: 99 } }, orgKey)
 
     await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('needs adapter SDK 99')
+  })
+
+  it('names a package of another adapter as such, before anything else wrong with it', async () => {
+    const archive = await signedAdapterPackage({ ...CHOSEN, id: 'other-printer', manifestOverrides: { sdk_version: 99 } }, orgKey)
+
+    await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('package contains "other-printer" instead')
+  })
+
+  it('reads the payload from the same folder the SDK checks the client bundle under', () => {
+    expect(PAYLOAD_PREFIX).toBe(ADAPTER_PAYLOAD_PREFIX)
   })
 
   it('refuses bytes that are not a package', async () => {

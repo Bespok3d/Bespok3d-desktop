@@ -5,7 +5,7 @@
 import { createHash } from 'crypto'
 import AdmZip from 'adm-zip'
 import * as openpgp from 'openpgp'
-import { adapterMetadataOf } from './adapter-metadata'
+import { adapterMetadataOf } from '@bespok3d/contract/adapter-sdk'
 import type { OpenedAdapter } from './adapter-package'
 import { provedPackageFiles } from './package-files'
 

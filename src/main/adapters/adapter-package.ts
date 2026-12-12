@@ -6,14 +6,13 @@
 // signed files list with its sha256, and the package must be the adapter and version that was chosen.
 import { createHash } from 'crypto'
 import type AdmZip from 'adm-zip'
-import { isAdapterSdkSupported } from '@bespok3d/contract/adapter-sdk'
+import { checkAdapterManifest } from '@bespok3d/contract/adapter-sdk'
+import type { AdapterMetadata, CheckedAdapterManifest } from '@bespok3d/contract/adapter-sdk'
 import type { PackageFileSource } from '../adapter-sandbox/sdk-handlers'
 import { isRecord } from '../is-record'
 import { fingerprintOfValidSigner, OFFICIAL_LIST_PUBLIC_KEY } from '../registry/resolve/verify'
 import { PackageRefusedError } from '../store/package-refused'
-import { packageArchive, PAYLOAD_PREFIX } from '../store/payload-entries'
-import { adapterMetadataOf, unservedStepId } from './adapter-metadata'
-import type { AdapterMetadata } from './adapter-metadata'
+import { packageArchive } from '../store/payload-entries'
 import { provedPackageFiles } from './package-files'
 
 export interface AdapterCopyId {
@@ -42,12 +41,9 @@ interface SignedFile {
 }
 
 interface AdapterManifest extends AdapterCopyId {
-  kind: unknown
-  client: unknown
-  sdkVersion: unknown
+  fields: Record<string, unknown>
   title: unknown
   fingerprint: unknown
-  adapter: unknown
   files: SignedFile[]
 }
 
@@ -64,15 +60,14 @@ export async function openAdapterPackage(archiveBytes: Buffer, expected: Adapter
   refuseUnlistedMembers(manifest, members)
   const listedBytes = listedMemberBytes(manifest, members)
   refuseUnlessFilesMatch(manifest, listedBytes)
-  const clientSource = clientSourceOf(manifest, listedBytes)
-  if (!isAdapterSdkSupported(manifest.sdkVersion)) refuse(expected.id, `needs adapter SDK ${String(manifest.sdkVersion)}, which this app cannot serve`)
+  const checked = sdkCheckedManifest(manifest)
 
   return {
     id: manifest.id,
     version: manifest.version,
-    ...adapterDescription(manifest),
-    sdkVersion: Number(manifest.sdkVersion),
-    clientSource,
+    ...adapterDescription(manifest, checked.metadata),
+    sdkVersion: checked.sdkVersion,
+    clientSource: clientSourceOf(manifest.id, checked.client, listedBytes),
     archiveBytes,
     manifestBytes,
     packageFiles: provedPackageFiles(manifestBytes, listedBytes),
@@ -138,12 +133,9 @@ function adapterManifest(manifestBytes: Buffer, adapterId: string): AdapterManif
   return {
     id: String(parsed.name),
     version: String(parsed.version),
-    kind: parsed.kind,
-    client: parsed.client,
-    sdkVersion: parsed.sdk_version,
+    fields: parsed,
     title: parsed.title,
     fingerprint: parsed.fingerprint,
-    adapter: parsed.adapter,
     files: Array.isArray(parsed.files) ? parsed.files.filter(isSignedFile) : [],
   }
 }
@@ -161,7 +153,6 @@ function isSignedFile(candidate: unknown): candidate is SignedFile {
 }
 
 function refuseUnlessExpected(manifest: AdapterManifest, expected: AdapterCopyId): void {
-  if (manifest.kind !== 'adapter') refuse(expected.id, 'package is not an adapter')
   if (manifest.id !== expected.id) refuse(expected.id, `package contains "${manifest.id}" instead`)
   if (manifest.version !== expected.version) refuse(expected.id, `package is version ${manifest.version}, not the chosen ${expected.version}`)
 }
@@ -195,20 +186,23 @@ function isMemberWithHash(members: Map<string, Buffer>, path: string, sha256: st
   return bytes !== undefined && sha256Hex(bytes) === sha256
 }
 
-function clientSourceOf(manifest: AdapterManifest, members: Map<string, Buffer>): string {
-  const clientPath = typeof manifest.client === 'string' ? manifest.client : ''
-  const clientBytes = clientPath.startsWith(PAYLOAD_PREFIX) ? members.get(clientPath) : undefined
-  if (!clientBytes) return refuse(manifest.id, 'names no client bundle in its files')
+// The rules the adapters repo also checks on every pull request come from the SDK, so both agree.
+function sdkCheckedManifest(manifest: AdapterManifest): CheckedAdapterManifest {
+  const check = checkAdapterManifest(manifest.fields)
+  if ('problem' in check) return refuse(manifest.id, check.problem)
+
+  return check.checked
+}
+
+function clientSourceOf(adapterId: string, clientPath: string, members: Map<string, Buffer>): string {
+  const clientBytes = members.get(clientPath)
+  if (!clientBytes) return refuse(adapterId, 'names no client bundle in its files')
 
   return clientBytes.toString('utf8')
 }
 
-function adapterDescription(manifest: AdapterManifest): AdapterDescription {
+function adapterDescription(manifest: AdapterManifest, metadata: AdapterMetadata): AdapterDescription {
   if (typeof manifest.title !== 'string' || typeof manifest.fingerprint !== 'string') return refuse(manifest.id, 'carries no title or fingerprint')
-  const metadata = adapterMetadataOf(manifest.adapter)
-  if (!metadata) return refuse(manifest.id, 'carries no readable adapter description')
-  const unservedId = unservedStepId(metadata)
-  if (unservedId !== undefined) refuse(manifest.id, `names a step ${unservedId} its client does not serve`)
 
   return { title: manifest.title, fingerprint: manifest.fingerprint, metadata }
 }

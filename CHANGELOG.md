@@ -71,6 +71,10 @@ The rules a printer adapter talks to the app with now come from one published pa
 release the adapters are built against. Before, the app read its own working copy, which could drift
 from what the adapters used. Nothing changes on screen.
 
+The rules the app checks an adapter's description with when it loads one now come from that same
+package. The adapters repo checks every change against the same rules, so a broken description is
+caught there before it ships.
+
 ### The adapter built into the app matches the published builder
 
 The app now checks the adapter it carries against the builder release that builds adapters, so the

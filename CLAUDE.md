@@ -33,9 +33,10 @@ project ~11 days of rework). Backed by jscpd (structural clones) + the inventory
 
 ## The app enforcement specifics (eslint, in `eslint.config.mjs`)
 
-The universal principles live in the root file; here is exactly how the app machine-enforces them. Each
-is decision-zone: a genuine, assessed exception is an `// eslint-disable-next-line <rule> -- <reason>`,
-never a silent skip.
+The universal principles live in the root file; here is exactly how the app machine-enforces them. The
+functional-core rules below (all but the `.tsx` cap and react-hooks) come from `@bespok3d/tooling`, the
+one copy every Bespok3d TS repo shares, so change them there. Each is decision-zone: a genuine, assessed
+exception is an `// eslint-disable-next-line <rule> -- <reason>`, never a silent skip.
 
 - **`func-style: declaration`** - named functions are `function foo() {}`, never `const foo = () => {}`.
 - **`no-restricted-syntax`** bans, each with a message telling you the sanctioned move:
@@ -44,8 +45,8 @@ never a silent skip.
     Iterate with higher-order array methods, a stream/async-iterator for large data, or bounded
     recursion. "Recursion over loops" is shorthand: V8/Node/Electron have NO tail-call optimization, so
     do NOT rewrite an unbounded data loop as deep recursion - pick the tool by data shape.
-  - **no silent catch** - an empty-body `.catch(() => {})` swallows the rejection. Surface it (route
-    through `useAsyncResource`) or log it. The `.catch(() => fallback)` consumed-fallback form is fine.
+  - **no silent catch** - an empty-body `.catch(() => {})` swallows the rejection. Surface it or log it
+    (in the renderer, route it through `useAsyncResource`). The `.catch(() => fallback)` consumed-fallback form is fine.
   - **no async `forEach` / `reduce`** - orchestration disguised as a data combinator (`forEach` never
     awaits; async `reduce` is a callback pyramid). `Promise.all(items.map(async ...))` is the blessed
     concurrent-data idiom and is EXCLUDED on purpose.
