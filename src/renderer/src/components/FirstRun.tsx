@@ -5,7 +5,8 @@ import type { NetworkDevice } from '../data/printerDiscovery'
 import { looksLikePrinter, discoveredVendorLabel } from '../data/printerDiscovery'
 import { DiscoveryCloudHint } from './add-printer/discovery/DiscoveryCloudHint'
 import { useDiscoveryList } from './add-printer/discovery/useDiscoveryList'
-import { useAdapterSet } from '../hooks/adapters'
+import { useLoadedAdapterSet } from '../hooks/adapters'
+import { PanelSpinner } from './common/feedback/PanelSpinner'
 import { Button } from './common/Button'
 import { useI18n } from '../i18n/context'
 import './first-run.css'
@@ -43,10 +44,53 @@ function DiscoveredRow({
   )
 }
 
+function DiscoveredPrinters({
+  discovered,
+  adapters,
+  onOpenAdd,
+}: {
+  discovered: NetworkDevice[]
+  adapters: AdapterInfo[]
+  onOpenAdd: (pickedId?: string) => void
+}) {
+  const { t } = useI18n()
+  const { showAll, setShowAll, visible, hiddenN, total } = useDiscoveryList(discovered, adapters)
+
+  return (
+    <>
+      {visible.length === 0 && <DiscoveryCloudHint />}
+
+      {discovered.length > 0 && (
+        <div className="first-run-discovery-list">
+          {visible.map((printer) => (
+            <DiscoveredRow
+              key={printer.host}
+              printer={printer}
+              isPrinter={looksLikePrinter(printer, adapters)}
+              onSelect={() => onOpenAdd(printer.id)}
+            />
+          ))}
+          {(hiddenN > 0 || showAll) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowAll((prev) => !prev)}
+              className="first-run-show-more"
+            >
+              {showAll
+                ? t('first_run.show_printers_only', { count: hiddenN })
+                : t('first_run.show_all_devices', { total, hidden: hiddenN })}
+            </Button>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
 export function FirstRun({ discovered, onOpenAdd, onOpenManual, onRescan }: FirstRunProps) {
   const { t } = useI18n()
-  const adapters = useAdapterSet()
-  const { showAll, setShowAll, visible, hiddenN, total } = useDiscoveryList(discovered, adapters)
+  const adapters = useLoadedAdapterSet()
 
   return (
     <div className="empty">
@@ -63,31 +107,10 @@ export function FirstRun({ discovered, onOpenAdd, onOpenManual, onRescan }: Firs
         <h2>{t('first_run.empty_title')}</h2>
         <p>{t('first_run.scanning_hint')}</p>
 
-        {visible.length === 0 && <DiscoveryCloudHint />}
-
-        {discovered.length > 0 && (
-          <div className="first-run-discovery-list">
-            {visible.map((printer) => (
-              <DiscoveredRow
-                key={printer.host}
-                printer={printer}
-                isPrinter={looksLikePrinter(printer, adapters)}
-                onSelect={() => onOpenAdd(printer.id)}
-              />
-            ))}
-            {(hiddenN > 0 || showAll) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowAll((prev) => !prev)}
-                className="first-run-show-more"
-              >
-                {showAll
-                  ? t('first_run.show_printers_only', { count: hiddenN })
-                  : t('first_run.show_all_devices', { total, hidden: hiddenN })}
-              </Button>
-            )}
-          </div>
+        {adapters ? (
+          <DiscoveredPrinters discovered={discovered} adapters={adapters} onOpenAdd={onOpenAdd} />
+        ) : (
+          <PanelSpinner />
         )}
 
         <div className="first-run-actions">

@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-315 exported components + hooks across 22 areas.
+316 exported components + hooks across 22 areas.
 
 ## Common primitives
 
@@ -356,6 +356,7 @@ as you touch the file.
 - `useEnrollment` (hook) - [hooks/enrollment.ts](../src/renderer/src/hooks/enrollment.ts) - forced: the user launched this from the Force menu, which waives the check that refuses to put a
 - `useGatedInstall` (hook) - [hooks/installGate.ts](../src/renderer/src/hooks/installGate.ts)
 - `useInstallGate` (hook) - [hooks/installGate.ts](../src/renderer/src/hooks/installGate.ts)
+- `useLoadedAdapterSet` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts) - Undefined until the first answer lands, so a screen sorting devices by the adapters' rules can wait
 - `useMdnsDiscovery` (hook) - [hooks/printers.ts](../src/renderer/src/hooks/printers.ts)
 - `usePluginOps` (hook) - [hooks/pluginOps.ts](../src/renderer/src/hooks/pluginOps.ts)
 - `usePrinterSync` (hook) - [hooks/printers.ts](../src/renderer/src/hooks/printers.ts)

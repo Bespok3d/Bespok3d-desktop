@@ -445,6 +445,7 @@
   "add.nick_label": "Alias",
   "add.nick_placeholder": "Mi impresora",
   "add.adapter_label": "Adaptador",
+  "add.adapter_choose": "Elige el adaptador para esta impresora",
   "add.scanning": "Escaneando la red…",
   "add.scan_complete": "Escaneo completado",
   "add.found_count": "{count} encontradas",

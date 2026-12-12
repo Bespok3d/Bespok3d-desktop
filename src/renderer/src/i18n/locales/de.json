@@ -445,6 +445,7 @@
   "add.nick_label": "Spitzname",
   "add.nick_placeholder": "Mein Drucker",
   "add.adapter_label": "Adapter",
+  "add.adapter_choose": "Wähle den Adapter für diesen Drucker",
   "add.scanning": "Netzwerk wird durchsucht…",
   "add.scan_complete": "Suche abgeschlossen",
   "add.found_count": "{count} gefunden",

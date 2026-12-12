@@ -59,28 +59,53 @@ describe('useAddPrinterForm adapter pre-selection', () => {
     expect(result.current.adapterId).toBe('klipper-generic')
   })
 
-  // A device no listed adapter recognizes must not pre-select an id that is not there, or Add hands
-  // enrollment an id it will fail to look up.
-  it('falls back to the first registered adapter when none of them recognizes the device', () => {
+  // A device no listed adapter recognizes gets no adapter: a guess would run another printer's
+  // enrollment on it. Add stays off until the user picks one.
+  it('picks no adapter when none of them recognizes the device', () => {
     const onlyTheU1 = [makeAdapterInfo()]
     const { result } = renderHook(() => useAddPrinterForm('scan', undefined, [voron()], onlyTheU1))
 
     act(() => result.current.setPicked(voron()))
+    act(() => result.current.setNick('Trident'))
 
-    expect(result.current.adapterId).toBe('snapmaker-u1')
+    expect(result.current.adapterId).toBe('')
+    expect(result.current.canAdd).toBe(false)
   })
 
-  it('falls back to the only registered adapter for a MainsailOS shaped device on a U1-only build', () => {
+  it('picks no adapter for a MainsailOS shaped device on a U1-only build', () => {
     const onlyTheU1 = [makeAdapterInfo()]
     const { result } = renderHook(() => useAddPrinterForm('scan', undefined, [mainsailOs()], onlyTheU1))
 
     act(() => result.current.setPicked(mainsailOs()))
 
-    expect(result.current.adapterId).toBe('snapmaker-u1')
+    expect(result.current.adapterId).toBe('')
+  })
+
+  it('lets the user add an unclaimed device once they choose its adapter', () => {
+    const { result } = renderHook(() => useAddPrinterForm('scan', undefined, [voron()], [makeAdapterInfo()]))
+
+    act(() => result.current.setPicked(voron()))
+    act(() => result.current.setNick('Trident'))
+    act(() => result.current.setAdapterId('snapmaker-u1'))
+
+    expect(result.current.canAdd).toBe(true)
   })
 })
 
 describe('useAddPrinterForm', () => {
+  it('turns Add off when the adapter the user chose is pulled from the lists', () => {
+    const { result, rerender } = renderHook((adapters: AdapterInfo[]) => useAddPrinterForm('manual', undefined, [], adapters), { initialProps: threeAdapters() })
+    act(() => {
+      result.current.setManualIp('192.0.2.9')
+      result.current.setNick('Bench')
+      result.current.setAdapterId('voron-24')
+    })
+
+    rerender(threeAdapters().filter((adapter) => adapter.id !== 'voron-24'))
+
+    expect(result.current.canAdd).toBe(false)
+  })
+
   // The list arrives over IPC a tick after the modal opens, so the first render has nothing to select.
   it('adopts the first adapter once the list arrives', () => {
     const { result, rerender } = renderHook((adapters: AdapterInfo[]) => useAddPrinterForm('manual', undefined, [], adapters), { initialProps: [] as AdapterInfo[] })

@@ -6,6 +6,7 @@ import type { Printer } from '../../data/types'
 import type { NetworkDevice } from '../../data/printerDiscovery'
 import { buildPrinter } from '../../data/printers'
 import { useScanPick } from './discovery/useScanPick'
+import { NO_ADAPTER, isListedAdapter } from './adapterChoice'
 import type { Tab } from './TabBar'
 
 export interface AddPrinterForm {
@@ -34,13 +35,14 @@ function canSubmit(tab: Tab, picked: NetworkDevice | null, manualIp: string, nic
 }
 
 function firstAdapterId(adapters: AdapterInfo[]): string {
-  return adapters[0]?.id ?? ''
+  return adapters[0]?.id ?? NO_ADAPTER
 }
 
 // Each adapter's own discovery rules say which devices are its kind, so a new printer kind needs no
-// app release. A device no adapter recognizes gets the first one, which the user can change.
+// app release. A device no adapter recognizes gets none: the user picks one, since a wrong guess
+// would run another printer's enrollment on it.
 function pickedAdapterId(adapters: AdapterInfo[], picked: NetworkDevice): string {
-  return matchedAdapterId(adapters, picked) ?? firstAdapterId(adapters)
+  return matchedAdapterId(adapters, picked) ?? NO_ADAPTER
 }
 
 // Owns the whole "add a printer" form: the scan-vs-manual tab, the manual fields, and the
@@ -58,8 +60,9 @@ export function useAddPrinterForm(
   const [handChosenAdapterId, setHandChosenAdapterId] = useState<string | null>(null)
   const [customSshCredentials, setCustomSshCredentials] = useState(false)
   const { scanning, picked, setPicked, onRescan } = useScanPick(initialPickedId, discovered)
-  // The adapter follows the picked device's match (or the first adapter, once the list arrives over
-  // IPC) until the user chooses one by hand; a later sighting then never overrides that choice.
+  // The adapter follows the picked device's match (or the first adapter when no device is picked, once
+  // the list arrives over IPC) until the user chooses one by hand; a later sighting then never
+  // overrides that choice.
   const adapterId = handChosenAdapterId ?? (picked ? pickedAdapterId(adapters, picked) : firstAdapterId(adapters))
 
   // A later sighting of the same device must not wipe what the user typed, so this runs on a new pick only.
@@ -82,7 +85,7 @@ export function useAddPrinterForm(
     tab, switchTab, scanning, picked, setPicked, onRescan,
     manualIp, setManualIp, nick, setNick, adapterId, setAdapterId: setHandChosenAdapterId,
     customSshCredentials, setCustomSshCredentials,
-    canAdd: canSubmit(tab, picked, manualIp, nick),
+    canAdd: isListedAdapter(adapters, adapterId) && canSubmit(tab, picked, manualIp, nick),
     buildEntry: () => buildPrinter(tab, picked, manualIp, nick, adapterId, customSshCredentials),
   }
 }

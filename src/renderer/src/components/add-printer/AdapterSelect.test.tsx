@@ -32,6 +32,17 @@ describe('AdapterSelect', () => {
     expect(screen.queryAllByRole('option')).toHaveLength(0)
   })
 
+  // An unclaimed printer gets no adapter: the select must not show the first one as if it were chosen.
+  it('asks for an adapter when none is chosen', () => {
+    setup(<AdapterSelect adapters={registeredAdapters()} adapterId="" onChange={vi.fn()} />)
+    expect(screen.getByRole('combobox')).toHaveDisplayValue('Choose the adapter for this printer')
+  })
+
+  it('asks for an adapter when the chosen one is no longer listed', () => {
+    setup(<AdapterSelect adapters={[makeAdapterInfo()]} adapterId="voron-24" onChange={vi.fn()} />)
+    expect(screen.getByRole('combobox')).toHaveDisplayValue('Choose the adapter for this printer')
+  })
+
   it('shows the description of the selected adapter', () => {
     setup(<AdapterSelect adapters={registeredAdapters()} adapterId="voron-24" onChange={vi.fn()} />)
     expect(screen.getByText('Stock Klipper adapter for a Voron 2.4.')).toBeInTheDocument()

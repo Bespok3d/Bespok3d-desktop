@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useAsyncResource } from '../components/common/hooks/useAsyncResource'
 import { useCatalog } from '../data/catalog'
 import { adapterJinniOffer } from '../data/printers'
@@ -38,10 +38,24 @@ function jinniOffers(adapters: AdapterInfo[]): Record<string, JinniOffer> {
 // The adapters as the last catalog read left them, read again after every read, since a read brings
 // in an adapter newly listed, an update or a pulled version.
 export function useAdapterSet(): AdapterInfo[] {
-  const { revision } = useCatalog()
-  const { value } = useAsyncResource(() => window.b3d.printers.adaptersList(), [revision])
+  return useLoadedAdapterSet() ?? []
+}
 
-  return value ?? []
+// Undefined until the first answer lands, so a screen sorting devices by the adapters' rules can wait
+// rather than call every device "not a printer" off a list that has not arrived. A failed read is an
+// empty list, as it always was, and a later read never takes the list away again.
+export function useLoadedAdapterSet(): AdapterInfo[] | undefined {
+  const { revision } = useCatalog()
+  const { value, error, loading } = useAsyncResource(() => window.b3d.printers.adaptersList(), [revision])
+  const [answered, setAnswered] = useState(false)
+  function rememberTheFirstAnswer() { if (!loading) setAnswered(true) }
+  useEffect(rememberTheFirstAnswer, [loading])
+  // Each screen reading the list reports its own failure, so one broken read can show more than once.
+  function reportAFailedRead() { if (error !== null) console.error('[adapters] the adapter list could not be read', error) }
+  useEffect(reportAFailedRead, [error])
+  if (value) return value
+
+  return loading && !answered ? undefined : []
 }
 
 // A screen that lists adapters asks the lists again when it opens, so what was published, updated or
