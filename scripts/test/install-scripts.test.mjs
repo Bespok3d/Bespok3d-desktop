@@ -10,6 +10,8 @@
 // that npm stops on any script nobody has decided on. The app's own
 // entry in the lockfile is marked as having an install script too (its postinstall), but npm never
 // asks allowScripts about the project itself, so only the dependencies under node_modules count.
+// The npm floor in engines only warns on its own, so .npmrc also sets engine-strict: an older npm
+// ignores allowScripts, and would run every script.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -42,6 +44,11 @@ test('installing the app fetches the Electron binary', () => {
 test('npm fails the install on a dependency install script nobody allowed or denied', () => {
   const npmSettings = readFileSync(join(REPO_ROOT, '.npmrc'), 'utf8')
   assert.match(npmSettings, /^strict-allow-scripts=true$/m)
+})
+
+test('npm refuses to install the app with an npm below the floor', () => {
+  const npmSettings = readFileSync(join(REPO_ROOT, '.npmrc'), 'utf8')
+  assert.match(npmSettings, /^engine-strict=true$/m)
 })
 
 test('the app requires an npm that enforces the install-script list', () => {
