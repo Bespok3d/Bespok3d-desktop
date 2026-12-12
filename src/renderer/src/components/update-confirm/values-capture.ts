@@ -7,8 +7,9 @@ import { planSpecs } from '../plugin-store/migrations'
 import type { PendingUpdate } from '../batch-ops/pending-update'
 import { withLeavingPluginSettings } from '../batch-ops/migrate-op'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
+import { editedCapturedValues, initialBatchValues } from '../plugin-store/select/batch-install'
 import type { PrinterVars } from '../../../../main/store/vars-to-send'
-import { batchPlugins, knownPluginValues, newOptionalByPlugin, shownSettings, pluginsToAskThePrinter, planWithCapturedValues } from './missing-values'
+import { batchPlugins, knownPluginValues, newOptionalByPlugin, shownSettings, pluginsToAskThePrinter, planWithCapturedValues, planWithDependencySpecs } from './missing-values'
 import type { HeldPluginValues, KnownPluginValues, PrinterPluginValues, ShownSettings } from './missing-values'
 
 // An Update all the user confirmed, held while they give the values some of its plugins still need
@@ -65,7 +66,7 @@ async function planWithCarriedSettings(printerId: string, plan: UpdateAllPlan): 
 }
 
 export async function valuesCaptureFor(pending: PendingUpdate, offeredPlan: UpdateAllPlan, catalogPlugins: Plugin[]): Promise<ValuesCapture> {
-  const plan = await planWithCarriedSettings(pending.printerId, offeredPlan)
+  const plan = planWithDependencySpecs(await planWithCarriedSettings(pending.printerId, offeredPlan))
   const specs = planSpecs(plan)
   const plugins = batchPlugins(specs, catalogPlugins)
   const answers = await printerAnswersFor(pending.printerId, pluginsToAskThePrinter(specs, plugins))
@@ -111,7 +112,7 @@ export function useValuesCapture(pending: PendingUpdate | null, catalogPlugins: 
   function confirmCaptured(captured: CapturedPluginValues) {
     if (!capture) return
     setCapture(null)
-    onConfirm(planWithCapturedValues(capture.plan, captured))
+    onConfirm(planWithCapturedValues(capture.plan, captured, editedCapturedValues(captured, initialBatchValues(capture.plugins, {}, capture.known, capture.shown))))
   }
 
   function cancelCapture() {

@@ -5,7 +5,7 @@ import { makePlugin, makeSource } from '../../test/fixtures'
 import type { PluginConfigField } from '../../data/types'
 import type { UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
-import { batchPlugins, knownPluginValues, newOptionalByPlugin, planWithCapturedValues, shownSettings, pluginsToAskThePrinter } from './missing-values'
+import { batchPlugins, knownPluginValues, newOptionalByPlugin, planWithCapturedValues, planWithDependencySpecs, shownSettings, pluginsToAskThePrinter } from './missing-values'
 import type { HeldPluginValues, PrinterPluginValues } from './missing-values'
 
 const FREEZE_RECOVERY: PluginConfigField = { key: 'CAMERA_FREEZE_RECOVERY', label: 'Freeze recovery', type: 'text', scope: 'printer', required: true }
@@ -82,7 +82,8 @@ describe('the values an Update all still needs', () => {
 
   it('puts the given values in the updates and the arriving plugins', () => {
     const plan = planOf([{ pluginId: 'camera', vars: { OTHER: 'kept' } }], [{ pluginId: 'camera' }])
-    const filled = planWithCapturedValues(plan, { camera: { CAMERA_FREEZE_RECOVERY: '1' } })
+    const captured = { camera: { CAMERA_FREEZE_RECOVERY: '1' } }
+    const filled = planWithCapturedValues(plan, captured, captured)
 
     expect(planSpecs(filled)).toEqual([
       { pluginId: 'camera', vars: { OTHER: 'kept', CAMERA_FREEZE_RECOVERY: '1' } },
@@ -142,5 +143,51 @@ describe('the settings a newer version added', () => {
 
   it('names no plugin whose update brings no new optional setting', () => {
     expect(newOptionalByPlugin([OPTIONAL_NEW], { camera: { CAMERA_FREEZE_RECOVERY: '1', NOTIFY_URL: '' } })).toEqual({})
+  })
+})
+
+describe('a plugin switch and the values typed for it', () => {
+  const SWITCH_TO_NEW = { migratingPluginId: 'old-camera', comingOffThePrinter: true, arrivingSpecs: [{ pluginId: 'camera' }], settingsToCarry: { camera: ['CAMERA_FREEZE_RECOVERY', 'OTHER'] } }
+
+  it('no longer carries a setting the user typed, so the switch cannot replace it with the leaving value', () => {
+    const captured = { camera: { CAMERA_FREEZE_RECOVERY: 'typed', OTHER: 'as shown' } }
+    const filled = planWithCapturedValues({ updates: [], migrations: [SWITCH_TO_NEW] }, captured, { camera: { CAMERA_FREEZE_RECOVERY: 'typed' } })
+
+    expect(filled.migrations[0]?.settingsToCarry).toEqual({ camera: ['OTHER'] })
+  })
+})
+
+describe('the dependencies a batch brings along', () => {
+  const SWITCH = { migratingPluginId: 'old-camera', comingOffThePrinter: true, settingsToCarry: undefined }
+
+  it('sends a dependency of an update as its own plugin first, so its settings can be asked', () => {
+    const plan = planWithDependencySpecs({ updates: [{ pluginId: 'camera', depIds: ['spoolman'], channel: 'testing' }], migrations: [] })
+
+    expect(plan.updates).toEqual([{ pluginId: 'spoolman', channel: 'testing' }, { pluginId: 'camera', depIds: ['spoolman'], channel: 'testing' }])
+  })
+
+  it('sends a dependency of a plugin taking over as its own plugin first', () => {
+    const plan = planWithDependencySpecs({ updates: [], migrations: [{ ...SWITCH, arrivingSpecs: [{ pluginId: 'camera', depIds: ['spoolman'] }] }] })
+
+    expect(plan.migrations[0]?.arrivingSpecs).toEqual([{ pluginId: 'spoolman' }, { pluginId: 'camera', depIds: ['spoolman'] }])
+  })
+
+  it('sends a dependency once, and not when the batch already sends it', () => {
+    const plan = planWithDependencySpecs({
+      updates: [{ pluginId: 'camera', depIds: ['spoolman', 'moonraker-api'] }, { pluginId: 'moonraker-api' }],
+      migrations: [{ ...SWITCH, comingOffThePrinter: false, arrivingSpecs: [{ pluginId: 'webcam', depIds: ['spoolman'] }] }],
+    })
+
+    expect(planSpecs(plan).map((spec) => spec.pluginId)).toEqual(['spoolman', 'camera', 'moonraker-api', 'webcam'])
+  })
+
+  it('sends a shared dependency with the plugins replacing a retired one, because they install before the updates', () => {
+    const plan = planWithDependencySpecs({
+      updates: [{ pluginId: 'camera', depIds: ['spoolman'] }],
+      migrations: [{ ...SWITCH, arrivingSpecs: [{ pluginId: 'webcam', depIds: ['spoolman'] }] }],
+    })
+
+    expect(plan.migrations[0]?.arrivingSpecs.map((spec) => spec.pluginId)).toEqual(['spoolman', 'webcam'])
+    expect(plan.updates.map((spec) => spec.pluginId)).toEqual(['camera'])
   })
 })

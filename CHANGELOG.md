@@ -37,7 +37,7 @@ starts on a port of its own. A port another web UI already uses is refused there
 name, instead of being changed behind your back.
 
 A plugin that comes along because another one needs it now shows its settings on the same screen,
-so a value it needs is asked before the install.
+so a value it needs is asked before the install. This holds for Update all and plugin switches too.
 
 Switching to a plugin that replaces another, from the printer's notice, now asks for a setting the
 new plugin needs before the switch. A setting the old plugin already had is carried over, not asked

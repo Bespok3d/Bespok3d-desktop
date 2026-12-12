@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Plugin, PluginConfigField } from '../../data/types'
-import type { UpdateAllPlan } from '../plugin-store/migrations'
+import type { PluginMigration, UpdateAllPlan } from '../plugin-store/migrations'
+import { planSpecs } from '../plugin-store/migrations'
+import type { SettingsToCarry } from '../plugin-store/leaving-settings'
 import { configComplete, newOptionalSettings, unseenSettings } from '../plugin-store/config/values'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { varsToSend } from '../../../../main/store/vars-to-send'
@@ -103,12 +105,70 @@ function specWithCapturedValues(spec: PluginUpdateSpec, captured: CapturedPlugin
   return capturedValues ? { ...spec, vars: { ...spec.vars, ...capturedValues } } : spec
 }
 
-export function planWithCapturedValues(plan: UpdateAllPlan, captured: CapturedPluginValues): UpdateAllPlan {
+// A value the user changed is theirs: the switch must not replace it with the leaving plugin's when it
+// reads that plugin again as it runs (the read before the step may have failed). A value left as shown
+// is still carried, so the leaving plugin's value wins over a default the screen started with.
+function carryWithoutEdited(carry: SettingsToCarry | undefined, edited: CapturedPluginValues): SettingsToCarry | undefined {
+  if (!carry) return carry
+
+  return Object.fromEntries(Object.entries(carry).map(([pluginId, settingNames]) => [pluginId, settingNames.filter((name) => !(name in (edited[pluginId] ?? {})))]))
+}
+
+export function planWithCapturedValues(plan: UpdateAllPlan, captured: CapturedPluginValues, edited: CapturedPluginValues): UpdateAllPlan {
   return {
     updates: plan.updates.map((spec) => specWithCapturedValues(spec, captured)),
     migrations: plan.migrations.map((migration) => ({
       ...migration,
       arrivingSpecs: migration.arrivingSpecs.map((spec) => specWithCapturedValues(spec, captured)),
+      settingsToCarry: carryWithoutEdited(migration.settingsToCarry, edited),
     })),
   }
+}
+
+// A dependency comes from the channel of the plugin that needs it, as main picks it (dependencyOrigin).
+function dependencySpecsOfOne(spec: PluginUpdateSpec): PluginUpdateSpec[] {
+  return (spec.depIds ?? []).map((depId) => (spec.channel ? { pluginId: depId, channel: spec.channel } : { pluginId: depId }))
+}
+
+function isFirstOfItsPlugin(spec: PluginUpdateSpec, index: number, specs: PluginUpdateSpec[]): boolean {
+  return specs.findIndex((other) => other.pluginId === spec.pluginId) === index
+}
+
+function dependencySpecsOf(specs: PluginUpdateSpec[], claimedIds: Set<string>): PluginUpdateSpec[] {
+  return specs.flatMap(dependencySpecsOfOne).filter(isFirstOfItsPlugin).filter((spec) => !claimedIds.has(spec.pluginId))
+}
+
+function withDependencySpecs(specs: PluginUpdateSpec[], claimedIds: Set<string>): PluginUpdateSpec[] {
+  return [...dependencySpecsOf(specs, claimedIds), ...specs]
+}
+
+interface MigrationsSoFar {
+  claimedIds: Set<string>
+  migrations: PluginMigration[]
+}
+
+function withClaimed(claimedIds: Set<string>, specs: PluginUpdateSpec[]): Set<string> {
+  return new Set([...claimedIds, ...specs.map((spec) => spec.pluginId)])
+}
+
+function migrationDependencies(coming: boolean) {
+  return function addMigrationDependencies(soFar: MigrationsSoFar, migration: PluginMigration): MigrationsSoFar {
+    if (migration.comingOffThePrinter !== coming) return { ...soFar, migrations: [...soFar.migrations, migration] }
+    const arrivingSpecs = withDependencySpecs(migration.arrivingSpecs, soFar.claimedIds)
+
+    return { claimedIds: withClaimed(soFar.claimedIds, arrivingSpecs), migrations: [...soFar.migrations, { ...migration, arrivingSpecs }] }
+  }
+}
+
+// A dependency the printer lacks goes out as a spec of its own, first in its group, so the values
+// step shows its settings and main sends it with the values given there. Left in depIds only, main
+// installs it with no values and the printer refuses a required one. Each goes out once in the plan,
+// in the first batch that runs: the plugins replacing a retired one install before the updates go.
+export function planWithDependencySpecs(plan: UpdateAllPlan): UpdateAllPlan {
+  const planIds = new Set(planSpecs(plan).map((spec) => spec.pluginId))
+  const retiring = plan.migrations.reduce(migrationDependencies(true), { claimedIds: planIds, migrations: [] })
+  const updates = withDependencySpecs(plan.updates, retiring.claimedIds)
+  const inPlace = retiring.migrations.reduce(migrationDependencies(false), { claimedIds: withClaimed(retiring.claimedIds, updates), migrations: [] })
+
+  return { updates, migrations: inPlace.migrations }
 }
