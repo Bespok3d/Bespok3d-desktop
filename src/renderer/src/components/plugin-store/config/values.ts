@@ -47,3 +47,26 @@ export function userGivenValues(
     Object.entries(formValues).filter(([key, value]) => saved?.[key] !== undefined || value !== seedValues[key]),
   )
 }
+
+function userCanSet(field: PluginConfigField): boolean {
+  return field.userEditable !== false
+}
+
+// The printer saves a value for a required setting and for one with a default (the daemon fills
+// declared defaults in), but an optional setting with no default only when the user typed one. So a
+// missing value means "never seen" only for the first two.
+function printerAlwaysHolds(field: PluginConfigField): boolean {
+  return field.required === true || field.default !== undefined
+}
+
+// The settings the user has never been shown for this plugin on this printer. A fresh install has
+// shown none of them. An installed plugin holds a value for every such setting its last install knew,
+// so one with no value held is a setting a newer version added. With no word from the printer on what
+// it holds, none is counted.
+export function unseenSettings(fields: PluginConfigField[] | undefined, installed: boolean, heldValues?: Record<string, string>): PluginConfigField[] {
+  const askable = (fields ?? []).filter(userCanSet)
+  if (!installed) return askable
+  if (!heldValues) return []
+
+  return askable.filter((field) => printerAlwaysHolds(field) && !(field.key in heldValues))
+}

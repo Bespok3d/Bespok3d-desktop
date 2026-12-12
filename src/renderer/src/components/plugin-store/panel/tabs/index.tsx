@@ -52,12 +52,3 @@ export function detailTabs(plugin: Plugin, hasLog: boolean, hasCaptured: boolean
     || (tabId === 'config' && hasConfig) || (tabId === 'changelog' && hasChangelog) || (tabId === 'license' && hasLicence)
     || (tabId === 'log' && hasLog) || (tabId === 'captured' && hasCaptured))
 }
-
-// With more than one source, the first Install click opens the Versions picker so the user chooses
-// which version/source before it installs; a second click (from that tab) proceeds with the choice.
-export function nudgeInstall(plugin: Plugin, activeTab: DetailTab, setTab: (next: DetailTab) => void, install: () => void): void {
-  if (plugin.sources.length > 1 && activeTab !== 'versions') { setTab('versions');
-
- return }
-  install()
-}

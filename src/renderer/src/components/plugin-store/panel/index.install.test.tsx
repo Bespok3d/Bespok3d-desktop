@@ -140,3 +140,71 @@ describe('PluginPanel run modal dismissal', () => {
     expect(screen.queryByText(en('install.live.title'))).not.toBeInTheDocument()
   })
 })
+
+describe('PluginPanel settings before install', () => {
+  const hostField = { key: 'PANDA_HOST', label: 'Panda Breath address', type: 'text' as const, scope: 'printer' as const, default: 'panda.local' }
+
+  it('opens the Config tab on the first Install click, and installs on the next', async () => {
+    var install = vi.fn(() => new Promise<never>(function never() {}))
+    var { user } = setup(
+      <PluginPanel
+        plugin={makePlugin({ id: 'demo', config: [hostField] })}
+        installed={false} hasUpdate={false} printerId="printer-1" allInstalledIds={[]}
+        onClose={vi.fn()} onOperationDone={vi.fn()}
+      />,
+      { withCatalog: true, catalog: [makeIndexEntry({ name: 'demo' })], b3d: { store: { install } } },
+    )
+
+    await user.click(screen.getByRole('button', { name: en('btn.install') }))
+    expect(install).not.toHaveBeenCalled()
+    expect(await screen.findByText('Panda Breath address')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: en('btn.install') }))
+    expect(install).toHaveBeenCalled()
+  })
+
+  const notifyField = { key: 'NOTIFY_URL', label: 'Notify address', type: 'text' as const, scope: 'global' as const, default: 'http://notify.local' }
+
+  function renderInstalled(pluginConfig: (printerId: string, pluginId: string) => Promise<Record<string, string> | null>, install: () => Promise<never>) {
+    return setup(
+      <PluginPanel
+        plugin={makePlugin({ id: 'demo', config: [hostField, notifyField] })}
+        installed hasUpdate printerId="printer-1" allInstalledIds={['demo']}
+        onClose={vi.fn()} onOperationDone={vi.fn()} initialTab="overview"
+      />,
+      { withCatalog: true, catalog: [makeIndexEntry({ name: 'demo' })], b3d: { store: { install, pluginConfig } } },
+    )
+  }
+
+  it('installs straight away on an installed plugin whose printer holds every setting', async () => {
+    var install = vi.fn(() => new Promise<never>(function never() {}))
+    var pluginConfig = vi.fn().mockResolvedValue({ PANDA_HOST: 'panda.local', NOTIFY_URL: 'http://notify.local' })
+    var { user } = renderInstalled(pluginConfig, install)
+    await waitFor(() => expect(pluginConfig).toHaveBeenCalledWith('printer-1', 'demo'))
+
+    await user.click(screen.getByRole('button', { name: en('btn.update') }))
+    expect(install).toHaveBeenCalled()
+  })
+
+  it('opens the Config tab first when the printer holds no value for a setting a newer version added', async () => {
+    var install = vi.fn(() => new Promise<never>(function never() {}))
+    var pluginConfig = vi.fn().mockResolvedValue({ PANDA_HOST: 'panda.local' })
+    var { user } = renderInstalled(pluginConfig, install)
+    await waitFor(() => expect(pluginConfig).toHaveBeenCalledWith('printer-1', 'demo'))
+    await act(async () => { await Promise.resolve() })
+
+    await user.click(screen.getByRole('button', { name: en('btn.update') }))
+    expect(install).not.toHaveBeenCalled()
+    expect(await screen.findByText('Notify address')).toBeInTheDocument()
+  })
+
+  it('installs straight away when the printer cannot say what it holds', async () => {
+    var install = vi.fn(() => new Promise<never>(function never() {}))
+    var pluginConfig = vi.fn().mockResolvedValue(null)
+    var { user } = renderInstalled(pluginConfig, install)
+    await waitFor(() => expect(pluginConfig).toHaveBeenCalledWith('printer-1', 'demo'))
+
+    await user.click(screen.getByRole('button', { name: en('btn.update') }))
+    expect(install).toHaveBeenCalled()
+  })
+})

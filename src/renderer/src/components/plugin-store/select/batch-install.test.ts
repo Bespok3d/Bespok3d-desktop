@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
-import { batchInstallable, installablePlugins, pluginsNeedingConfig, initialBatchValues, buildInstallSpecs, unambiguousCapturedValues } from './batch-install'
+import { batchInstallable, installablePlugins, pluginsNeedingConfig, initialBatchValues, capturedFields, buildInstallSpecs, unambiguousCapturedValues } from './batch-install'
 import { makePlugin } from '../../../test/fixtures'
 
 describe('batchInstallable', () => {
@@ -61,6 +61,24 @@ describe('initialBatchValues', () => {
       makePlugin({ id: 'auth', config: [{ key: 'FORCE', label: 'Force', type: 'text', scope: 'global', required: true, default: 'false' }] }),
     ]
     expect(initialBatchValues(plugins, { SERVER: 'printer.local' })).toEqual({ spoolman: { SERVER: 'printer.local' }, auth: { FORCE: 'false' } })
+  })
+
+  it('pre-fills only the fields an update shows', () => {
+    const notifyUrl = { key: 'NOTIFY_URL', label: 'Notify', type: 'url' as const, scope: 'global' as const, default: 'http://x' }
+    const notify = makePlugin({ id: 'notify', config: [{ key: 'TOKEN', label: 'Token', type: 'text', scope: 'global', required: true }, notifyUrl] })
+
+    expect(initialBatchValues([notify], {}, { notify: { TOKEN: 'kept' } }, { notify: [notifyUrl] })).toEqual({ notify: { NOTIFY_URL: 'http://x' } })
+  })
+})
+
+describe('capturedFields', () => {
+  it('uses the fields an update shows when given, the required ones otherwise', () => {
+    const optional = { key: 'OPT', label: 'Opt', type: 'text' as const, scope: 'global' as const }
+    const required = { ...optional, key: 'REQ', required: true }
+    const plugin = makePlugin({ id: 'leaf', config: [required, optional] })
+
+    expect(capturedFields(plugin).map((field) => field.key)).toEqual(['REQ'])
+    expect(capturedFields(plugin, { leaf: [optional] }).map((field) => field.key)).toEqual(['OPT'])
   })
 })
 

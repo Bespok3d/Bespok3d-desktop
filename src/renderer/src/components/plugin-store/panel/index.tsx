@@ -26,7 +26,10 @@ import { Modal } from '../../common/overlay/Modal'
 import { CapturesView } from './tabs/CapturesView'
 import { PanelHead } from './head'
 import { PanelBody } from './tabs/overview'
-import { PanelTabs, detailTabs, nudgeInstall, type DetailTab } from './tabs'
+import { PanelTabs, detailTabs, type DetailTab } from './tabs'
+import { installStep } from './install-step'
+import { unseenSettings } from '../config/values'
+import { useAsyncResource } from '../../common/hooks/useAsyncResource'
 import { PanelDoc } from './tabs/doc'
 import { PanelLicence } from './tabs/licence'
 import { PanelFoot } from './foot'
@@ -128,6 +131,30 @@ function useRunModalState(phase: UsePluginOpsResult['phase']): [boolean, (open: 
   useEffect(() => { if (phase === 'working') setOpen(true) }, [phase])
 
   return [open, setOpen]
+}
+
+// The open tab, and every tab the user has opened in this panel, so an Install click knows which steps
+// before it the user has already been shown.
+function usePanelTab(startTab: DetailTab): { tab: DetailTab; openedTabs: DetailTab[]; openTab: (next: DetailTab) => void } {
+  const [tab, setTab] = useState<DetailTab>(startTab)
+  const [openedTabs, setOpenedTabs] = useState<DetailTab[]>([startTab])
+  function openTab(next: DetailTab) {
+    setTab(next)
+    setOpenedTabs((opened) => (opened.includes(next) ? opened : [...opened, next]))
+  }
+
+  return { tab, openedTabs, openTab }
+}
+
+// What the printer holds for an installed plugin, the only record that says which settings it was
+// already given (this computer may never have installed it). Undefined while unknown.
+function usePrinterHeldValues(printerId: string | undefined, pluginId: string, installed: boolean): Record<string, string> | undefined {
+  const held = useAsyncResource(
+    () => (installed && printerId ? window.b3d.store.pluginConfig(printerId, pluginId) : Promise.resolve(null)),
+    [printerId, pluginId, installed],
+  )
+
+  return held.value ?? undefined
 }
 
 function PanelRunModal({ ops, open, pluginName, printerId, onClose }: {
@@ -236,7 +263,8 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
   const { multiVars, multiScopes, portClaim } = configState
   // A deep link can request a starting tab; else on an update open straight to the changelog so the
   // user sees what changed before updating. An unavailable tab is corrected by the activeTab guard.
-  const [tab, setTab] = useState<DetailTab>((initialTab as DetailTab) ?? (hasUpdate && hasReleaseNotes(picked) ? 'changelog' : 'overview'))
+  const heldValues = usePrinterHeldValues(printerId, plugin.id, installed)
+  const { tab, openedTabs, openTab } = usePanelTab((initialTab as DetailTab) ?? (hasUpdate && hasReleaseNotes(picked) ? 'changelog' : 'overview'))
   const installVars = multiFields ? configState.sendVars : undefined
   const portProblem = httpPortError(multiFields ?? [], installVars ?? {})
   const missingDeps = resolveMissingDeps(plugins, plugin.id, allInstalledIds ?? [])
@@ -261,6 +289,12 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
   const activeLog = sessionLog ?? installedLog
   const hasLog = installed && activeLog != null
   const showHistoryZone = !installed && (history?.length ?? 0) > 0 && ops.phase === 'idle'
+  const hasUnseenSettings = unseenSettings(multiFields, installed, heldValues).length > 0
+  function clickInstall() {
+    const step = installStep(plugin, [...openedTabs, activeTab], hasUnseenSettings)
+    if (step === 'install') actions.requestInstall()
+    else openTab(step)
+  }
   const tabs = detailTabs(picked, hasLog, installed && !!plugin.log, installed, installedVersion, installedSource)
   // Keep the tabs through an install (was hidden while working, which made Doc/Config vanish); the
   // live status is shown as its own persistent strip below, so it does not need the overview tab.
@@ -272,7 +306,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
       <Modal onClose={onClose} surfaceClassName="plugin-modal">
         <Button variant="ghost" icon className="panel-close" onClick={onClose} aria-label={t('btn.close')}><IconClose size={16} /></Button>
         <PanelHead plugin={plugin} installed={installed} deactivated={deactivated} hasUpdate={hasUpdate} installedVersion={installedVersion} packageTrust={printer?.installedPackageTrust?.[plugin.id]} />
-        {showTabs && <PanelTabs tabs={tabs} active={activeTab} onTab={setTab} />}
+        {showTabs && <PanelTabs tabs={tabs} active={activeTab} onTab={openTab} />}
         <div className="panel-scroll">
           {activeTab === 'overview' && <PanelBody plugin={picked} missingDeps={missingDeps} installed={installed} />}
           {activeTab === 'versions' && (
@@ -298,8 +332,8 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
         <PanelFoot
           ops={ops} installed={installed} systemPackage={plugin.systemPackage === true} hasUpdate={hasUpdate} switching={switching} canInstall={canInstall}
           orphan={isOrphan(plugin)} dependents={dependents} block={block} printActive={!!printActive}
-          onInstall={() => nudgeInstall(plugin, activeTab, setTab, actions.requestInstall)} onUninstall={actions.uninstall}
-          onConfigure={() => setTab('config')} onClose={onClose}
+          onInstall={clickInstall} onUninstall={actions.uninstall}
+          onConfigure={() => openTab('config')} onClose={onClose}
         />
       </Modal>
       <PanelGates plugin={plugin} printer={printer} ops={ops} dependents={dependents} actions={actions} localRemove={localRemove} onClose={onClose} />

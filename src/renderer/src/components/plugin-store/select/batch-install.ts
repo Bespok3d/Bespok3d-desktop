@@ -51,10 +51,16 @@ export function pluginsNeedingConfig(selected: Plugin[]): Plugin[] {
   return selected.filter((plugin) => requiredFields(plugin).length > 0)
 }
 
-// The capture screen's starting values: each plugin's required fields, prefilled separately, with the
+// The fields the capture screen shows for one plugin: the ones the flow chose for it (an update also
+// shows the settings a newer version added), else its required fields.
+export function capturedFields(plugin: Plugin, shownFields?: Record<string, PluginConfigField[]>): PluginConfigField[] {
+  return shownFields?.[plugin.id] ?? requiredFields(plugin)
+}
+
+// The capture screen's starting values: each plugin's shown fields, prefilled separately, with the
 // values already known for that one plugin (an update knows what the printer runs) over the saved ones.
-export function initialBatchValues(plugins: Plugin[], savedVars: Record<string, string>, knownValues: CapturedPluginValues = {}): CapturedPluginValues {
-  return Object.fromEntries(plugins.map((plugin) => [plugin.id, initialConfigValues(requiredFields(plugin), { ...savedVars, ...knownValues[plugin.id] })]))
+export function initialBatchValues(plugins: Plugin[], savedVars: Record<string, string>, knownValues: CapturedPluginValues = {}, shownFields?: Record<string, PluginConfigField[]>): CapturedPluginValues {
+  return Object.fromEntries(plugins.map((plugin) => [plugin.id, initialConfigValues(capturedFields(plugin, shownFields), { ...savedVars, ...knownValues[plugin.id] })]))
 }
 
 // The captured values safe to save under their bare field key: a key two plugins share would make
