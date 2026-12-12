@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-309 exported components + hooks across 22 areas.
+310 exported components + hooks across 22 areas.
 
 ## Common primitives
 
@@ -232,6 +232,7 @@ as you touch the file.
 - `LocalRemoveDialog` (component) - [components/plugin-store/panel/gates/LocalRemoveDialog.tsx](../src/renderer/src/components/plugin-store/panel/gates/LocalRemoveDialog.tsx) - The explained, multi-action removal of a sideloaded package. When it is installed on printer(s) the
 - `NeedsNewerAppLine` (component) - [components/plugin-store/browse/NeedsNewerAppLine.tsx](../src/renderer/src/components/plugin-store/browse/NeedsNewerAppLine.tsx)
 - `NeedsNewerAppNotice` (component) - [components/plugin-store/browse/NeedsNewerApp.tsx](../src/renderer/src/components/plugin-store/browse/NeedsNewerApp.tsx) - Items this app is too old for are left out of the store, so without this line they would just be
+- `NewSettingsNote` (component) - [components/plugin-store/config/new-settings-note.tsx](../src/renderer/src/components/plugin-store/config/new-settings-note.tsx) - The "good news" of an update: the settings its new version added that the user may leave as they
 - `PanelBody` (component) - [components/plugin-store/panel/tabs/overview.tsx](../src/renderer/src/components/plugin-store/panel/tabs/overview.tsx)
 - `PanelConfigArea` (component) - [components/plugin-store/config/config-form.tsx](../src/renderer/src/components/plugin-store/config/config-form.tsx) - The plugin detail panel's Config tab body: the pre-install editable form feeding the install vars,
 - `PanelDoc` (component) - [components/plugin-store/panel/tabs/doc.tsx](../src/renderer/src/components/plugin-store/panel/tabs/doc.tsx)

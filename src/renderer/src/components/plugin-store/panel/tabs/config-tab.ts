@@ -5,7 +5,8 @@ import type { Plugin, PluginConfigField } from '../../../../data/types'
 import type { PluginVarsSave, ScopeChoice } from '../../../../data/plugin-vars'
 import { seedFieldScopes } from '../../../../data/plugin-vars'
 import { initialConfigValues } from '../../config/config-form'
-import { userGivenValues } from '../../config/values'
+import { unseenSettings, userGivenValues } from '../../config/values'
+import { useAsyncResource } from '../../../common/hooks/useAsyncResource'
 import type { PortClaimPlan } from '../../../../data/ports'
 import { httpPortField, httpPortValue, uiPortFields, suggestedPort, portClaimPlan, portSwapNote, steppedDownPort } from '../../../../data/ports'
 import { displacedPluginFailure } from '../../../../data/ports/displaced-refusal'
@@ -71,6 +72,17 @@ export function uiPortControls(input: {
   return { portClaim: { swapNote, steppedDownPort: ownSteppedDownPort, claim: claimPort }, claimFormPort }
 }
 
+// What the printer holds for an installed plugin, the only record that says which settings it was
+// already given (this computer may never have installed it). Undefined while unknown.
+function usePrinterHeldValues(printerId: string | undefined, pluginId: string, installed: boolean): Record<string, string> | undefined {
+  const held = useAsyncResource(
+    () => (installed && printerId ? window.b3d.store.pluginConfig(printerId, pluginId) : Promise.resolve(null)),
+    [printerId, pluginId, installed],
+  )
+
+  return held.value ?? undefined
+}
+
 // The Config tab's state, bundled for the panel: the install-form values, the per-field scope
 // choices (seeded from the derived scope, flipped by the scope control), the port controls, and
 // the two scope-aware persistence moments (an applied reconfigure, a completed install).
@@ -96,10 +108,13 @@ export function usePanelConfigState(input: {
   function saveConfigVars(values: Record<string, string>) {
     onSaveVars?.({ values, fields: plugin.config ?? [], scopeChoices: multiScopes })
   }
-  const sendVars = installed ? userGivenValues(multiVars, seedVars, savedVars) : multiVars
+  // The settings the user has not been shown yet; on an installed plugin, the ones its new version added.
+  const notYetShown = unseenSettings(plugin.config, installed, usePrinterHeldValues(printerId, plugin.id, installed))
+  const newSettings = installed ? notYetShown : []
+  const sendVars = installed ? userGivenValues(multiVars, seedVars, savedVars, newSettings.map((field) => field.key)) : multiVars
   function persistInstallVars() {
     if (plugin.config) saveConfigVars(sendVars)
   }
 
-  return { multiVars, sendVars, setMultiVars, multiScopes, setFieldScope, portClaim, claimFormPort, saveConfigVars, persistInstallVars }
+  return { multiVars, sendVars, setMultiVars, multiScopes, setFieldScope, portClaim, claimFormPort, saveConfigVars, persistInstallVars, unseenSettings: notYetShown, newSettings }
 }

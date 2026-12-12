@@ -5,13 +5,15 @@ import type { Plugin } from '../../../data/types'
 import type { ScopeChoice } from '../../../data/plugin-vars'
 import { seedFieldScopes } from '../../../data/plugin-vars'
 import { useI18n } from '../../../i18n/context'
-import { gatedInstallSpecs, pluginsNeedingConfig, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
+import { gatedInstallSpecs, batchStartingValues, pluginsWithSettings, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
 import type { BatchInstallContext, CapturedPluginValues } from './batch-install'
 
 export interface CollectionInstall {
-  // The missing members with required fields, so BatchConfigModal should show. Null when no
-  // capture is pending.
+  // The missing members with settings, so BatchConfigModal should show. Null when no capture is
+  // pending.
   configPlugins: Plugin[] | null
+  // What each of those members would install with, its starting values.
+  configStartValues: CapturedPluginValues
   // The capture screen's per-field scope choices, hint-seeded when the capture opens and persisted
   // only at confirm (a cancelled capture saves nothing, values and scopes alike).
   configScopes: Record<string, ScopeChoice>
@@ -23,12 +25,13 @@ export interface CollectionInstall {
 
 // "Install all" for a collection: install the not-yet-installed members in ONE batch (the daemon's
 // update_batch => a single service restart, which is the multi-restart display-brick safety for free).
-// It reuses the exact batch-install builders; a member that still needs a required value is captured
+// It reuses the exact batch-install builders; a member with settings has them shown
 // first via the shared BatchConfigModal, identical to the multi-select batch flow. The collection is
 // never an installed entity here - only its members are installed.
 export function useCollectionInstall(deps: BatchInstallContext): CollectionInstall {
   const [pendingMembers, setPendingMembers] = useState<Plugin[] | null>(null)
   const [configScopes, setConfigScopes] = useState<Record<string, ScopeChoice>>({})
+  const [configStartValues, setConfigStartValues] = useState<CapturedPluginValues>({})
   const { t } = useI18n()
 
   function runInstall(members: Plugin[], captured: CapturedPluginValues = {}) {
@@ -41,26 +44,28 @@ export function useCollectionInstall(deps: BatchInstallContext): CollectionInsta
   }
 
   function installMembers(missing: Plugin[]) {
-    const needingConfig = pluginsNeedingConfig(missing)
-    if (needingConfig.length === 0) {
+    const withSettings = pluginsWithSettings(missing)
+    if (withSettings.length === 0) {
       runInstall(missing)
 
       return
     }
-    setConfigScopes(seedFieldScopes(capturedConfigFields(needingConfig), deps.scopeFor))
+    setConfigScopes(seedFieldScopes(capturedConfigFields(withSettings), deps.scopeFor))
+    setConfigStartValues(batchStartingValues(missing.map((member) => member.id), deps))
     setPendingMembers(missing)
   }
 
   function confirmConfig(captured: CapturedPluginValues) {
-    const needingConfig = pendingMembers ? pluginsNeedingConfig(pendingMembers) : []
+    const withSettings = pendingMembers ? pluginsWithSettings(pendingMembers) : []
     const uniqueValues = unambiguousCapturedValues(captured)
-    deps.onSaveVars?.({ values: uniqueValues, fields: capturedConfigFields(needingConfig).filter((field) => field.key in uniqueValues), scopeChoices: configScopes })
+    deps.onSaveVars?.({ values: uniqueValues, fields: capturedConfigFields(withSettings).filter((field) => field.key in uniqueValues), scopeChoices: configScopes })
     if (pendingMembers) runInstall(pendingMembers, captured)
     setPendingMembers(null)
   }
 
   return {
-    configPlugins: pendingMembers ? pluginsNeedingConfig(pendingMembers) : null,
+    configPlugins: pendingMembers ? pluginsWithSettings(pendingMembers) : null,
+    configStartValues,
     configScopes,
     setConfigScope: (fieldKey, choice) => setConfigScopes((current) => ({ ...current, [fieldKey]: choice })),
     installMembers,

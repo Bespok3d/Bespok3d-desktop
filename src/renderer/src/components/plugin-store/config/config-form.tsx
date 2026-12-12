@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react'
-import type { Plugin } from '../../../data/types'
+import type { Plugin, PluginConfigField } from '../../../data/types'
 import type { ScopeChoice, ScopeFlipHandler } from '../../../data/plugin-vars'
 import type { PortClaim } from '../../../data/ports'
 import { useI18n } from '../../../i18n/context'
 import { useAsyncResource } from '../../common/hooks/useAsyncResource'
 import { PluginConfigSection } from './config-section'
 import { configTruth } from './config-truth'
+import { NewSettingsNote } from './new-settings-note'
+import { newOptionalSettings } from './values'
 
 export { FieldInput } from './field-input'
 export { PluginConfigSection } from './config-section'
@@ -77,11 +79,14 @@ function InstalledConfigArea({ plugin, printerId, printerSelected, appliedVars, 
 }
 
 // The plugin detail panel's Config tab body: the pre-install editable form feeding the install vars,
-// the truth-ladder view once installed, or nothing when the plugin declares no config.
-export function PanelConfigArea({ plugin, installed, printerId, printerSelected, appliedVars, appliedVarsAt, multiVars, scopes, onScopeChange, portClaim, onMultiVars, onApplied }: {
+// the truth-ladder view once installed, or nothing when the plugin declares no config. An installed
+// plugin whose new version added settings says so first.
+export function PanelConfigArea({ plugin, installed, printerId, printerSelected, appliedVars, appliedVarsAt, multiVars, newSettings = [], scopes, onScopeChange, portClaim, onMultiVars, onApplied }: {
   plugin: Plugin; installed: boolean; printerId?: string; printerSelected?: boolean
   appliedVars?: Record<string, string>; appliedVarsAt?: string
   multiVars: Record<string, string>
+  // The settings the installed plugin's new version added, which the printer holds no value for yet.
+  newSettings?: PluginConfigField[]
   scopes?: Record<string, ScopeChoice>
   onScopeChange?: ScopeFlipHandler
   portClaim?: PortClaim
@@ -92,11 +97,14 @@ export function PanelConfigArea({ plugin, installed, printerId, printerSelected,
   if (!multiFields) return null
   if (installed) {
     return (
-      <InstalledConfigArea
-        plugin={plugin} printerId={printerId} printerSelected={printerSelected} appliedVars={appliedVars} appliedVarsAt={appliedVarsAt}
-        scopes={scopes} onScopeChange={onScopeChange} onValuesChange={onMultiVars}
-        portClaim={portClaim} onApplied={onApplied}
-      />
+      <>
+        <NewSettingsNote fields={newOptionalSettings(newSettings)} />
+        <InstalledConfigArea
+          plugin={plugin} printerId={printerId} printerSelected={printerSelected} appliedVars={appliedVars} appliedVarsAt={appliedVarsAt}
+          scopes={scopes} onScopeChange={onScopeChange} onValuesChange={onMultiVars}
+          portClaim={portClaim} onApplied={onApplied}
+        />
+      </>
     )
   }
 

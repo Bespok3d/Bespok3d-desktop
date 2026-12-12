@@ -20,13 +20,15 @@ function variablesByName(variables: IndexVariable[]): Map<string, IndexVariable>
 }
 
 // The printer refuses an install without a required variable, so its field is required on the form
-// even when the config entry forgot to say so; a secret on either side masks the field.
+// even when the config entry forgot to say so; a secret on either side masks the field. A config entry
+// with no help line of its own takes the manifest's description, so every setting shown is explained.
 function withVariableDemands(field: PluginConfigField, variable: IndexVariable | undefined): PluginConfigField {
   if (!variable) return field
   const required = field.required === true || variable.required === true
   const secret = field.secret === true || variable.secret === true
+  const hint = field.hint ?? variable.description
 
-  return { ...field, ...(required ? { required } : {}), ...(secret ? { secret } : {}) }
+  return { ...field, ...(required ? { required } : {}), ...(secret ? { secret } : {}), ...(hint ? { hint } : {}) }
 }
 
 // A variable with no config entry still has to be asked: a plain text field named after it, with the

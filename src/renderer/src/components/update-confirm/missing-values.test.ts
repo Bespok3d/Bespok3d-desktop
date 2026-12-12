@@ -5,7 +5,7 @@ import { makePlugin, makeSource } from '../../test/fixtures'
 import type { PluginConfigField } from '../../data/types'
 import type { UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
-import { batchPlugins, knownPluginValues, planWithCapturedValues, shownSettings, pluginsToAskThePrinter } from './missing-values'
+import { batchPlugins, knownPluginValues, newOptionalByPlugin, planWithCapturedValues, shownSettings, pluginsToAskThePrinter } from './missing-values'
 import type { HeldPluginValues, PrinterPluginValues } from './missing-values'
 
 const FREEZE_RECOVERY: PluginConfigField = { key: 'CAMERA_FREEZE_RECOVERY', label: 'Freeze recovery', type: 'text', scope: 'printer', required: true }
@@ -130,5 +130,17 @@ describe('the settings a newer version added', () => {
     const fixed = makePlugin({ id: 'camera', config: [{ ...NOTIFY_URL, userEditable: false }] })
 
     expect(shownKeysFor([{ pluginId: 'camera' }], [fixed], { camera: {} })).toEqual({})
+  })
+
+  it('names the new optional settings for the good news note, not the required ones', () => {
+    const newRequired: PluginConfigField = { ...FREEZE_RECOVERY, key: 'NEW_REQUIRED', default: '1' }
+    const updated = makePlugin({ id: 'camera', config: [FREEZE_RECOVERY, newRequired, NOTIFY_URL] })
+    const newOptional = newOptionalByPlugin([updated], { camera: { CAMERA_FREEZE_RECOVERY: '1' } })
+
+    expect(newOptional.camera.map((field) => field.key)).toEqual(['NOTIFY_URL'])
+  })
+
+  it('names no plugin whose update brings no new optional setting', () => {
+    expect(newOptionalByPlugin([OPTIONAL_NEW], { camera: { CAMERA_FREEZE_RECOVERY: '1', NOTIFY_URL: '' } })).toEqual({})
   })
 })

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { renderHook, act, waitFor } from '@testing-library/react'
 import { makePlugin } from '../../../../test/fixtures'
 import { saveValuesToScopes, effectiveScope, localScopeKey } from '../../../../data/plugin-vars'
 import type { ScopedPluginVars, PluginVarsSave } from '../../../../data/plugin-vars'
@@ -94,6 +94,25 @@ describe('usePanelConfigState values an Update sends', () => {
 
   it('a fresh install still sends the default it shows', () => {
     expect(openWith(false).result.current.sendVars).toEqual({ SPOOLMAN_SERVER: 'localhost' })
+  })
+
+  it('an update that brings a setting the printer never held shows it as new and sends what the form shows', async () => {
+    installB3d({ store: { pluginConfig: vi.fn().mockResolvedValue({}) } })
+    const panel = openWith(true)
+
+    await waitFor(() => expect(panel.result.current.newSettings).toEqual([SERVER_FIELD]))
+    expect(panel.result.current.sendVars).toEqual({ SPOOLMAN_SERVER: 'localhost' })
+  })
+
+  it('a setting the printer already holds is not new and keeps the printer value', async () => {
+    const pluginConfig = vi.fn().mockResolvedValue({ SPOOLMAN_SERVER: 'spoolman.example' })
+    installB3d({ store: { pluginConfig } })
+    const panel = openWith(true)
+
+    await waitFor(() => expect(pluginConfig).toHaveBeenCalledWith('printer-1', 'spoolman'))
+    await act(async () => {})
+    expect(panel.result.current.newSettings).toEqual([])
+    expect(panel.result.current.sendVars).toEqual({})
   })
 })
 

@@ -7,7 +7,7 @@ import { seedFieldScopes } from '../../../data/plugin-vars'
 import { useI18n } from '../../../i18n/context'
 import { splitByBatchGate } from '../batch-gate'
 import { useSelectMode } from './useSelectMode'
-import { installablePlugins, pluginsNeedingConfig, gatedInstallSpecs, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
+import { installablePlugins, pluginsWithSettings, gatedInstallSpecs, batchStartingValues, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
 import type { BatchInstallContext, CapturedPluginValues } from './batch-install'
 
 interface BatchInstallDeps extends BatchInstallContext {
@@ -18,8 +18,10 @@ export interface BatchInstall {
   active: boolean
   selectedIds: string[]
   installableIds: string[]
-  // Non-null while the required-input screen is open.
+  // Non-null while the settings screen is open.
   configPlugins: Plugin[] | null
+  // What each plugin on that screen would install with, its starting values.
+  configStartValues: CapturedPluginValues
   // The capture screen's per-field scope choices: seeded from the manifest hints when the screen
   // opens, flipped in the modal, and persisted only when the capture is confirmed (a cancelled
   // batch saves nothing, values and scopes alike).
@@ -35,11 +37,12 @@ export interface BatchInstall {
 }
 
 // The multi-select-and-install flow as one hook: track the selection, and on "Install selected" either
-// open the required-input screen or run the batch directly.
+// open the settings screen or, when no selected plugin has a setting, run the batch directly.
 // The batch itself rides the daemon's update_batch, so the whole set restarts services only once.
 export function useBatchInstall(deps: BatchInstallDeps): BatchInstall {
   const [configPlugins, setConfigPlugins] = useState<Plugin[] | null>(null)
   const [configScopes, setConfigScopes] = useState<Record<string, ScopeChoice>>({})
+  const [configStartValues, setConfigStartValues] = useState<CapturedPluginValues>({})
   const select = useSelectMode(() => setConfigPlugins(null))
   const { t } = useI18n()
   // Only what a single install would accept right now can be picked, so the batch cannot offer the
@@ -56,10 +59,11 @@ export function useBatchInstall(deps: BatchInstallDeps): BatchInstall {
   }
   function begin() {
     const selected = deps.catalogPlugins.filter((plugin) => select.selectedIds.includes(plugin.id))
-    const needing = pluginsNeedingConfig(selected)
-    if (needing.length > 0) {
-      setConfigPlugins(needing)
-      setConfigScopes(seedFieldScopes(capturedConfigFields(needing), deps.scopeFor))
+    const withSettings = pluginsWithSettings(selected)
+    if (withSettings.length > 0) {
+      setConfigPlugins(withSettings)
+      setConfigScopes(seedFieldScopes(capturedConfigFields(withSettings), deps.scopeFor))
+      setConfigStartValues(batchStartingValues(select.selectedIds, deps))
 
       return
     }
@@ -75,7 +79,7 @@ export function useBatchInstall(deps: BatchInstallDeps): BatchInstall {
   }
 
   return {
-    active: select.active, selectedIds: select.selectedIds, installableIds, configPlugins, configScopes, setConfigScope,
+    active: select.active, selectedIds: select.selectedIds, installableIds, configPlugins, configStartValues, configScopes, setConfigScope,
     enter: select.enter, exit: select.exit, toggle: select.toggle, clear: select.clear,
     begin, cancelConfig: () => setConfigPlugins(null), confirmConfig,
   }

@@ -36,20 +36,32 @@ export function missingRequiredFields(fields: PluginConfigField[], values: Recor
 }
 
 // What an Update of an installed plugin sends from its form: the values the user saved or changed
-// there. A value the form only shows as its seed default stays out, so the printer keeps the setting
-// it already runs instead of having it overwritten by the manifest default.
+// there, and the value of each setting the new version added, which the update showed them. Any other
+// value the form only shows as its seed default stays out, so the printer keeps the setting it already
+// runs instead of having it overwritten by the manifest default.
 export function userGivenValues(
   formValues: Record<string, string>,
   seedValues: Record<string, string>,
   saved: Record<string, string> | undefined,
+  newSettingKeys: string[] = [],
 ): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(formValues).filter(([key, value]) => saved?.[key] !== undefined || value !== seedValues[key]),
+    Object.entries(formValues).filter(([key, value]) => saved?.[key] !== undefined || value !== seedValues[key] || newSettingKeys.includes(key)),
   )
 }
 
 function userCanSet(field: PluginConfigField): boolean {
   return field.userEditable !== false
+}
+
+// The settings a form asks the user for: every one they may set.
+export function askableSettings(fields: PluginConfigField[] | undefined): PluginConfigField[] {
+  return (fields ?? []).filter(userCanSet)
+}
+
+// The settings a new version added that the user may leave as they come: the "good news" of an update.
+export function newOptionalSettings(newSettings: PluginConfigField[]): PluginConfigField[] {
+  return newSettings.filter((field) => field.required !== true)
 }
 
 // The printer saves a value for a required setting and for one with a default (the daemon fills
@@ -64,7 +76,7 @@ function printerAlwaysHolds(field: PluginConfigField): boolean {
 // so one with no value held is a setting a newer version added. With no word from the printer on what
 // it holds, none is counted.
 export function unseenSettings(fields: PluginConfigField[] | undefined, installed: boolean, heldValues?: Record<string, string>): PluginConfigField[] {
-  const askable = (fields ?? []).filter(userCanSet)
+  const askable = askableSettings(fields)
   if (!installed) return askable
   if (!heldValues) return []
 

@@ -841,6 +841,16 @@ button.install-zone:hover {
   margin: var(--space-1) 0 0;
 }
 
+/* The "good news" of an update: the new settings its version added, fine to leave as they come. */
+.config-new-settings {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+  border-radius: var(--r-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+.config-new-settings p { margin: var(--space-1) 0 0; }
+
 /* The truth-ladder provenance line: "as sent from this computer on ..." / "could not be read". */
 .config-truth-note {
   color: var(--ink-3);

@@ -42,6 +42,18 @@ describe('settingFields', () => {
     expect(field).toEqual({ ...HOST_FIELD, type: 'address', scope: 'global' })
   })
 
+  it('explains a config field with its variable description when it has no help line of its own', () => {
+    const [field] = settingFields([HOST_FIELD], [{ name: 'PANDA_HOST', description: 'Where the Panda Breath answers.' }]) ?? []
+
+    expect(field.hint).toBe('Where the Panda Breath answers.')
+  })
+
+  it('keeps the help line a config field already has', () => {
+    const [field] = settingFields([{ ...HOST_FIELD, hint: 'The box address.' }], [{ name: 'PANDA_HOST', description: 'Where the Panda Breath answers.' }]) ?? []
+
+    expect(field.hint).toBe('The box address.')
+  })
+
   it('writes a variable default as the text the printer stores', () => {
     const [field] = settingFields(undefined, [{ name: 'ENABLED', default: true }]) ?? []
 

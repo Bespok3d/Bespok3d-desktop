@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Plugin, PluginConfigField } from '../../data/types'
 import type { UpdateAllPlan } from '../plugin-store/migrations'
-import { configComplete, unseenSettings } from '../plugin-store/config/values'
+import { configComplete, newOptionalSettings, unseenSettings } from '../plugin-store/config/values'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { varsToSend } from '../../../../main/store/vars-to-send'
 import type { PrinterVars } from '../../../../main/store/vars-to-send'
@@ -87,6 +87,14 @@ export function shownSettings(plugins: Plugin[], known: KnownPluginValues, heldV
   const shown = plugins.map((plugin) => [plugin.id, settingsToShow(plugin, known[plugin.id] ?? {}, heldValues[plugin.id])] as const)
 
   return Object.fromEntries(shown.filter(([, fields]) => fields.length > 0))
+}
+
+// The settings each plugin's new version added that the user may leave as they come, by plugin id:
+// the "good news" its values step names. Only plugins whose printer said what it holds are counted.
+export function newOptionalByPlugin(plugins: Plugin[], heldValues: HeldPluginValues): ShownSettings {
+  const added = plugins.map((plugin) => [plugin.id, newOptionalSettings(unseenSettings(plugin.config, true, heldValues[plugin.id]))] as const)
+
+  return Object.fromEntries(added.filter(([, fields]) => fields.length > 0))
 }
 
 function specWithCapturedValues(spec: PluginUpdateSpec, captured: CapturedPluginValues): PluginUpdateSpec {

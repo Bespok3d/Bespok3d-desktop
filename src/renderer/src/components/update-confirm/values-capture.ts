@@ -7,7 +7,7 @@ import { planSpecs } from '../plugin-store/migrations'
 import type { PendingUpdate } from '../batch-ops/pending-update'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import type { PrinterVars } from '../../../../main/store/vars-to-send'
-import { batchPlugins, knownPluginValues, shownSettings, pluginsToAskThePrinter, planWithCapturedValues } from './missing-values'
+import { batchPlugins, knownPluginValues, newOptionalByPlugin, shownSettings, pluginsToAskThePrinter, planWithCapturedValues } from './missing-values'
 import type { HeldPluginValues, KnownPluginValues, PrinterPluginValues, ShownSettings } from './missing-values'
 
 // An Update all the user confirmed, held while they give the values some of its plugins still need
@@ -18,6 +18,8 @@ export interface ValuesCapture {
   plugins: Plugin[]
   known: KnownPluginValues
   shown: ShownSettings
+  // The shown settings a new version added that may stay as they come, named as good news.
+  newOptional: ShownSettings
 }
 
 // The printer's answer as it came: its saved values, null from an older daemon with no answer for
@@ -54,9 +56,10 @@ export async function valuesCaptureFor(pending: PendingUpdate, plan: UpdateAllPl
   const answers = await printerAnswersFor(pending.printerId, pluginsToAskThePrinter(specs, plugins))
   const printerValues: PrinterPluginValues = Object.fromEntries(Object.entries(answers).map(([pluginId, answer]) => [pluginId, asPrinterVars(answer)]))
   const known = knownPluginValues(specs, plugins, printerValues)
-  const shown = shownSettings(plugins, known, heldValuesOf(answers))
+  const heldValues = heldValuesOf(answers)
+  const shown = shownSettings(plugins, known, heldValues)
 
-  return { pending, plan, plugins: plugins.filter((plugin) => plugin.id in shown), known, shown }
+  return { pending, plan, plugins: plugins.filter((plugin) => plugin.id in shown), known, shown, newOptional: newOptionalByPlugin(plugins, heldValues) }
 }
 
 // The step between "Update" and the batch: a plugin with a required setting nobody gave a value to is

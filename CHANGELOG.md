@@ -27,6 +27,14 @@ setting. Before, it named the setting as if the plugin you were editing lacked i
 When an update brings a setting you have never seen, optional ones too, the update asks you
 about it first. Your other values stay as they are.
 
+An update is now just another install. A setting the new version needs is asked before it
+installs, on the plugin's Config tab too.
+New options come with a "Good news" note: set them now, or keep the defaults and look later.
+
+Installing several plugins at once, or a whole collection, now shows every setting a single
+install shows, filled in with a good start and each with a line that explains it. Each web UI
+starts on a port of its own.
+
 ### Passwords stay hidden
 
 A plugin can mark a setting as secret, like a password or a token. It is then typed in a password

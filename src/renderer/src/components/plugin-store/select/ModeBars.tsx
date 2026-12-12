@@ -39,7 +39,7 @@ export function SelectModeBars({ install, uninstall, installingSelected, uninsta
         />
       )}
       {install.configPlugins && (
-        <BatchConfigModal plugins={install.configPlugins} savedVars={savedVars} busy={installingSelected} scopes={install.configScopes} onScopeChange={install.setConfigScope} onCancel={install.cancelConfig} onConfirm={install.confirmConfig} />
+        <BatchConfigModal plugins={install.configPlugins} savedVars={savedVars} knownValues={install.configStartValues} busy={installingSelected} scopes={install.configScopes} onScopeChange={install.setConfigScope} onCancel={install.cancelConfig} onConfirm={install.confirmConfig} />
       )}
     </>
   )

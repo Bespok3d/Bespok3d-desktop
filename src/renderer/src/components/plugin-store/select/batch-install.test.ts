@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
-import { batchInstallable, installablePlugins, pluginsNeedingConfig, initialBatchValues, capturedFields, buildInstallSpecs, unambiguousCapturedValues } from './batch-install'
+import { batchInstallable, installablePlugins, pluginsWithSettings, initialBatchValues, capturedFields, buildInstallSpecs, batchStartingValues, unambiguousCapturedValues } from './batch-install'
 import { makePlugin } from '../../../test/fixtures'
 
 describe('batchInstallable', () => {
@@ -18,26 +18,31 @@ describe('batchInstallable', () => {
   })
 })
 
-describe('pluginsNeedingConfig', () => {
+describe('pluginsWithSettings', () => {
   const spoolman = makePlugin({ id: 'spoolman', config: [{ key: 'SPOOLMAN_SERVER', label: 'Server', type: 'text', scope: 'global', required: true }] })
   const cpuTemp = makePlugin({ id: 'cpu-temp' })
 
   it('flags a plugin whose required field has no saved value or default', () => {
-    expect(pluginsNeedingConfig([spoolman, cpuTemp]).map((entry) => entry.id)).toEqual(['spoolman'])
+    expect(pluginsWithSettings([spoolman, cpuTemp]).map((entry) => entry.id)).toEqual(['spoolman'])
   })
 
   it('shows the required step even when a value was saved', () => {
-    expect(pluginsNeedingConfig([spoolman])).toEqual([spoolman])
+    expect(pluginsWithSettings([spoolman])).toEqual([spoolman])
   })
 
   it('shows a required field with a usable default', () => {
     const withDefault = makePlugin({ id: 'mainsail', config: [{ key: 'PORT', label: 'Port', type: 'text', scope: 'global', required: true, default: '81' }] })
-    expect(pluginsNeedingConfig([withDefault])).toEqual([withDefault])
+    expect(pluginsWithSettings([withDefault])).toEqual([withDefault])
   })
 
-  it('keeps a plugin with optional fields on the direct path', () => {
-    const optional = makePlugin({ id: 'optional', config: [{ key: 'NOTE', label: 'Note', type: 'text', scope: 'global' }] })
-    expect(pluginsNeedingConfig([optional])).toEqual([])
+  it('shows a plugin whose settings all have defaults, the way a single install shows its form', () => {
+    const optional = makePlugin({ id: 'optional', config: [{ key: 'NOTE', label: 'Note', type: 'text', scope: 'global', default: 'hello' }] })
+    expect(pluginsWithSettings([optional])).toEqual([optional])
+  })
+
+  it('keeps a plugin with no setting the user may set on the direct path', () => {
+    const fixed = makePlugin({ id: 'fixed', config: [{ key: 'MODE', label: 'Mode', type: 'text', scope: 'global', userEditable: false }] })
+    expect(pluginsWithSettings([fixed])).toEqual([])
   })
 })
 
@@ -72,13 +77,27 @@ describe('initialBatchValues', () => {
 })
 
 describe('capturedFields', () => {
-  it('uses the fields an update shows when given, the required ones otherwise', () => {
+  it('uses the fields an update shows when given, every setting the user may set otherwise', () => {
     const optional = { key: 'OPT', label: 'Opt', type: 'text' as const, scope: 'global' as const }
     const required = { ...optional, key: 'REQ', required: true }
-    const plugin = makePlugin({ id: 'leaf', config: [required, optional] })
+    const fixed = { ...optional, key: 'FIXED', userEditable: false }
+    const plugin = makePlugin({ id: 'leaf', config: [required, optional, fixed] })
 
-    expect(capturedFields(plugin).map((field) => field.key)).toEqual(['REQ'])
+    expect(capturedFields(plugin).map((field) => field.key)).toEqual(['REQ', 'OPT'])
     expect(capturedFields(plugin, { leaf: [optional] }).map((field) => field.key)).toEqual(['OPT'])
+  })
+})
+
+describe('batchStartingValues', () => {
+  it('starts each web UI of the batch on its own free port, the one the install will use', () => {
+    const portField = { key: 'PORT', label: 'Port', type: 'http-port' as const, scope: 'global' as const, default: '80' }
+    const first = makePlugin({ id: 'first', config: [portField] })
+    const second = makePlugin({ id: 'second', config: [{ ...portField, key: 'SECOND_PORT' }] })
+    const context = { catalogPlugins: [first, second], installedIds: [], savedVars: {}, printerId: 'printer-1', printActive: false, blockedActions: [] }
+
+    const starting = batchStartingValues(['first', 'second'], context)
+    expect(starting.first.PORT).not.toBe(starting.second.SECOND_PORT)
+    expect(buildInstallSpecs(context.catalogPlugins, ['first', 'second'], [], {}, starting).map((spec) => spec.vars)).toEqual([starting.first, starting.second])
   })
 })
 

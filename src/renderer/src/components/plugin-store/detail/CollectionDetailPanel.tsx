@@ -217,7 +217,7 @@ export function CollectionDetailPanel({ collection, plugins, collections, instal
         )}
       </Modal>
       {install.configPlugins && (
-        <BatchConfigModal plugins={install.configPlugins} savedVars={savedPluginVars ?? {}} busy={installing} scopes={install.configScopes} onScopeChange={install.setConfigScope} onCancel={install.cancelConfig} onConfirm={install.confirmConfig} />
+        <BatchConfigModal plugins={install.configPlugins} savedVars={savedPluginVars ?? {}} knownValues={install.configStartValues} busy={installing} scopes={install.configScopes} onScopeChange={install.setConfigScope} onCancel={install.cancelConfig} onConfirm={install.confirmConfig} />
       )}
     </>
   )

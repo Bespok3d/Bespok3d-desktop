@@ -20,24 +20,34 @@ describe('BatchConfigModal required capture', () => {
   const plugins = [
     makePlugin({ id: 'first', title: 'First', config: [
       { key: 'SERVER', label: 'First server', type: 'text', scope: 'global', required: true },
-      { key: 'OPTIONAL', label: 'Optional', type: 'text', scope: 'global' },
+      { key: 'OPTIONAL', label: 'Optional', type: 'text', scope: 'global', default: 'kept' },
     ] }),
     makePlugin({ id: 'second', title: 'Second', config: [
       { key: 'SERVER', label: 'Second server', type: 'text', scope: 'global', required: true },
     ] }),
   ]
 
-  it('keeps matching field keys separate and excludes optional fields', async () => {
+  it('keeps matching field keys separate and shows optional settings prefilled with their default', async () => {
     const onConfirm = vi.fn()
     const { user } = setup(<BatchConfigModal plugins={plugins} savedVars={{}} busy={false} onCancel={noop} onConfirm={onConfirm} />)
     const install = screen.getByRole('button', { name: 'Install 2' })
     expect(install).toBeDisabled()
-    expect(screen.queryByText('Optional')).not.toBeInTheDocument()
-    await user.type(within(screen.getByText('First').closest('.batch-config-group') as HTMLElement).getByRole('textbox'), 'first.local')
+    const [firstServer, optional] = within(screen.getByText('First').closest('.batch-config-group') as HTMLElement).getAllByRole('textbox')
+    expect(optional).toHaveValue('kept')
+    await user.type(firstServer, 'first.local')
     expect(install).toBeDisabled()
     await user.type(within(screen.getByText('Second').closest('.batch-config-group') as HTMLElement).getByRole('textbox'), 'second.local')
     await user.click(install)
-    expect(onConfirm).toHaveBeenCalledWith({ first: { SERVER: 'first.local' }, second: { SERVER: 'second.local' } })
+    expect(onConfirm).toHaveBeenCalledWith({ first: { SERVER: 'first.local', OPTIONAL: 'kept' }, second: { SERVER: 'second.local' } })
+  })
+
+  it('tells an update which optional settings are new, with the good news note', () => {
+    const newOptional = plugins[0].config?.filter((field) => field.key === 'OPTIONAL') ?? []
+    setup(<BatchConfigModal plugins={plugins} savedVars={{}} newOptionalFields={{ first: newOptional }} busy={false} onCancel={noop} onConfirm={noop} />)
+    const firstGroup = screen.getByText('First').closest('.batch-config-group') as HTMLElement
+    expect(within(firstGroup).getByRole('note')).toHaveTextContent('Good news')
+    expect(within(firstGroup).getByRole('note')).toHaveTextContent('New options: Optional.')
+    expect(within(screen.getByText('Second').closest('.batch-config-group') as HTMLElement).queryByRole('note')).not.toBeInTheDocument()
   })
 
   it('cancels without sending values', async () => {

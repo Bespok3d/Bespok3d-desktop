@@ -6,6 +6,7 @@ import type { TFunction } from '../../../i18n'
 import { resolveMissingDeps } from '../../../data/deps'
 import { assignPort, httpPortField, uiPorts } from '../../../data/ports'
 import { initialConfigValues } from '../config/config-form'
+import { askableSettings } from '../config/values'
 import { pluginInstallVars } from '../update-all'
 import { splitByBatchGate } from '../batch-gate'
 import type { BatchMemberContext } from '../batch-gate'
@@ -24,10 +25,6 @@ export interface BatchInstallContext extends BatchMemberContext {
 
 export type CapturedPluginValues = Record<string, Record<string, string>>
 
-export function requiredFields(plugin: Plugin): PluginConfigField[] {
-  return (plugin.config ?? []).filter((field) => field.required)
-}
-
 // Every config field of the plugins a batch capture collected values for, so the save can land
 // each value in its chosen scope (the modal's explicit per-field choice, else the manifest hint).
 export function capturedConfigFields(plugins: Plugin[]): PluginConfigField[] {
@@ -45,16 +42,17 @@ export function installablePlugins(plugins: Plugin[], installedIds: string[], de
   return plugins.filter((plugin) => batchInstallable(plugin, installedIds, deactivatedIds))
 }
 
-// Every selected plugin declaring required fields appears on the one capture screen, even when a
-// saved value or default can prefill its section.
-export function pluginsNeedingConfig(selected: Plugin[]): Plugin[] {
-  return selected.filter((plugin) => requiredFields(plugin).length > 0)
+// Every selected plugin with a setting the user may set appears on the one capture screen, the way a
+// single install shows its form: a required value is asked before it can fail on the printer, and a
+// setting with a default is shown prefilled, so the user gets to know it.
+export function pluginsWithSettings(selected: Plugin[]): Plugin[] {
+  return selected.filter((plugin) => askableSettings(plugin.config).length > 0)
 }
 
-// The fields the capture screen shows for one plugin: the ones the flow chose for it (an update also
-// shows the settings a newer version added), else its required fields.
+// The fields the capture screen shows for one plugin: the ones the flow chose for it (an update shows
+// what is missing and what a newer version added), else every setting the user may set.
 export function capturedFields(plugin: Plugin, shownFields?: Record<string, PluginConfigField[]>): PluginConfigField[] {
-  return shownFields?.[plugin.id] ?? requiredFields(plugin)
+  return shownFields?.[plugin.id] ?? askableSettings(plugin.config)
 }
 
 // The capture screen's starting values: each plugin's shown fields, prefilled separately, with the
@@ -85,6 +83,16 @@ export function gatedInstallSpecs(t: TFunction, memberIds: string[], context: Ba
   const eligible = splitByBatchGate(t, members, { ...context, capturedVars: captured }).eligible
 
   return buildInstallSpecs(context.catalogPlugins, eligible.map((plugin) => plugin.id), context.installedIds, context.savedVars, captured)
+}
+
+// What each member would install with if the user changed nothing, by plugin id, so the capture
+// screen starts from the values the batch really sends: each web UI on its own free port included.
+// Every member takes its port here, before any is refused, so a port shown is never one the install
+// hands to another member: a refused member only frees ports.
+export function batchStartingValues(memberIds: string[], context: BatchMemberContext): CapturedPluginValues {
+  const specs = buildInstallSpecs(context.catalogPlugins, memberIds, context.installedIds, context.savedVars)
+
+  return Object.fromEntries(specs.map((spec) => [spec.pluginId, spec.vars ?? {}]))
 }
 
 // One batch spec per selected plugin: its config values (saved or captured) plus the deps a fresh

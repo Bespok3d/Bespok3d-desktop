@@ -42,4 +42,18 @@ describe('UpdateConfirmGate', () => {
     await vi.waitFor(() => expect(onConfirm).toHaveBeenCalledWith(PENDING.plan))
     expect(screen.queryByText(en('batch_config.update_body'))).not.toBeInTheDocument()
   })
+
+  it('brings the good news about a new optional setting before the update', async () => {
+    const withNewOption = makeIndexEntry({
+      ...CAMERA_ENTRY,
+      config: [...(CAMERA_ENTRY.config ?? []), { key: 'NOTIFY_URL', label: 'Notify address', type: 'text', default: 'http://notify.local' }],
+    })
+    const { user } = setup(
+      <UpdateConfirmGate pending={PENDING} printers={[PRINTER]} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+      { withCatalog: true, catalog: [withNewOption], b3d: { store: { pluginConfig: vi.fn().mockResolvedValue({ CAMERA_FREEZE_RECOVERY: '1' }) } } },
+    )
+    await user.click(await screen.findByRole('button', { name: en('store.update_confirm.confirm') }))
+    expect(await screen.findByRole('note')).toHaveTextContent(en('store.new_settings_title'))
+    expect(screen.getByRole('note')).toHaveTextContent('New options: Notify address.')
+  })
 })

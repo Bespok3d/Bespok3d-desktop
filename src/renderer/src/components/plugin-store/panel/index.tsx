@@ -28,8 +28,6 @@ import { PanelHead } from './head'
 import { PanelBody } from './tabs/overview'
 import { PanelTabs, detailTabs, type DetailTab } from './tabs'
 import { installStep } from './install-step'
-import { unseenSettings } from '../config/values'
-import { useAsyncResource } from '../../common/hooks/useAsyncResource'
 import { PanelDoc } from './tabs/doc'
 import { PanelLicence } from './tabs/licence'
 import { PanelFoot } from './foot'
@@ -146,17 +144,6 @@ function usePanelTab(startTab: DetailTab): { tab: DetailTab; openedTabs: DetailT
   return { tab, openedTabs, openTab }
 }
 
-// What the printer holds for an installed plugin, the only record that says which settings it was
-// already given (this computer may never have installed it). Undefined while unknown.
-function usePrinterHeldValues(printerId: string | undefined, pluginId: string, installed: boolean): Record<string, string> | undefined {
-  const held = useAsyncResource(
-    () => (installed && printerId ? window.b3d.store.pluginConfig(printerId, pluginId) : Promise.resolve(null)),
-    [printerId, pluginId, installed],
-  )
-
-  return held.value ?? undefined
-}
-
 function PanelRunModal({ ops, open, pluginName, printerId, onClose }: {
   ops: UsePluginOpsResult; open: boolean; pluginName: string; printerId?: string; onClose: () => void
 }) {
@@ -263,7 +250,6 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
   const { multiVars, multiScopes, portClaim } = configState
   // A deep link can request a starting tab; else on an update open straight to the changelog so the
   // user sees what changed before updating. An unavailable tab is corrected by the activeTab guard.
-  const heldValues = usePrinterHeldValues(printerId, plugin.id, installed)
   const { tab, openedTabs, openTab } = usePanelTab((initialTab as DetailTab) ?? (hasUpdate && hasReleaseNotes(picked) ? 'changelog' : 'overview'))
   const installVars = multiFields ? configState.sendVars : undefined
   const portProblem = httpPortError(multiFields ?? [], installVars ?? {})
@@ -289,7 +275,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
   const activeLog = sessionLog ?? installedLog
   const hasLog = installed && activeLog != null
   const showHistoryZone = !installed && (history?.length ?? 0) > 0 && ops.phase === 'idle'
-  const hasUnseenSettings = unseenSettings(multiFields, installed, heldValues).length > 0
+  const hasUnseenSettings = configState.unseenSettings.length > 0
   function clickInstall() {
     const step = installStep(plugin, [...openedTabs, activeTab], hasUnseenSettings)
     if (step === 'install') actions.requestInstall()
@@ -316,7 +302,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
           {activeTab === 'config' && (
             <PanelConfigArea
               plugin={picked} installed={installed} printerId={printerId} printerSelected={!!printer} portClaim={portClaim}
-              appliedVars={appliedVars} appliedVarsAt={appliedVarsAt} multiVars={multiVars}
+              appliedVars={appliedVars} appliedVarsAt={appliedVarsAt} multiVars={multiVars} newSettings={configState.newSettings}
               scopes={multiScopes} onScopeChange={configState.setFieldScope} onApplied={configState.saveConfigVars}
               onMultiVars={configState.setMultiVars}
             />

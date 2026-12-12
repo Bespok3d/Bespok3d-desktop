@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
 import type { PluginConfigField } from '../../../data/types'
-import { configComplete, initialConfigValues, missingRequiredFields, userGivenValues } from './values'
+import { askableSettings, configComplete, initialConfigValues, missingRequiredFields, newOptionalSettings, userGivenValues } from './values'
 
 // A manifest is JSON and the printer reports its saved vars as JSON, so a `number` field's default
 // and its reported value both arrive as a real number however the declared string type reads. These
@@ -56,5 +56,27 @@ describe('userGivenValues', () => {
 
   it('keeps a value the user changed in the form', () => {
     expect(userGivenValues({ ...seed, SPOOLMAN_SERVER: 'spoolman.example' }, seed, {})).toEqual({ SPOOLMAN_SERVER: 'spoolman.example' })
+  })
+
+  it('sends a setting the update brings, even left at what the form showed', () => {
+    expect(userGivenValues(seed, seed, {}, ['SPOOLMAN_PORT'])).toEqual({ SPOOLMAN_PORT: '7912' })
+  })
+})
+
+describe('the settings an install shows', () => {
+  const required: PluginConfigField = { key: 'SERVER', label: 'Server', type: 'text', scope: 'global', required: true }
+  const withDefault: PluginConfigField = { key: 'PORT', label: 'Port', type: 'number', scope: 'global', default: '7912' }
+  const fixed: PluginConfigField = { key: 'MODE', label: 'Mode', type: 'text', scope: 'global', userEditable: false }
+
+  it('shows every setting the user may set, a defaulted one too, never a fixed one', () => {
+    expect(askableSettings([required, withDefault, fixed])).toEqual([required, withDefault])
+  })
+
+  it('shows nothing for a plugin without settings', () => {
+    expect(askableSettings(undefined)).toEqual([])
+  })
+
+  it('names as new options only the settings an update does not require', () => {
+    expect(newOptionalSettings([required, withDefault])).toEqual([withDefault])
   })
 })
