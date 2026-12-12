@@ -275,7 +275,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
   const activeLog = sessionLog ?? installedLog
   const hasLog = installed && activeLog != null
   const showHistoryZone = !installed && (history?.length ?? 0) > 0 && ops.phase === 'idle'
-  const hasUnseenSettings = configState.unseenSettings.length > 0
+  const hasUnseenSettings = configState.unseenSettings.length > 0 || configState.heldValuesPending
   function clickInstall() {
     const step = installStep(plugin, [...openedTabs, activeTab], hasUnseenSettings)
     if (step === 'install') actions.requestInstall()

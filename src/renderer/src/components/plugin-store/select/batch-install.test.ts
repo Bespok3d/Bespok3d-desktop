@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
-import { batchInstallable, installablePlugins, pluginsWithSettings, initialBatchValues, capturedFields, buildInstallSpecs, batchStartingValues, unambiguousCapturedValues } from './batch-install'
+import { batchInstallable, installablePlugins, pluginsWithSettings, initialBatchValues, capturedFields, buildInstallSpecs, batchStartingValues, editedCapturedValues, unambiguousCapturedValues } from './batch-install'
 import { makePlugin } from '../../../test/fixtures'
 
 describe('batchInstallable', () => {
@@ -56,6 +56,13 @@ describe('captured plugin values', () => {
     expect(buildInstallSpecs(plugins, ['first', 'second'], [], {}, captured).map((spec) => spec.vars))
       .toEqual([{ SERVER: 'first.local' }, { SERVER: 'second.local' }])
     expect(unambiguousCapturedValues(captured)).toEqual({})
+  })
+})
+
+describe('editedCapturedValues', () => {
+  it('keeps only the values the user changed from the ones the screen started with', () => {
+    const captured = { reader: { HOST: 'shelf.local', POLL: '5' } }
+    expect(editedCapturedValues(captured, { reader: { HOST: 'reader.local', POLL: '5' } })).toEqual({ reader: { HOST: 'shelf.local' } })
   })
 })
 

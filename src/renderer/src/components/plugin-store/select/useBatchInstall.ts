@@ -9,6 +9,8 @@ import { splitByBatchGate } from '../batch-gate'
 import { useSelectMode } from './useSelectMode'
 import { installablePlugins, pluginsWithSettings, gatedInstallSpecs, batchStartingValues, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
 import type { BatchInstallContext, CapturedPluginValues } from './batch-install'
+import { installedUiPortHolders } from './batch-ports'
+import type { PortHolder } from './batch-ports'
 
 interface BatchInstallDeps extends BatchInstallContext {
   deactivatedIds: string[]
@@ -22,6 +24,8 @@ export interface BatchInstall {
   configPlugins: Plugin[] | null
   // What each plugin on that screen would install with, its starting values.
   configStartValues: CapturedPluginValues
+  // The web ports installed UIs hold, which that screen refuses for a member.
+  configPortHolders: PortHolder[]
   // The capture screen's per-field scope choices: seeded from the manifest hints when the screen
   // opens, flipped in the modal, and persisted only when the capture is confirmed (a cancelled
   // batch saves nothing, values and scopes alike).
@@ -79,7 +83,7 @@ export function useBatchInstall(deps: BatchInstallDeps): BatchInstall {
   }
 
   return {
-    active: select.active, selectedIds: select.selectedIds, installableIds, configPlugins, configStartValues, configScopes, setConfigScope,
+    active: select.active, selectedIds: select.selectedIds, installableIds, configPlugins, configStartValues, configPortHolders: installedUiPortHolders(deps), configScopes, setConfigScope,
     enter: select.enter, exit: select.exit, toggle: select.toggle, clear: select.clear,
     begin, cancelConfig: () => setConfigPlugins(null), confirmConfig,
   }

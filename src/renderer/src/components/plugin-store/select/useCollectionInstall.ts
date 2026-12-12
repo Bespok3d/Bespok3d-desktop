@@ -5,8 +5,10 @@ import type { Plugin } from '../../../data/types'
 import type { ScopeChoice } from '../../../data/plugin-vars'
 import { seedFieldScopes } from '../../../data/plugin-vars'
 import { useI18n } from '../../../i18n/context'
-import { gatedInstallSpecs, batchStartingValues, pluginsWithSettings, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
+import { gatedInstallSpecs, batchStartingValues, editedCapturedValues, pluginsWithSettings, capturedConfigFields, unambiguousCapturedValues } from './batch-install'
 import type { BatchInstallContext, CapturedPluginValues } from './batch-install'
+import { installedUiPortHolders } from './batch-ports'
+import type { PortHolder } from './batch-ports'
 
 export interface CollectionInstall {
   // The missing members with settings, so BatchConfigModal should show. Null when no capture is
@@ -14,6 +16,8 @@ export interface CollectionInstall {
   configPlugins: Plugin[] | null
   // What each of those members would install with, its starting values.
   configStartValues: CapturedPluginValues
+  // The web ports installed UIs hold, which that screen refuses for a member.
+  configPortHolders: PortHolder[]
   // The capture screen's per-field scope choices, hint-seeded when the capture opens and persisted
   // only at confirm (a cancelled capture saves nothing, values and scopes alike).
   configScopes: Record<string, ScopeChoice>
@@ -40,7 +44,7 @@ export function useCollectionInstall(deps: BatchInstallContext): CollectionInsta
     const specs = gatedInstallSpecs(t, memberIds, deps, captured)
     if (specs.length === 0) return
 
-    deps.onInstallSelected(deps.printerId, specs, captured)
+    deps.onInstallSelected(deps.printerId, specs, editedCapturedValues(captured, configStartValues))
   }
 
   function installMembers(missing: Plugin[]) {
@@ -66,6 +70,7 @@ export function useCollectionInstall(deps: BatchInstallContext): CollectionInsta
   return {
     configPlugins: pendingMembers ? pluginsWithSettings(pendingMembers) : null,
     configStartValues,
+    configPortHolders: installedUiPortHolders(deps),
     configScopes,
     setConfigScope: (fieldKey, choice) => setConfigScopes((current) => ({ ...current, [fieldKey]: choice })),
     installMembers,

@@ -577,6 +577,7 @@
   "store.block.port.detail": "Dieser Port kann auf diesem Drucker nicht genutzt werden. Wähle unter Konfigurieren einen anderen und versuch es erneut.",
   "store.port_too_low": "Ein Web-Port muss {min} oder höher sein.",
   "store.port_reserved": "Port {port} gehört dem Drucker selbst und kann nicht genutzt werden.",
+  "store.port_taken": "Port {port} wird schon von {other} genutzt. Wähle einen anderen Port.",
   "store.port_swap_note": "{other} wechselt auf Port {port}, sobald du die Konfiguration aktualisierst.",
   "store.port_swap_note_install": "{other} wechselt auf Port {port}, sobald du dies installierst.",
   "store.block.address.detail": "Diese Adresse lässt sich nicht als Host lesen. Korrigiere sie unter Konfigurieren und versuche es erneut.",

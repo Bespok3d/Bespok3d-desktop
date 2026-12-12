@@ -576,6 +576,7 @@
   "store.block.port.detail": "That port cannot be used on this printer. Pick a different one in Configure, then try again.",
   "store.port_too_low": "A web port must be {min} or higher.",
   "store.port_reserved": "Port {port} is kept for the printer itself and cannot be used.",
+  "store.port_taken": "Port {port} is already used by {other}. Pick another port.",
   "store.port_swap_note": "{other} moves to port {port} when you update the config.",
   "store.port_swap_note_install": "{other} moves to port {port} when you install this.",
   "store.block.address.detail": "That address cannot be read as a host. Fix it in Configure, then try again.",

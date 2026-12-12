@@ -7,7 +7,7 @@ import type { CapturedPluginValues } from './select/batch-install'
 // Per arriving plugin, the setting names the plugin it replaces may fill in.
 export type SettingsToCarry = Record<string, string[]>
 
-// A setting the user never gave a value for, saved in this app or confirmed in the install form: the
+// A setting the user never gave a value for, saved in this app or changed in the install form: the
 // arriving plugin would get its manifest default, while the leaving plugin may run a value the user
 // set on the printer. A given value counts even when it equals the default, because the spec alone
 // cannot tell the two apart. Only the setting names the arriving plugin declares, because the printer

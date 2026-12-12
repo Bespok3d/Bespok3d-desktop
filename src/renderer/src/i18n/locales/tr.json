@@ -577,6 +577,7 @@
   "store.block.port.detail": "Bu port bu yazıcıda kullanılamaz. Yapılandır'dan başka bir port seçin, sonra yeniden deneyin.",
   "store.port_too_low": "Bir web portu {min} veya daha yüksek olmalı.",
   "store.port_reserved": "{port} portunu yazıcının kendisi kullanıyor, seçilemez.",
+  "store.port_taken": "{port} portu zaten {other} tarafından kullanılıyor. Başka bir port seçin.",
   "store.port_swap_note": "Yapılandırmayı güncellediğinizde {other} {port} portuna taşınır.",
   "store.port_swap_note_install": "Bunu kurduğunuzda {other} {port} portuna taşınır.",
   "store.block.address.detail": "Bu adres bir ana makine olarak okunamıyor. Yapılandır bölümünde düzeltip yeniden deneyin.",

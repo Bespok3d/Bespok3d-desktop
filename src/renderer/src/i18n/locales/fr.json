@@ -577,6 +577,7 @@
   "store.block.port.detail": "Ce port ne peut pas être utilisé sur cette imprimante. Choisissez-en un autre dans Configurer, puis réessayez.",
   "store.port_too_low": "Un port web doit être {min} ou plus.",
   "store.port_reserved": "Le port {port} est réservé à l'imprimante elle-même et ne peut pas être utilisé.",
+  "store.port_taken": "Le port {port} est déjà utilisé par {other}. Choisissez un autre port.",
   "store.port_swap_note": "{other} passe sur le port {port} lorsque vous mettez à jour la configuration.",
   "store.port_swap_note_install": "{other} passe sur le port {port} lorsque vous l'installez.",
   "store.block.address.detail": "Cette adresse ne peut pas être lue comme un hôte. Corrigez-la dans Configurer, puis réessayez.",

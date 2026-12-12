@@ -577,6 +577,7 @@
   "store.block.port.detail": "이 포트는 이 프린터에서 쓸 수 없습니다. 구성에서 다른 포트를 고른 뒤 다시 시도하세요.",
   "store.port_too_low": "웹 포트는 {min} 이상이어야 합니다.",
   "store.port_reserved": "포트 {port} 는 프린터 자체가 쓰는 포트라 사용할 수 없습니다.",
+  "store.port_taken": "포트 {port} 는 이미 {other} 이(가) 사용 중입니다. 다른 포트를 고르세요.",
   "store.port_swap_note": "설정을 업데이트하면 {other} 이(가) 포트 {port} 로 옮겨집니다.",
   "store.port_swap_note_install": "이것을 설치하면 {other} 이(가) 포트 {port} 로 옮겨집니다.",
   "store.block.address.detail": "이 주소는 호스트로 읽을 수 없습니다. 구성에서 고친 뒤 다시 시도하세요.",

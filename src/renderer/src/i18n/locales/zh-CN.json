@@ -577,6 +577,7 @@
   "store.block.port.detail": "这台打印机不能使用该端口。请在“配置”中另选一个后重试。",
   "store.port_too_low": "Web 端口必须是 {min} 或更高。",
   "store.port_reserved": "端口 {port} 由打印机本身占用，不能使用。",
+  "store.port_taken": "端口 {port} 已被 {other} 使用。请选择其他端口。",
   "store.port_swap_note": "更新配置后，{other} 将移到端口 {port}。",
   "store.port_swap_note_install": "安装后，{other} 将移到端口 {port}。",
   "store.block.address.detail": "该地址无法解析为主机。请在“配置”中修改后重试。",

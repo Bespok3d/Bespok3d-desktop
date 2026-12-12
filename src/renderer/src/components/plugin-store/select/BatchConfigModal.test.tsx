@@ -70,6 +70,27 @@ describe('BatchConfigModal required capture', () => {
   })
 })
 
+describe('BatchConfigModal web port another UI holds', () => {
+  const mainsail = makePlugin({ id: 'mainsail', title: 'Mainsail', config: [{ key: 'MAINSAIL_PORT', label: 'Port', type: 'http-port', scope: 'global', default: '81' }] })
+
+  it('refuses a port an installed UI holds and says which one, until a free port is typed', async () => {
+    const onConfirm = vi.fn()
+    const { user } = setup(<BatchConfigModal plugins={[mainsail]} savedVars={{}} installedPortHolders={[{ port: 80, title: 'Fluidd' }]} busy={false} onCancel={noop} onConfirm={onConfirm} />)
+    const install = screen.getByRole('button', { name: 'Install 1' })
+    expect(install).toBeEnabled()
+    const port = screen.getByRole('spinbutton')
+    await user.clear(port)
+    await user.type(port, '80')
+    expect(screen.getByText('Port 80 is already used by Fluidd. Pick another port.')).toBeInTheDocument()
+    expect(install).toBeDisabled()
+    await user.clear(port)
+    await user.type(port, '82')
+    expect(screen.queryByText(/already used by/)).not.toBeInTheDocument()
+    await user.click(install)
+    expect(onConfirm).toHaveBeenCalledWith({ mainsail: { MAINSAIL_PORT: '82' } })
+  })
+})
+
 describe('BatchConfigModal scope treatment', () => {
   it('renders no scope control when the flow threads no scope choices', () => {
     setup(

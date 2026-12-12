@@ -577,6 +577,7 @@
   "store.block.port.detail": "Essa porta não pode ser usada nesta impressora. Escolha outra em Configurar e tente de novo.",
   "store.port_too_low": "Uma porta web precisa ser {min} ou maior.",
   "store.port_reserved": "A porta {port} é da própria impressora e não pode ser usada.",
+  "store.port_taken": "A porta {port} já está em uso por {other}. Escolha outra porta.",
   "store.port_swap_note": "{other} passa para a porta {port} quando você atualizar a configuração.",
   "store.port_swap_note_install": "{other} passa para a porta {port} quando você instalar isto.",
   "store.block.address.detail": "Esse endereço não pode ser lido como host. Corrija em Configurar e tente de novo.",

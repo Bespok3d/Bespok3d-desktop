@@ -77,17 +77,17 @@ describe('usePanelConfigState scope-flip retention', () => {
   })
 })
 
+const SERVER_FIELD: PluginConfigField = { key: 'SPOOLMAN_SERVER', label: 'Server', type: 'text', default: 'localhost', scope: 'global' }
+const serverPlugin = makePlugin({ id: 'spoolman', title: 'Spoolman', config: [SERVER_FIELD] })
+
+function openWith(installed: boolean) {
+  return renderHook(() => usePanelConfigState({
+    plugin: serverPlugin, plugins: [serverPlugin], installed, installedIds: installed ? ['spoolman'] : [],
+    savedVars: {}, printerId: 'printer-1',
+  }))
+}
+
 describe('usePanelConfigState values an Update sends', () => {
-  const SERVER_FIELD: PluginConfigField = { key: 'SPOOLMAN_SERVER', label: 'Server', type: 'text', default: 'localhost', scope: 'global' }
-  const serverPlugin = makePlugin({ id: 'spoolman', title: 'Spoolman', config: [SERVER_FIELD] })
-
-  function openWith(installed: boolean) {
-    return renderHook(() => usePanelConfigState({
-      plugin: serverPlugin, plugins: [serverPlugin], installed, installedIds: installed ? ['spoolman'] : [],
-      savedVars: {}, printerId: 'printer-1',
-    }))
-  }
-
   it('an installed plugin with no saved value sends no default, so the printer keeps its own', () => {
     expect(openWith(true).result.current.sendVars).toEqual({})
   })
@@ -113,6 +113,30 @@ describe('usePanelConfigState values an Update sends', () => {
     await act(async () => {})
     expect(panel.result.current.newSettings).toEqual([])
     expect(panel.result.current.sendVars).toEqual({})
+  })
+
+})
+
+describe('usePanelConfigState waiting for the printer', () => {
+  it('counts the settings as unknown while the printer has not answered yet', async () => {
+    const answer = { resolve: (_held: Record<string, string>) => {} }
+    installB3d({ store: { pluginConfig: vi.fn().mockReturnValue(new Promise((resolve) => { answer.resolve = resolve })) } })
+    const panel = openWith(true)
+
+    expect(panel.result.current.heldValuesPending).toBe(true)
+    await act(async () => answer.resolve({ SPOOLMAN_SERVER: 'spoolman.example' }))
+    expect(panel.result.current.heldValuesPending).toBe(false)
+  })
+
+  it('asks the printer again after values are applied, so a setting it now holds is no longer new', async () => {
+    const pluginConfig = vi.fn().mockResolvedValueOnce({}).mockResolvedValue({ SPOOLMAN_SERVER: 'localhost' })
+    installB3d({ store: { pluginConfig } })
+    const panel = openWith(true)
+    await waitFor(() => expect(panel.result.current.newSettings).toEqual([SERVER_FIELD]))
+
+    act(() => panel.result.current.saveConfigVars({ SPOOLMAN_SERVER: 'localhost' }))
+    await waitFor(() => expect(panel.result.current.newSettings).toEqual([]))
+    expect(pluginConfig).toHaveBeenCalledTimes(2)
   })
 })
 

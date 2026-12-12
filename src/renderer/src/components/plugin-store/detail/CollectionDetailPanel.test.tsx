@@ -182,6 +182,30 @@ describe('CollectionDetailPanel install gate', () => {
 // The collection's own id still installed as a plugin means this collection used to BE that plugin.
 // Instead of "Install all" the panel offers one migration run: the retired plugin off the printer,
 // the members on, and afterwards a plain-terms note that the features now come from the members.
+describe('CollectionDetailPanel migration settings', () => {
+  it('carries a setting left as shown from the retired plugin, and keeps one the user changed', async () => {
+    const intervalField = { key: 'POLL_SECONDS', label: 'Poll interval', type: 'text' as const, scope: 'global' as const, default: '5' }
+    const hostField = { key: 'READER_HOST', label: 'Reader host', type: 'text' as const, scope: 'global' as const, default: 'reader.local' }
+    const polled = makePlugin({ id: 'rfid-polled', name: 'rfid-polled', title: 'Polled Reader', config: [intervalField, hostField] })
+    const onMigrateSelected = vi.fn()
+    const { user } = renderPanel({
+      plugins: [...CATALOG, polled],
+      collection: makeCollection({ ...COLLECTION, members: [{ id: 'rfid-polled' }] }),
+      installedIds: ['all-the-tags'],
+      onMigrateSelected,
+    })
+    await user.click(screen.getByRole('button', { name: /Update to collection/ }))
+    const modal = screen.getByText('Configure plugins').closest('.batch-config-modal') as HTMLElement
+    const hostInput = within(modal).getAllByRole('textbox')[1]
+    await user.clear(hostInput)
+    await user.type(hostInput, 'shelf.local')
+    await user.click(within(modal).getByRole('button', { name: 'Install 1' }))
+    const [, migration] = onMigrateSelected.mock.calls[0]
+    expect(migration.settingsToCarry).toEqual({ 'rfid-polled': ['POLL_SECONDS'] })
+    expect(migration.arrivingSpecs[0].vars.READER_HOST).toBe('shelf.local')
+  })
+})
+
 describe('CollectionDetailPanel plugin-became-collection migration', () => {
   it('offers the migration and sends the retired plugin id with the missing members', async () => {
     const onMigrateSelected = vi.fn()

@@ -17,8 +17,8 @@ import type { BatchMemberContext } from '../batch-gate'
 // batch. Shared by the multi-select batch flow and the collection install-all flow.
 export interface BatchInstallContext extends BatchMemberContext {
   onSaveVars?: (save: PluginVarsSave) => void
-  // captured: the values the user confirmed in the config form, per plugin, for a caller that must
-  // tell a confirmed value from a default.
+  // captured: the values the user changed in the config form, per plugin, for a caller that must
+  // tell a given value from one left as shown.
   onInstallSelected?: (printerId: string, specs: PluginUpdateSpec[], captured?: CapturedPluginValues) => void
   scopeFor?: (field: PluginConfigField) => ScopeChoice
 }
@@ -72,6 +72,16 @@ export function unambiguousCapturedValues(captured: CapturedPluginValues): Recor
 
 function countBy(keys: string[]): Record<string, number> {
   return keys.reduce((counts: Record<string, number>, key) => ({ ...counts, [key]: (counts[key] ?? 0) + 1 }), {})
+}
+
+// The captured values the user changed from what the screen started with, per plugin. A value left as
+// shown is not one the user gave: a migration fills it from the retired plugin instead.
+export function editedCapturedValues(captured: CapturedPluginValues, startValues: CapturedPluginValues): CapturedPluginValues {
+  return Object.fromEntries(Object.entries(captured).map(([pluginId, values]) => [pluginId, changedValues(values, startValues[pluginId] ?? {})]))
+}
+
+function changedValues(values: Record<string, string>, startValues: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== startValues[key]))
 }
 
 // The specs for the members that pass the same checks a single install passes, built with the values

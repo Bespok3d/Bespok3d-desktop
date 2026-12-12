@@ -33,7 +33,8 @@ New options come with a "Good news" note: set them now, or keep the defaults and
 
 Installing several plugins at once, or a whole collection, now shows every setting a single
 install shows, filled in with a good start and each with a line that explains it. Each web UI
-starts on a port of its own.
+starts on a port of its own. A port another web UI already uses is refused there, with its
+name, instead of being changed behind your back.
 
 ### Passwords stay hidden
 

@@ -577,6 +577,7 @@
   "store.block.port.detail": "Questa porta non si può usare su questa stampante. Scegline un'altra in Configura, poi riprova.",
   "store.port_too_low": "Una porta web deve essere {min} o superiore.",
   "store.port_reserved": "La porta {port} è della stampante stessa e non si può usare.",
+  "store.port_taken": "La porta {port} è già usata da {other}. Scegli un'altra porta.",
   "store.port_swap_note": "{other} passa alla porta {port} quando aggiorni la configurazione.",
   "store.port_swap_note_install": "{other} passa alla porta {port} quando installi questo plugin.",
   "store.block.address.detail": "Quell'indirizzo non si legge come host. Correggilo in Configura, poi riprova.",
