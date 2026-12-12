@@ -171,6 +171,9 @@ function describeRunIsolation(): void {
     expect(new Set(userDataFolders).size).toBe(HARNESS_MODES.length)
     userDataFolders.forEach((userData) => expect(userData.startsWith(`${harness.workDir}${sep}`)).toBe(true))
   })
+  it('starts Electron with renderer backgrounding off, as the app does', () => {
+    HARNESS_MODES.forEach((mode) => expect(harnessReport(mode).rendererBackgroundingOff).toBe(true))
+  })
 }
 
 async function runEveryMode(): Promise<void> {

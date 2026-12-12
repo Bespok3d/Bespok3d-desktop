@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 import { readFileSync } from 'fs'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, act, waitFor, within } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { screen, act, fireEvent, waitFor, within } from '@testing-library/react'
 import { setup } from './test/harness'
 import { makeAdapterInfo, makeCatalog, makeEnrollEvent } from './test/fixtures'
 import { makeT } from './i18n'
@@ -22,6 +22,7 @@ beforeEach(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as never
   vi.mocked(showsUnreleasedFeatures).mockReturnValue(true)
 })
+afterEach(() => vi.useRealTimers())
 
 const enrolledRecord = {
   id: 'printer-1', nick: 'Alpha', model: 'Snapmaker U1', adapter: 'snapmaker-u1',
@@ -33,6 +34,9 @@ const enrolledRecord = {
 // A printer that answers "the daemon is not there" is not graded on that one answer: the app probes
 // again a moment later and only then puts a banner up, so these waits outlast that confirming probe.
 const AFTER_THE_CONFIRMING_PROBE = { timeout: 3000 }
+// The access modal asks the printer for the grant on this interval; the test steps the clock instead
+// of sleeping through it, so a busy machine cannot push the wait past the test's limit.
+const GRANT_POLL_MS = 3000
 
 function renderApp(printersOverride: Record<string, unknown>, records: PrinterRecord[] = [enrolledRecord], accessOverride: Partial<Window['b3d']['access']> = {}) {
   return setup(<App />, { b3d: { printers: { load: vi.fn().mockResolvedValue(records), ...printersOverride }, access: accessOverride } })
@@ -56,16 +60,21 @@ describe('App flow: a known enrolled printer whose daemon went down (groups 2-4)
       checkDaemon: vi.fn().mockResolvedValue({ isManaged: false, reach: 'alive-no-ssh', sshOpen: false, accessState: 'present-awaiting-access', ip, networkInterfaces: [] }),
     }, [freshProfilePrinter], { request: vi.fn().mockResolvedValue({ ok: true }), status: accessStatus })
     await user.click(await screen.findByRole('button', { name: en('banner.access_action') }))
-    await user.click(screen.getByRole('button', { name: en('access.choice.steps_only') }))
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: en('access.choice.steps_only') }))
+    await act(async () => { await Promise.resolve() })
 
-    expect(await screen.findByText(en('access.waiting.title'))).toBeInTheDocument()
-    await waitFor(() => expect(accessStatus).toHaveBeenCalledWith(printerId), { timeout: 3500 })
-    await waitFor(() => expect(screen.getByText(en('access.granted.title'))).toBeInTheDocument(), { timeout: 6000 })
+    expect(screen.getByText(en('access.waiting.title'))).toBeInTheDocument()
+    await act(async () => { vi.advanceTimersByTime(GRANT_POLL_MS) })
+    expect(accessStatus).toHaveBeenCalledWith(printerId)
+    await act(async () => { vi.advanceTimersByTime(GRANT_POLL_MS) })
+    expect(screen.getByText(en('access.granted.title'))).toBeInTheDocument()
     expect(b3d.access.request).toHaveBeenCalledWith(printerId, '')
+    vi.useRealTimers()
     await user.click(screen.getByRole('button', { name: en('access.done') }))
     expect(b3d.printers.enroll).not.toHaveBeenCalled()
     expect(b3d.printers.checkSshOpen).not.toHaveBeenCalled()
-  }, 10000)
+  })
 })
 
 describe('App flow: requests never fall through to enrollment', () => {

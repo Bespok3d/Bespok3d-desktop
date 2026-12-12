@@ -16,6 +16,7 @@ export interface HarnessReport {
   platform: { os: string, arch: string, electron: string }
   mode: HarnessMode
   noSandboxSwitch: boolean
+  rendererBackgroundingOff: boolean
   userData: string
   scenarios: ScenarioReport[]
 }

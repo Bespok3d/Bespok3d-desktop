@@ -20,6 +20,7 @@ import { HANDSHAKE_LIMIT_MS, STEP_LIMIT_MS } from './timeouts'
 import { openSandboxWindow, type SandboxWindow } from './window'
 
 export { registerAdapterScheme } from './scheme'
+export { keepAdapterRendererForeground } from './renderer-priority'
 
 export interface AdapterSandboxOptions {
   clientSource: string
