@@ -38,6 +38,8 @@ name, instead of being changed behind your back.
 
 A plugin that comes along because another one needs it now shows its settings on the same screen,
 so a value it needs is asked before the install. This holds for Update all and plugin switches too.
+If a plugin being replaced on Update all will not come off, a plugin the other updates need still
+gets the values you typed for it.
 
 Switching to a plugin that replaces another, from the printer's notice, now asks for a setting the
 new plugin needs before the switch. A setting the old plugin already had is carried over, not asked

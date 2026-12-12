@@ -99,6 +99,25 @@ describe('Update All carries the plugins that retired into a set', () => {
     expect(uninstallBatch).not.toHaveBeenCalled()
   })
 
+  // A dependency both the replacements and an update need goes out once, with the replacements. When
+  // the retired plugin stays, the update still brings that dependency, and it must bring the values the
+  // user typed for it rather than none.
+  it('sends a dependency the updates share with replacements that stay off, with the values the user gave it', async () => {
+    const uninstallBatch = vi.fn().mockResolvedValue({ ok: false, results: [{ pluginId: 'klipper-motion', ok: false, skipped: false, reason: 'could not revert toolhead.py', log: [] }] })
+    const installBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
+    const updateBatch = vi.fn().mockResolvedValue({ ok: true, results: [] })
+    const sharedDependency = { pluginId: 'moonraker-api', vars: { API_PORT: '7125' } }
+    const motionWithDependency = { ...MOTION_MIGRATION, arrivingSpecs: [sharedDependency, ...MOTION_MIGRATION.arrivingSpecs] }
+    const spoolman = { pluginId: 'spoolman', depIds: ['moonraker-api'] }
+    const plan = { updates: [spoolman], migrations: [motionWithDependency] }
+    const { user } = setup(<UpdatePlanHarness plan={plan} />, { b3d: { store: { uninstallBatch, installBatch, updateBatch } } })
+
+    await user.click(screen.getByRole('button', { name: 'update all' }))
+
+    await waitFor(() => expect(updateBatch).toHaveBeenCalledWith('printer-1', [sharedDependency, spoolman]))
+    expect(installBatch).not.toHaveBeenCalled()
+  })
+
   it('installs a replacement with the settings the retired plugin ran, where the user gave none', async () => {
     const pluginConfig = vi.fn().mockResolvedValue({ AFC_TOOLMAP_ASK: 'on' })
     const uninstallBatch = vi.fn().mockResolvedValue({ ok: true, results: [{ pluginId: 'afc-lite', ok: true, skipped: false, reason: '', log: [] }] })

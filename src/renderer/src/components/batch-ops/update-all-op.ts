@@ -39,10 +39,24 @@ function removeRetired(printerId: string, migrations: PluginMigration[]): Promis
 // Members go on only where the plugin they replace actually came off. Putting the base-layer plugins
 // on top of files a still-installed predecessor has already patched is the one way this corrupts a
 // printer, so a removal that did not hold takes its own members out of the batch and keeps its row.
+function cameOff(migration: PluginMigration, removal: BatchResult): boolean {
+  return removal.results.some((row) => row.pluginId === migration.migratingPluginId && row.ok)
+}
+
 function arrivingSpecs(migrations: PluginMigration[], removal: BatchResult): PluginUpdateSpec[] {
+  return migrations.filter((migration) => cameOff(migration, removal)).flatMap((migration) => migration.arrivingSpecs)
+}
+
+// A dependency the updates share with a retired plugin's replacements goes out once, with that group,
+// carrying the values the user gave it. When the retired plugin would not come off, main still installs
+// the dependency for the updates; without its spec it would go with no values and a required one fails.
+function sharedDependencySpecs(migrations: PluginMigration[], removal: BatchResult, updates: PluginUpdateSpec[]): PluginUpdateSpec[] {
+  const neededIds = new Set(updates.flatMap((spec) => spec.depIds ?? []))
+
   return migrations
-    .filter((migration) => removal.results.some((row) => row.pluginId === migration.migratingPluginId && row.ok))
+    .filter((migration) => !cameOff(migration, removal))
     .flatMap((migration) => migration.arrivingSpecs)
+    .filter((spec) => neededIds.has(spec.pluginId))
 }
 
 function installArriving(printerId: string, specs: PluginUpdateSpec[]): Promise<BatchResult> {
@@ -76,7 +90,8 @@ async function runEveryLeg(printerId: string, plan: UpdateAllPlan): Promise<Batc
   const changingInPlace = plan.migrations.filter((migration) => !migration.comingOffThePrinter)
   const removal = await removeRetired(printerId, retiring)
   const arrival = await installArriving(printerId, arrivingSpecs(retiring, removal))
-  const updates = await sendUpdates(printerId, [...plan.updates, ...changingInPlace.flatMap((migration) => migration.arrivingSpecs)])
+  const updateSpecs = [...plan.updates, ...changingInPlace.flatMap((migration) => migration.arrivingSpecs)]
+  const updates = await sendUpdates(printerId, [...sharedDependencySpecs(retiring, removal, updateSpecs), ...updateSpecs])
 
   return oneReport([removal, arrival, updates])
 }
