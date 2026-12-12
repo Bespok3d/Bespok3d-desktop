@@ -9,7 +9,7 @@ import { askableSettings, unseenSettings, userGivenValues } from '../../config/v
 import { useAsyncResource } from '../../../common/hooks/useAsyncResource'
 import type { PortClaimPlan } from '../../../../data/ports'
 import { httpPortField, httpPortValue, uiPortFields, suggestedPort, portClaimPlan, portSwapNote, steppedDownPort } from '../../../../data/ports'
-import { displacedPluginFailure } from '../../../../data/ports/displaced-refusal'
+import { displacedRefusal, displacedMovesFailure } from '../../../../data/ports/displaced-refusal'
 
 export function seedUiPort(
   plugin: Plugin,
@@ -26,13 +26,25 @@ export function seedUiPort(
 }
 
 // Moves one displaced web UI on the printer. A refusal names that plugin, not the one whose Config
-// tab asked for the port.
+// tab asked for the port; any other failure passes through as it came.
 async function reconfigureDisplaced(printerId: string, entry: PortClaimPlan['reconfigure'][number]) {
   try {
     await window.b3d.store.reconfigure(printerId, entry.plugin.id, entry.vars)
+
+    return null
   } catch (failure: unknown) {
-    throw displacedPluginFailure(entry.plugin, failure)
+    const refusal = displacedRefusal(entry.plugin, failure)
+    if (!refusal) throw failure
+
+    return refusal
   }
+}
+
+// Every displaced UI is moved, and every refusal among them is reported, not just the first.
+async function reconfigureAllDisplaced(printerId: string, plan: PortClaimPlan) {
+  const moves = await Promise.allSettled(plan.reconfigure.map((entry) => reconfigureDisplaced(printerId, entry)))
+  const failure = displacedMovesFailure(moves)
+  if (failure !== null) throw failure
 }
 
 export function uiPortControls(input: {
@@ -52,7 +64,7 @@ export function uiPortControls(input: {
   async function applyPortPlan(plan: PortClaimPlan) {
     onSaveVars?.({ values: plan.savedPatch, fields: uiPortFields(plugins) })
     if (!printerId) return
-    await Promise.all(plan.reconfigure.map((entry) => reconfigureDisplaced(printerId, entry)))
+    await reconfigureAllDisplaced(printerId, plan)
   }
   // Taking a port another UI holds moves that UI, on the printer and in the saved vars, before the
   // claimant's own install or Update goes out.

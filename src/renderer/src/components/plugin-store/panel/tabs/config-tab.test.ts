@@ -8,7 +8,7 @@ import { saveValuesToScopes, effectiveScope, localScopeKey } from '../../../../d
 import type { ScopedPluginVars, PluginVarsSave } from '../../../../data/plugin-vars'
 import type { PluginConfigField } from '../../../../data/types'
 import { installB3d } from '../../../../test/b3d-mock'
-import { displacedMissingSetting } from '../../../../data/ports/displaced-refusal'
+import { displacedMissingSettings } from '../../../../data/ports/displaced-refusal'
 import { errorMessage } from '../../../../utils/errorMessage'
 import { missingSettingMessage } from '../../../../../../main/store/missing-setting'
 import { usePanelConfigState, uiPortControls } from './config-tab'
@@ -172,7 +172,7 @@ describe('uiPortControls claiming a port a refused plugin holds', () => {
   it('names the moved plugin and its own setting label', async () => {
     const refusal = `Error invoking remote method 'store:reconfigure': Error: ${missingSettingMessage(['MOONRAKER_HOST'])}`
 
-    expect(displacedMissingSetting(await claimFailure(new Error(refusal)))).toEqual({ pluginTitle: 'Mainsail', settings: 'Moonraker address' })
+    expect(displacedMissingSettings(await claimFailure(new Error(refusal)))).toEqual([{ pluginTitle: 'Mainsail', settings: 'Moonraker address' }])
   })
 
   it('passes any other failure through as it came', async () => {
