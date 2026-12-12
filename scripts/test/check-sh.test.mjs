@@ -4,7 +4,9 @@
 // the gate with "command not found" instead of a skip line. It also wrote every check's output to one
 // fixed /tmp file, so two gates running at once read each other's results. The reporting helpers now
 // come from the shared gate-lib.sh, which writes to a file of each run's own. This proves the gate
-// loads them from there and keeps no copy or fixed path of its own.
+// loads them from there and keeps no copy or fixed path of its own. CI once ran the gate in its
+// changed-files mode, which on a fresh checkout runs no tests, and never ran the sandbox escape harness
+// on Linux; the last tests prove the pull request gate runs everything, the harness included.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -14,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const GATE_SCRIPT = readFileSync(join(REPO_ROOT, 'scripts', 'check.sh'), 'utf8')
+const PR_GATE_WORKFLOW = readFileSync(join(REPO_ROOT, '.github', 'workflows', 'pr-gate.yml'), 'utf8')
 const GATE_HELPERS = [
   'run_check',
   'skip_check',
@@ -48,4 +51,16 @@ test('the gate defines none of the shared helpers itself', () => {
 
 test('the gate names no /tmp path another run could share', () => {
   assert.doesNotMatch(GATE_SCRIPT, /\/tmp\b/)
+})
+
+test('the pull request gate runs the full gate on a virtual display', () => {
+  assert.match(PR_GATE_WORKFLOW, /^\s+run: xvfb-run --auto-servernum bash scripts\/check\.sh full$/m)
+})
+
+test('the pull request gate switches the sandbox escape harness on', () => {
+  assert.match(PR_GATE_WORKFLOW, /^\s+B3D_SANDBOX_HARNESS: '1'$/m)
+})
+
+test('the pull request gate lets Chromium create the namespaces its sandbox needs', () => {
+  assert.match(PR_GATE_WORKFLOW, /^\s+run: sudo sysctl -w kernel\.apparmor_restrict_unprivileged_userns=0$/m)
 })

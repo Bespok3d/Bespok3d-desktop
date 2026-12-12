@@ -102,7 +102,8 @@ language the app speaks.
 Each change sent to the app's repository now runs every test and check, not only the ones for the
 files it touched. Before, a fresh copy looked unchanged, so the tests, the type check and the build
 never ran there. The tests also take the daemon's sample answers from the published package, so the
-app no longer needs a copy of the daemon beside it. Nothing changes on screen.
+app no longer needs a copy of the daemon beside it. The test that tries to break out of the adapter
+sandbox now runs on Linux too, with the sandbox switched on. Nothing changes on screen.
 
 ### Printer passwords and tokens are kept private on your computer
 

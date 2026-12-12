@@ -10,11 +10,17 @@ import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { runHarness } from './run-harness'
+import { harnessRunLimitMs } from './run-limits'
 
 // Electron needs a display on Linux; CI runs it only where xvfb is set up and says so.
 const HARNESS_CAN_RUN = process.platform === 'darwin' || process.env.B3D_SANDBOX_HARNESS === '1'
 const SHORT_RUN_LIMIT_MS = 2000
 const STOPPED_RUN_TEST_LIMIT_MS = 30_000
+// A run that quits by itself gets the real run limit: a short one would stop a slow start on a busy
+// machine and report a timeout instead of the missing report this test is about.
+const SILENT_QUIT_RUN_LIMIT_MS = harnessRunLimitMs('sandboxed')
+// The test outlasts the run limit, so a stopped run fails with the harness's own message.
+const SILENT_QUIT_TEST_LIMIT_MS = SILENT_QUIT_RUN_LIMIT_MS + STOPPED_RUN_TEST_LIMIT_MS
 // An Electron main that never writes a report and never quits; no dock icon on macOS.
 const NEVER_ENDING_MAIN = [
   "const { app } = require('electron')",
@@ -37,12 +43,12 @@ function removeWorkDir(): void {
   if (harness.workDir !== '') rmSync(harness.workDir, { recursive: true, force: true })
 }
 
-async function runHarnessMain(mainName: string, mainSource: string): Promise<unknown> {
+async function runHarnessMain(mainName: string, mainSource: string, runLimitMs: number): Promise<unknown> {
   const mainPath = join(harness.workDir, mainName)
   writeFileSync(mainPath, mainSource)
   const bundles = { mainPath, preloadPath: '', clientPath: '', newerClientPath: '' }
 
-  return runHarness(bundles, harness.workDir, 'sandboxed', SHORT_RUN_LIMIT_MS)
+  return runHarness(bundles, harness.workDir, 'sandboxed', runLimitMs)
 }
 
 describe.skipIf(!HARNESS_CAN_RUN)('running the escape harness in real Electron', () => {
@@ -50,12 +56,12 @@ describe.skipIf(!HARNESS_CAN_RUN)('running the escape harness in real Electron',
   afterAll(removeWorkDir)
 
   it('fails a run that passes its limit as a timeout, not as a missing report', async () => {
-    await expect(runHarnessMain('never-ending-main.cjs', NEVER_ENDING_MAIN))
+    await expect(runHarnessMain('never-ending-main.cjs', NEVER_ENDING_MAIN, SHORT_RUN_LIMIT_MS))
       .rejects.toThrow('The escape harness failed in sandboxed mode: Electron ran past its 2 s run limit and was stopped')
   }, STOPPED_RUN_TEST_LIMIT_MS)
 
   it('fails a run that quits without a report by saying so, not with a bare file-not-found', async () => {
-    await expect(runHarnessMain('silent-quit-main.cjs', SILENT_QUIT_MAIN))
+    await expect(runHarnessMain('silent-quit-main.cjs', SILENT_QUIT_MAIN, SILENT_QUIT_RUN_LIMIT_MS))
       .rejects.toThrow('The escape harness failed in sandboxed mode: Electron quit without writing its report')
-  }, STOPPED_RUN_TEST_LIMIT_MS)
+  }, SILENT_QUIT_TEST_LIMIT_MS)
 })

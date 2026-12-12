@@ -36,8 +36,21 @@ jobs:
       - name: Install the login shells the SSH tests cover
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends csh tcsh ksh zsh fish
 
+      # The sandbox escape harness runs the real Electron, which needs a display: Xvfb is a virtual one.
+      - name: Install the virtual display the escape harness runs Electron on
+        run: sudo apt-get install -y --no-install-recommends xvfb
+
+      # Ubuntu 24.04 blocks the unprivileged user namespaces Chromium's sandbox is built on, so Electron
+      # would not start with its sandbox on. Lifting the block on this throwaway runner keeps the same
+      # namespace sandbox a user's Linux machine gives the adapter renderer, which is what the harness checks.
+      - name: Let Chromium's sandbox create its namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       # `full`, because the default runs only the checks for files changed since the last commit, and
       # a fresh checkout has none: the tests, the type check and the build would never run here.
+      # B3D_SANDBOX_HARNESS turns the escape harness on outside macOS, where it needs the display above.
       - name: Run the gate
         working-directory: Bespok3d-desktop
-        run: bash scripts/check.sh full
+        env:
+          B3D_SANDBOX_HARNESS: '1'
+        run: xvfb-run --auto-servernum bash scripts/check.sh full
