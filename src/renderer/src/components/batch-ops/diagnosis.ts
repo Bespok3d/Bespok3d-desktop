@@ -3,6 +3,9 @@
 import { batchReasonMissingSettings } from '@bespok3d/contract'
 import type { TFunction } from '../../i18n'
 
+// What the daemon says for a plugin picked for removal that is not on the printer.
+export const NOT_INSTALLED_REASON = 'not installed'
+
 // The user-facing text for a machine diagnosis the printer emitted about a batch: the reason a safety
 // net fixer gives for a plugin it disabled, the kind of unreadable the printer found in a plugin it
 // could not account for, and the settings a plugin was refused for having no value. All are TOKENS the
@@ -10,9 +13,6 @@ import type { TFunction } from '../../i18n'
 // daemon-authored reason string. A known token is localized; anything else (a prose reason, or a newer
 // daemon's unknown token) forward-degrades to itself, so what the printer said is never blank and is
 // never dropped for being newer than this app.
-// What the daemon says for a plugin picked for removal that is not on the printer.
-export const NOT_INSTALLED_REASON = 'not installed'
-
 export function diagnosisText(t: TFunction, diagnosis: string): string {
   if (diagnosis === 'broker-down') return t('diagnosis.broker_down')
   if (diagnosis === NOT_INSTALLED_REASON) return t('diagnosis.not_installed')
