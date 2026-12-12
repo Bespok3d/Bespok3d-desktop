@@ -9,20 +9,18 @@ import { reachFromPrinter } from './printer-reach'
 // answer is there while the person is still looking at the field.
 const TYPING_PAUSE_MS = 500
 
-// Whether the address in the field answers the printer, asked again every time the address stops
-// changing: a protocol picked, a port corrected, a name pasted. Waiting for the field to be left was
-// too late, because choosing a protocol never leaves it. It is asked again when the printer changes
-// too, since the answer belongs to the printer that gave it.
-export function useServiceReach(address: string, webAddressOf: (typed: string) => string | null) {
+// Whether the web address behind a field answers the printer, asked again every time it stops
+// changing: a protocol picked, a port corrected, a name pasted, or the plugin's own port setting
+// edited beside it. Waiting for the field to be left was too late, because choosing a protocol never
+// leaves it. It is asked again when the printer changes too, since the answer belongs to the printer
+// that gave it. `webAddress` is null while the field holds nothing usable.
+export function useServiceReach(webAddress: string | null) {
   const printerId = useAddressCheckPrinter()
-  const settled = useSettledValue(address, TYPING_PAUSE_MS)
-  const { value, loading } = useAsyncResource(
-    () => reachFromPrinter(settled, webAddressOf, printerId),
-    [settled, printerId],
-  )
+  const settled = useSettledValue(webAddress, TYPING_PAUSE_MS)
+  const { value, loading } = useAsyncResource(() => reachFromPrinter(settled, printerId), [settled, printerId])
 
   return {
-    checking: loading && settled.trim() !== '' && settled === address,
-    reach: value?.address === address ? value : null
+    checking: loading && webAddress !== null && settled === webAddress,
+    reach: webAddress !== null && value?.address === webAddress ? value : null,
   }
 }

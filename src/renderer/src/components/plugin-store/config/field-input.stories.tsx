@@ -14,7 +14,7 @@ function Field({ field }: { field: PluginConfigField }) {
   return (
     <div className="config-field">
       <label>{field.label}</label>
-      <FieldInput field={field} value={value} onChange={setValue} />
+      <FieldInput field={field} value={value} formValues={{}} onChange={setValue} />
     </div>
   )
 }

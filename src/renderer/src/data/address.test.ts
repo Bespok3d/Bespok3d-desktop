@@ -1,8 +1,18 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { cleanServiceAddress, configAddressError, serviceAddress, serviceAddressError, serviceWebAddress } from './address'
-import { withExplicitScope } from './plugin-config'
+import {
+  addressFieldError,
+  addressFieldWebAddress,
+  cleanServiceAddress,
+  configAddressError,
+  pluginPortValue,
+  serviceAddress,
+  serviceAddressError,
+  serviceWebAddress,
+  tidiedAddress,
+} from './address'
+import { domainConfig, withExplicitScope } from './plugin-config'
 import type { PluginConfigField } from './types'
 
 describe('serviceAddress', () => {
@@ -100,5 +110,125 @@ describe('withExplicitScope', () => {
     const field = withExplicitScope({ key: 'APPRISE_URL', label: 'Apprise URL', type: 'text' })
 
     expect(field.type).toBe('text')
+  })
+})
+
+// The Panda Breath manifest as published: the host and the port are two settings, and the plugin
+// joins them itself.
+const pandaBreathConfig = domainConfig([
+  { key: 'PANDA_HOST', label: 'Host', type: 'text', default: 'PandaBreath.local' },
+  { key: 'PANDA_PORT', label: 'Port', type: 'number', default: '80' },
+]) ?? []
+const pandaHost = pandaBreathConfig[0]
+const spoolmanServer = withExplicitScope({ key: 'SPOOLMAN_SERVER', label: 'Server', type: 'text' })
+
+describe('domainConfig', () => {
+  it('pairs a host field with the port setting beside it', () => {
+    expect(pandaHost.portSetting).toEqual({ key: 'PANDA_PORT', default: '80' })
+  })
+
+  it('leaves an address with no port setting beside it unpaired', () => {
+    const [server] = domainConfig([{ key: 'SPOOLMAN_SERVER', label: 'Server', type: 'text' }]) ?? []
+
+    expect(server.portSetting).toBeUndefined()
+  })
+})
+
+describe('addressFieldError', () => {
+  it('turns down a port typed in a host field whose plugin keeps the port in its own setting', () => {
+    expect(addressFieldError(pandaHost, '192.168.1.50:8080')).toBe('store.address_port_has_own_setting')
+  })
+
+  it('turns down a secure link there too, since it means port 443', () => {
+    expect(addressFieldError(pandaHost, 'https://192.168.1.50')).toBe('store.address_port_has_own_setting')
+  })
+
+  it('turns down the plain web port and a pasted link too, since the plugin writes the host as typed', () => {
+    expect(addressFieldError(pandaHost, '192.168.1.50:80')).toBe('store.address_port_has_own_setting')
+    expect(addressFieldError(pandaHost, 'http://PandaBreath.local/')).toBe('store.address_port_has_own_setting')
+  })
+
+  it('lets a bare host through whatever its case', () => {
+    expect(addressFieldError(pandaHost, ' PandaBreath.local ')).toBeNull()
+  })
+
+  it('turns down a backslash or an escape, which the parser reads as something else', () => {
+    expect(addressFieldError(pandaHost, '192.168.1.50\\8080')).toBe('store.address_port_has_own_setting')
+    expect(addressFieldError(pandaHost, 'Panda%42reath.local')).toBe('store.address_port_has_own_setting')
+  })
+
+  it('lets through a host the parser rewrites, since no port was typed', () => {
+    expect(addressFieldError(pandaHost, 'Küche-Panda.local')).toBeNull()
+    expect(addressFieldError(pandaHost, '192.168.001.050')).toBeNull()
+    expect(addressFieldError(pandaHost, '[fe80::1]')).toBeNull()
+  })
+
+  it('keeps a port in an address that has no port setting of its own', () => {
+    expect(addressFieldError(spoolmanServer, '192.168.1.50:8000')).toBeNull()
+  })
+
+  it('blocks the form when a host carries a port its plugin would ignore', () => {
+    expect(configAddressError(pandaBreathConfig, { PANDA_HOST: '192.168.1.50:8080', PANDA_PORT: '80' }))
+      .toBe('store.address_port_has_own_setting')
+  })
+})
+
+describe('addressFieldWebAddress', () => {
+  it('asks the host at the port the plugin is set to use', () => {
+    const pluginPort = pluginPortValue(pandaHost, { PANDA_PORT: '8080' })
+
+    expect(addressFieldWebAddress(pandaHost, '192.168.1.50', pluginPort)).toBe('http://192.168.1.50:8080')
+  })
+
+  it('falls back to the port setting default when the form does not show it', () => {
+    const pluginPort = pluginPortValue(pandaHost, {})
+
+    expect(addressFieldWebAddress(pandaHost, 'PandaBreath.local', pluginPort)).toBe('http://pandabreath.local:80')
+  })
+
+  it('asks over plain http even on 443, the way the plugin connects', () => {
+    expect(addressFieldWebAddress(pandaHost, '192.168.1.50', '443')).toBe('http://192.168.1.50:443')
+  })
+
+  it('reads a port default that arrives as a JSON number', () => {
+    const [numberDefaultHost] = domainConfig([
+      { key: 'PANDA_HOST', label: 'Host', type: 'text' },
+      { key: 'PANDA_PORT', label: 'Port', type: 'number', default: 8080 as unknown as string },
+    ]) ?? []
+
+    expect(addressFieldWebAddress(numberDefaultHost, '192.168.1.50', pluginPortValue(numberDefaultHost, {})))
+      .toBe('http://192.168.1.50:8080')
+  })
+
+  it('asks nothing while the port setting is empty', () => {
+    expect(addressFieldWebAddress(pandaHost, '192.168.1.50', '')).toBeNull()
+  })
+
+  it('asks nothing for a host that carries a port the plugin would ignore', () => {
+    expect(addressFieldWebAddress(pandaHost, '192.168.1.50:8080', '80')).toBeNull()
+  })
+
+  it('asks an address with no port setting at the port typed', () => {
+    expect(addressFieldWebAddress(spoolmanServer, '192.168.1.50:8000')).toBe('http://192.168.1.50:8000')
+  })
+})
+
+describe('tidiedAddress', () => {
+  const [pandaHostField] = domainConfig([
+    { key: 'PANDA_HOST', label: 'Host', type: 'text' },
+    { key: 'PANDA_PORT', label: 'Port', type: 'number', default: '80' },
+  ]) ?? []
+
+  it('cuts a pasted link with no port down to the host when the port has its own setting', () => {
+    expect(tidiedAddress(pandaHostField, 'https://PandaBreath.local/')).toBe('pandabreath.local')
+  })
+
+  it('keeps a written port, so the message can say where it belongs', () => {
+    expect(tidiedAddress(pandaHostField, 'http://192.168.1.50:8080/')).toBe('192.168.1.50:8080')
+  })
+
+  it('keeps the port of a link for a field without a port setting', () => {
+    expect(tidiedAddress({ key: 'SPOOLMAN_SERVER', label: 'Server', type: 'address', scope: 'global' }, 'https://spoolman.local/'))
+      .toBe('spoolman.local:443')
   })
 })

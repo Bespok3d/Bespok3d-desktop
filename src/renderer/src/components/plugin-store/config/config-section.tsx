@@ -53,8 +53,8 @@ function shownValue(t: TFunction, field: PluginConfigField, value: string, empty
   return value
 }
 
-function ConfigRow({ field, value, emptyLabel, editing, scope, scopeDisabledChoice, onEdit, onChange, onScopeChange, portClaim }: {
-  field: PluginConfigField; value: string; emptyLabel: string; editing: boolean
+function ConfigRow({ field, value, formValues, emptyLabel, editing, scope, scopeDisabledChoice, onEdit, onChange, onScopeChange, portClaim }: {
+  field: PluginConfigField; value: string; formValues: Record<string, string>; emptyLabel: string; editing: boolean
   scope?: ScopeChoice; scopeDisabledChoice?: ScopeChoice
   onEdit: () => void; onChange: (next: string) => void
   onScopeChange?: ScopeFlipHandler; portClaim?: PortClaim
@@ -67,7 +67,7 @@ function ConfigRow({ field, value, emptyLabel, editing, scope, scopeDisabledChoi
     <div className="config-field">
       <label>{field.label}</label>
       {editing && canEdit
-        ? <FieldInput field={field} value={value} onChange={onChange} />
+        ? <FieldInput field={field} value={value} formValues={formValues} onChange={onChange} />
         : (
           <button className="config-value" disabled={!canEdit} onClick={onEdit}>
             {shownValue(t, field, value, emptyLabel)}
@@ -192,6 +192,7 @@ export function PluginConfigSection({ fields, current, tier, appliedAt, installe
             key={field.key}
             field={field}
             value={shown[field.key] ?? ''}
+            formValues={shown}
             emptyLabel={emptyLabel}
             editing={editing}
             scope={scopes?.[field.key] ?? field.scope}

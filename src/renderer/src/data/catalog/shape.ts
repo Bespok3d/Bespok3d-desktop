@@ -3,7 +3,7 @@
 import type { Plugin, IndexEntry, CatalogPayload, Repository, PluginSource, SourceRow, MigrationTerms } from '../types'
 import type { Collection, CollectionEntry } from '../collections'
 import type { Catalog } from '../../env'
-import { withExplicitScope } from '../plugin-config'
+import { domainConfig } from '../plugin-config'
 import { isLocalRegistry } from './local-source'
 
 // The catalog is loaded from the generated index.json over IPC (data/catalog-context.tsx).
@@ -121,7 +121,7 @@ function entryToSource(variant: IndexEntry, labels: Record<string, string>): Plu
     local: isLocalRegistry(variant.registry_url),
     publishedAt: variant.published_at,
     downloadUrl: variant.download_url,
-    config: variant.config?.map(withExplicitScope),
+    config: domainConfig(variant.config),
     migration: migrationTermsOf(variant),
     description: variant.description,
     docUrl: fetchableDocUrl(variant.doc_url),
@@ -189,7 +189,7 @@ function entryToPlugin(entry: IndexEntry, labels: Record<string, string>): Plugi
     // The one place a legacy field (no `scope` key) becomes the strict domain shape: every path
     // into the renderer (published lists, the bundled dev index, sideloaded local packages) rides
     // this mapper, so absence never propagates past the wire.
-    config: entry.config?.map(withExplicitScope),
+    config: domainConfig(entry.config),
     minDaemonVersion: entry.min_daemon_version,
     systemPackage: entry.system_package === true,
     macros: entry.macros,

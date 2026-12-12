@@ -21,7 +21,7 @@ function Field({ start }: { start: string }) {
 
   return (
     <div className="config-field">
-      <AddressField field={SPOOLMAN_SERVER} value={value} onChange={setValue} />
+      <AddressField field={SPOOLMAN_SERVER} value={value} formValues={{}} onChange={setValue} />
     </div>
   )
 }

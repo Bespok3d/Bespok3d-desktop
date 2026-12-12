@@ -22,7 +22,7 @@ export function UrlField({ field, value, onChange }: {
   field: PluginConfigField; value: string; onChange: (next: string) => void
 }) {
   const { t } = useI18n()
-  const { checking, reach } = useServiceReach(value, addressAsTyped)
+  const { checking, reach } = useServiceReach(addressAsTyped(value))
 
   function pickScheme(scheme: string) {
     onChange(withScheme(value, scheme as ServiceScheme))

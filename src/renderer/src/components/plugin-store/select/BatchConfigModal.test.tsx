@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { setup } from '../../../test/harness'
 import { makePlugin } from '../../../test/fixtures'
 import { BatchConfigModal } from './BatchConfigModal'
+import { AddressCheckPrinterContext } from '../config/address-check-printer'
+import { domainConfig } from '../../../data/plugin-config'
 
 function noop() {}
 
@@ -79,5 +81,29 @@ describe('BatchConfigModal scope treatment', () => {
     expect(screen.getByRole('button', { name: 'This printer' })).toHaveClass('active')
     await user.click(screen.getByRole('button', { name: 'All printers' }))
     expect(onScopeChange).toHaveBeenCalledWith('SPOOLMAN_LOCATION', 'global')
+  })
+})
+
+describe('BatchConfigModal host checked at its own port', () => {
+  const pandaBreath = makePlugin({ id: 'panda-breath', title: 'Panda Breath', config: domainConfig([
+    { key: 'PANDA_HOST', label: 'Host', type: 'address', scope: 'global', required: true },
+    { key: 'PANDA_PORT', label: 'Port', type: 'number', scope: 'global', default: '80' },
+  ]) })
+
+  it('asks the printer at the port the printer already runs the plugin on', async () => {
+    const askPrinterToReach = vi.fn().mockResolvedValue({ asked: true, httpCode: 200 })
+    setup(
+      <AddressCheckPrinterContext.Provider value="printer-1">
+        <BatchConfigModal
+          plugins={[pandaBreath]} savedVars={{}} purpose="update" busy={false} onCancel={noop} onConfirm={noop}
+          knownValues={{ 'panda-breath': { PANDA_HOST: '192.0.2.50', PANDA_PORT: '8080' } }}
+        />
+      </AddressCheckPrinterContext.Provider>,
+      { b3d: { net: { askPrinterToReach } } },
+    )
+
+    await act(async () => { await new Promise((settled) => setTimeout(settled, 700)) })
+
+    expect(askPrinterToReach).toHaveBeenCalledWith('printer-1', 'http://192.0.2.50:8080')
   })
 })

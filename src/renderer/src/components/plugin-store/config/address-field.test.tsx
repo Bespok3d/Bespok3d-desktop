@@ -15,6 +15,9 @@ const en = makeT('en')
 
 const hostField: PluginConfigField = { key: 'PANDA_HOST', label: 'Host', type: 'address', scope: 'global' }
 
+// A host whose plugin keeps the port in a setting of its own, as the Panda Breath plugin does.
+const pairedHostField: PluginConfigField = { ...hostField, portSetting: { key: 'PANDA_PORT', default: '80' } }
+
 const SELECTED_PRINTER = 'printer-1'
 
 // The address is asked as soon as it stops changing, so a test waits out that pause instead of
@@ -34,7 +37,11 @@ function printerAnswers(httpCode: number | null) {
 }
 
 function fieldWith(address: string, onChange = vi.fn()) {
-  return <AddressField field={hostField} value={address} onChange={onChange} />
+  return <AddressField field={hostField} value={address} formValues={{}} onChange={onChange} />
+}
+
+function pairedFieldWith(address: string, formValues: Record<string, string>) {
+  return <AddressField field={pairedHostField} value={address} formValues={formValues} onChange={vi.fn()} />
 }
 
 function setupForPrinter(field: ReactElement, b3d: B3dOverrides) {
@@ -105,6 +112,28 @@ describe('AddressField', () => {
     await afterTypingPause()
 
     expect(container.querySelector('.config-error')?.textContent).toBe(en('store.address_unusable'))
+    expect(askPrinterToReach).not.toHaveBeenCalled()
+  })
+
+  it('asks the host at the port the plugin is set to use, never a fixed web port', async () => {
+    const askPrinterToReach = printerAnswers(200)
+    setupForPrinter(pairedFieldWith('192.0.2.50', { PANDA_PORT: '8080' }), { net: { askPrinterToReach } })
+
+    await afterTypingPause()
+
+    expect(askPrinterToReach).toHaveBeenCalledWith(SELECTED_PRINTER, 'http://192.0.2.50:8080')
+  })
+
+  it('says the port belongs in its own setting and never asks the printer about it', async () => {
+    const askPrinterToReach = printerAnswers(200)
+    const { container } = setupForPrinter(
+      pairedFieldWith('192.0.2.50:8000', { PANDA_PORT: '80' }),
+      { net: { askPrinterToReach } },
+    )
+
+    await afterTypingPause()
+
+    expect(container.querySelector('.config-error')?.textContent).toBe(en('store.address_port_has_own_setting'))
     expect(askPrinterToReach).not.toHaveBeenCalled()
   })
 })

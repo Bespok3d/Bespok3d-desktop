@@ -15,6 +15,10 @@ export interface ServiceAddress {
 const WEB_PORT = 80
 const SECURE_WEB_PORT = 443
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i
+// A scheme or path brings a slash (the parser reads a backslash as one too), a query or fragment its
+// mark, credentials an @, an escape a %, a port a trailing colon and digits; an IPv6 host keeps its
+// own colons inside brackets.
+const BESIDE_THE_HOST = /[/\\?#@%]|:\d*$/
 
 // URL handles the parts that are easy to get wrong (credentials, IPv6 brackets, case folding, path,
 // query, fragment), so a bare "host:port" is lent a scheme it never had just to go through the same
@@ -64,6 +68,17 @@ export function cleanServiceAddress(typed: string): string {
   return `${address.host}:${address.port}`
 }
 
+// The value put back into an address field when it is left. A field whose plugin keeps the port in
+// its own setting keeps only the host of a pasted link, unless a port was written in it: that one
+// stays, so the message says where it belongs instead of the port vanishing.
+export function tidiedAddress(field: PluginConfigField, typed: string): string {
+  if (!field.portSetting) return cleanServiceAddress(typed)
+  const url = parsedUrl(typed)
+  if (!url?.hostname) return typed.trim()
+
+  return url.port ? `${url.hostname}:${url.port}` : url.hostname
+}
+
 // The message key for a typed address that cannot be used, or null when it can. An empty field is
 // not an error here: whether it may be left empty is the `required` flag's business.
 export function serviceAddressError(typed: string): string | null {
@@ -71,6 +86,44 @@ export function serviceAddressError(typed: string): string | null {
   if (serviceAddress(typed)) return null
 
   return 'store.address_unusable'
+}
+
+// The message key for what was typed in an address field, or null when the plugin can use it. A
+// plugin that keeps the port in a setting of its own joins the two itself and writes the host as it
+// is, so anything beside the bare host (a port, a scheme, a path) ends up inside the host name and
+// nothing connects. Case does not count: the parser lowers it, the network ignores it.
+export function addressFieldError(field: PluginConfigField, typed: string): string | null {
+  const shapeError = serviceAddressError(typed)
+  if (shapeError || !field.portSetting || !typed.trim()) return shapeError
+
+  return isBareHost(typed) ? null : 'store.address_port_has_own_setting'
+}
+
+// True when the text is only a host name or IP: no scheme, path, query, credentials or port. Read
+// from the text itself, because the parser rewrites a valid host (punycode, short IPv4) and drops a
+// port it finds implied, so its output cannot tell what was typed.
+function isBareHost(typed: string): boolean {
+  return !BESIDE_THE_HOST.test(typed.trim())
+}
+
+// The port a host field's plugin will use, read from the form beside it; the setting's default when
+// the form does not show that setting.
+export function pluginPortValue(field: PluginConfigField, formValues: Record<string, string>): string | undefined {
+  if (!field.portSetting) return undefined
+
+  return formValues[field.portSetting.key] ?? field.portSetting.default
+}
+
+// The web address the printer is asked for an address field: the host at the plugin's own port when
+// it has one, the host and port typed otherwise, or null when there is nothing usable. Plain http
+// whatever the port, because a plugin that joins host and port itself connects plainly.
+export function addressFieldWebAddress(field: PluginConfigField, typed: string, pluginPort?: string): string | null {
+  if (!field.portSetting) return serviceWebAddress(typed)
+  const address = serviceAddress(typed)
+  if (!address || addressFieldError(field, typed) || !pluginPort?.trim()) return null
+  const hostAtPluginPort = serviceAddress(`${address.host}:${pluginPort.trim()}`)
+
+  return hostAtPluginPort && `http://${hostAtPluginPort.host}:${hostAtPluginPort.port}`
 }
 
 // The first unusable address across a config form, so install and reconfigure can be gated on it the
@@ -88,7 +141,7 @@ export function configAddressError(
 // Every other kind of field has no shape to be wrong about.
 function fieldShapeError(field: PluginConfigField, typed: string): string | null {
   if (field.type === 'url') return serviceUrlError(typed)
-  if (field.type === 'address') return serviceAddressError(typed)
+  if (field.type === 'address') return addressFieldError(field, typed)
 
   return null
 }

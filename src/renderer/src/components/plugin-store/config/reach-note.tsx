@@ -3,6 +3,7 @@
 import { useI18n } from '../../../i18n/context'
 
 export interface ServiceReach {
+  // The web address the printer was asked about.
   address: string
   answered: boolean
   // The http code it answered with, when the answer came back as one. An address nothing answers

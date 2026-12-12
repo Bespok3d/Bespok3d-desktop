@@ -220,7 +220,7 @@ as you touch the file.
 - `CollectionDetailPanel` (component) - [components/plugin-store/detail/CollectionDetailPanel.tsx](../src/renderer/src/components/plugin-store/detail/CollectionDetailPanel.tsx) - The collection detail modal: a brief readme, the member list with installed members marked, and one
 - `CollectionSection` (component) - [components/plugin-store/browse/CollectionSection.tsx](../src/renderer/src/components/plugin-store/browse/CollectionSection.tsx) - The leading "Collections" shelf at the top of the store (mirrors CategorySection). Each collection is
 - `FailedLists` (component) - [components/plugin-store/browse/FailedLists.tsx](../src/renderer/src/components/plugin-store/browse/FailedLists.tsx) - A list that failed to load takes its plugins out of the store without a trace, and the other lists
-- `FieldInput` (component) - [components/plugin-store/config/field-input.tsx](../src/renderer/src/components/plugin-store/config/field-input.tsx)
+- `FieldInput` (component) - [components/plugin-store/config/field-input.tsx](../src/renderer/src/components/plugin-store/config/field-input.tsx) - `formValues` are the plugin's other settings as the form holds them, for a field whose check
 - `FilterShoulder` (component) - [components/plugin-store/browse/FilterShoulder.tsx](../src/renderer/src/components/plugin-store/browse/FilterShoulder.tsx) - The left filter shoulder, opened by the funnel. Channels here is the explicit override that surfaces
 - `HistoryZone` (component) - [components/plugin-store/panel/install-log/history.tsx](../src/renderer/src/components/plugin-store/panel/install-log/history.tsx)
 - `InstallErrorModal` (component) - [components/plugin-store/panel/gates/InstallErrorModal.tsx](../src/renderer/src/components/plugin-store/panel/gates/InstallErrorModal.tsx)
@@ -275,7 +275,7 @@ as you touch the file.
 - `useReleasedDoc` (hook) - [components/plugin-store/panel/released-doc.ts](../src/renderer/src/components/plugin-store/panel/released-doc.ts) - A store page shows the words of the version it is offering. A plugin release publishes its README and
 - `useReportedDraft` (hook) - [components/plugin-store/config/use-reported-draft.ts](../src/renderer/src/components/plugin-store/config/use-reported-draft.ts) - The values the config form is editing, kept in front of whoever judges them. The detail panel reads
 - `useSelectMode` (hook) - [components/plugin-store/select/useSelectMode.ts](../src/renderer/src/components/plugin-store/select/useSelectMode.ts) - The pick state shared by the store's two mutually-exclusive batch modes (install-select and
-- `useServiceReach` (hook) - [components/plugin-store/config/use-service-reach.ts](../src/renderer/src/components/plugin-store/config/use-service-reach.ts) - Whether the address in the field answers the printer, asked again every time the address stops
+- `useServiceReach` (hook) - [components/plugin-store/config/use-service-reach.ts](../src/renderer/src/components/plugin-store/config/use-service-reach.ts) - Whether the web address behind a field answers the printer, asked again every time it stops
 - `useUpdateAll` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts) - Builds the batch update specs and hands them to the App-level handler, which runs a single
 
 ## Feature: settings

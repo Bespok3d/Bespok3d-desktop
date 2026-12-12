@@ -28,9 +28,12 @@ function requiredValuesUsable(plugin: Plugin, values: Record<string, string>): b
 // One selected plugin's config fields on the batch-capture screen. Reuses the same FieldInput (and,
 // when scope choices are threaded, the same ScopeControl) the per-plugin panel uses, so a field
 // renders identically here and there.
-function PluginConfigGroup({ plugin, values, scopes, onField, onScopeChange }: {
+function PluginConfigGroup({ plugin, values, installVars, scopes, onField, onScopeChange }: {
   plugin: Plugin
   values: Record<string, string>
+  // What the batch installs with beside the captured values, so a field checked against another
+  // setting (a host at its port) is checked against the one the install will use.
+  installVars: Record<string, string>
   scopes?: Record<string, ScopeChoice>
   onField: (key: string, value: string) => void
   onScopeChange?: (fieldKey: string, choice: ScopeChoice) => void
@@ -42,7 +45,7 @@ function PluginConfigGroup({ plugin, values, scopes, onField, onScopeChange }: {
         {requiredFields(plugin).map((field) => (
           <div key={field.key} className="config-field">
             <label>{field.label}{field.required && <span className="config-req" aria-hidden>*</span>}</label>
-            <FieldInput field={field} value={values[field.key] ?? ''} onChange={(next) => onField(field.key, next)} />
+            <FieldInput field={field} value={values[field.key] ?? ''} formValues={{ ...installVars, ...values }} onChange={(next) => onField(field.key, next)} />
             {scopes && onScopeChange && (
               <ScopeControl field={field} scope={scopes[field.key] ?? field.scope} onScopeChange={onScopeChange} />
             )}
@@ -87,7 +90,7 @@ export function BatchConfigModal({ plugins, savedVars, knownValues, purpose = 'i
       </div>
       <div className="batch-config-scroll">
         {plugins.map((plugin) => (
-          <PluginConfigGroup key={plugin.id} plugin={plugin} values={values[plugin.id] ?? {}} scopes={scopes} onField={(key, value) => setField(plugin.id, key, value)} onScopeChange={onScopeChange} />
+          <PluginConfigGroup key={plugin.id} plugin={plugin} values={values[plugin.id] ?? {}} installVars={{ ...savedVars, ...knownValues?.[plugin.id] }} scopes={scopes} onField={(key, value) => setField(plugin.id, key, value)} onScopeChange={onScopeChange} />
         ))}
       </div>
       <div className="batch-config-foot">

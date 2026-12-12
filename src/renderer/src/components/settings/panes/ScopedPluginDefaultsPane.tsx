@@ -14,6 +14,7 @@ import {
   localScopeKey,
   printerKeyFor,
   resolveFieldValue,
+  resolveFormValues,
   saveFieldValue,
   fieldIsPrinterScoped,
 } from '../../../data/plugin-vars'
@@ -182,6 +183,7 @@ function GlobalDefaultRow({ entry, label, targetPrinterKey, store }: {
           <FieldInput
             field={entry.field}
             value={sharedValue}
+            formValues={resolveFormValues(store.scopedVars, targetPrinterKey ?? undefined, entry.plugin.config ?? [])}
             onChange={(value) => store.onScopedVarsChange(saveFieldValue(store.scopedVars, GLOBAL_SCOPE, entry.field.key, value))}
           />
           <GlobalScopeSwitch entry={entry} targetPrinterKey={targetPrinterKey} sharedValue={sharedValue} store={store} />

@@ -6,8 +6,10 @@ import { Toggle } from '../../common/Toggle'
 import { AddressField } from './address-field'
 import { UrlField } from './url-field'
 
-export function FieldInput({ field, value, onChange }: {
-  field: PluginConfigField; value: string; onChange: (next: string) => void
+// `formValues` are the plugin's other settings as the form holds them, for a field whose check
+// depends on one of them (a host tried at the plugin's own port setting).
+export function FieldInput({ field, value, formValues, onChange }: {
+  field: PluginConfigField; value: string; formValues: Record<string, string>; onChange: (next: string) => void
 }) {
   if (field.type === 'toggle') {
     return <Toggle on={value === toggleOnValue(field)} onChange={(next) => onChange(next ? toggleOnValue(field) : toggleOffValue(field))} />
@@ -19,7 +21,7 @@ export function FieldInput({ field, value, onChange }: {
       </select>
     )
   }
-  if (field.type === 'address') return <AddressField field={field} value={value} onChange={onChange} />
+  if (field.type === 'address') return <AddressField field={field} value={value} formValues={formValues} onChange={onChange} />
   if (field.type === 'url') return <UrlField field={field} value={value} onChange={onChange} />
   const numeric = field.type === 'number' || field.type === 'http-port'
 

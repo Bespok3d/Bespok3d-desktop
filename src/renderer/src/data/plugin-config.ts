@@ -15,6 +15,13 @@ export type PluginConfigType = 'text' | 'number' | 'select' | 'toggle' | 'http-p
 // wire boundary (withExplicitScope, called by entryToPlugin), so absence never propagates past it.
 export type PluginConfigScope = 'global' | 'printer'
 
+// The setting that holds the port of a host field, for a plugin that keeps the two apart: the plugin
+// joins them itself, so the host field must not carry a port of its own.
+export interface PortSetting {
+  key: string
+  default?: string
+}
+
 export interface PluginConfigField {
   key: string
   label: string
@@ -31,6 +38,7 @@ export interface PluginConfigField {
   // Starts the setting from the name this computer gave the printer instead of `default`, which
   // stays for an app too old to know the word (resolved by pluginWithPrinterName).
   defaultFrom?: typeof PRINTER_NAME_DEFAULT
+  portSetting?: PortSetting
 }
 
 // A toggle saves the text its manifest names for on and off ("1" and "0", say); a manifest that names
@@ -45,15 +53,38 @@ export function toggleOffValue(field: PluginConfigField): string {
 
 // The wire shape of a config field as an index entry carries it: `scope` stays optional there
 // because published manifests predate the key. Normalized to the strict domain shape below.
-export type IndexConfigField = Omit<PluginConfigField, 'scope'> & { scope?: PluginConfigScope }
+export type IndexConfigField = Omit<PluginConfigField, 'scope' | 'portSetting'> & { scope?: PluginConfigScope }
 
 // Published manifests declare a server address as plain 'text', and a released plugin cannot be
 // edited from here, so the key endings we actually ship are what marks a field as an address. '_URL'
 // is left out on purpose: an Apprise URL is a whole URL by design and cleaning it would break it.
 const ADDRESS_KEY_ENDINGS = ['_SERVER', '_HOST', '_ADDRESS']
 
+function addressKeyEnding(key: string): string | undefined {
+  return ADDRESS_KEY_ENDINGS.find((ending) => key.toUpperCase().endsWith(ending))
+}
+
 function isAddressKey(key: string): boolean {
-  return ADDRESS_KEY_ENDINGS.some((ending) => key.toUpperCase().endsWith(ending))
+  return addressKeyEnding(key) !== undefined
+}
+
+// The port setting that goes with an address field, found the same way the address itself is: by the
+// key a released manifest already ships, PANDA_HOST beside PANDA_PORT.
+function portSettingOf(field: PluginConfigField, fields: PluginConfigField[]): PortSetting | undefined {
+  const ending = addressKeyEnding(field.key)
+  if (field.type !== 'address' || !ending) return undefined
+  const portKey = `${field.key.slice(0, -ending.length)}_PORT`.toUpperCase()
+  const portField = fields.find((candidate) => candidate.key.toUpperCase() === portKey)
+
+  if (!portField) return undefined
+
+  // A manifest default can arrive as a JSON number although the index type says text.
+  return { key: portField.key, default: portField.default === undefined ? undefined : String(portField.default) }
+}
+
+// Set from the list every time, so a manifest cannot pair a field the list itself does not pair.
+function withPortSetting(field: PluginConfigField, fields: PluginConfigField[]): PluginConfigField {
+  return { ...field, portSetting: portSettingOf(field, fields) }
 }
 
 function domainType(wireField: IndexConfigField): PluginConfigType {
@@ -70,4 +101,13 @@ function implicitScope(wireField: IndexConfigField): PluginConfigScope {
 
 export function withExplicitScope(wireField: IndexConfigField): PluginConfigField {
   return { ...wireField, scope: wireField.scope ?? implicitScope(wireField), type: domainType(wireField) }
+}
+
+// A manifest's whole config list in the domain shape: each field on its own, then each address field
+// told about the port setting beside it, which only the whole list knows.
+export function domainConfig(wireFields: IndexConfigField[] | undefined): PluginConfigField[] | undefined {
+  if (!wireFields) return undefined
+  const fields = wireFields.map(withExplicitScope)
+
+  return fields.map((field) => withPortSetting(field, fields))
 }

@@ -9,6 +9,7 @@ import type { PluginConfigField } from '../../../data/types'
 import {
   localScopeKey,
   resolveFieldValue,
+  resolveFormValues,
   saveFieldValue,
   clearFieldScope,
   clearAllPrinterScopes,
@@ -26,14 +27,14 @@ function SharedValueControls({ sharedValue, onOverride }: { sharedValue: string;
   )
 }
 
-function OverrideControls({ field, value, onChange, onClear }: {
-  field: PluginConfigField; value: string; onChange: (next: string) => void; onClear: () => void
+function OverrideControls({ field, value, formValues, onChange, onClear }: {
+  field: PluginConfigField; value: string; formValues: Record<string, string>; onChange: (next: string) => void; onClear: () => void
 }) {
   const { t } = useI18n()
 
   return (
     <>
-      <FieldInput field={field} value={value} onChange={onChange} />
+      <FieldInput field={field} value={value} formValues={formValues} onChange={onChange} />
       <Button variant="outline" size="sm" onClick={onClear}>{t('gen.defaults_use_shared')}</Button>
     </>
   )
@@ -83,6 +84,7 @@ export function PrinterDefaultRow({ entry, label, printerKey, store }: {
       <OverrideControls
         field={entry.field}
         value={overrideValue}
+        formValues={resolveFormValues(store.scopedVars, printerKey, entry.plugin.config ?? [])}
         onChange={(value) => store.onScopedVarsChange(saveFieldValue(store.scopedVars, overrideScopeKey, entry.field.key, value))}
         onClear={() => store.onScopedVarsChange(clearFieldScope(store.scopedVars, overrideScopeKey, entry.field.key))}
       />
