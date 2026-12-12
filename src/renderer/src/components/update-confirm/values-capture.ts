@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from 'react'
 import type { Plugin } from '../../data/types'
-import type { UpdateAllPlan } from '../plugin-store/migrations'
+import type { PluginMigration, UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
 import type { PendingUpdate } from '../batch-ops/pending-update'
+import { withLeavingPluginSettings } from '../batch-ops/migrate-op'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import type { PrinterVars } from '../../../../main/store/vars-to-send'
 import { batchPlugins, knownPluginValues, newOptionalByPlugin, shownSettings, pluginsToAskThePrinter, planWithCapturedValues } from './missing-values'
@@ -50,7 +51,21 @@ function heldValuesOf(answers: Record<string, PrinterAnswer>): HeldPluginValues 
   return Object.fromEntries(Object.entries(answers).filter(isHeldValues))
 }
 
-export async function valuesCaptureFor(pending: PendingUpdate, plan: UpdateAllPlan, catalogPlugins: Plugin[]): Promise<ValuesCapture> {
+// The leaving plugin's values go in before the step, so a setting it hands over is not asked again.
+// A read that fails leaves the migration as it was: the switch reads again when it runs and stops
+// there if the printer still will not answer, which is the visible failure it always had.
+function withCarriedSettings(printerId: string, migration: PluginMigration): Promise<PluginMigration> {
+  return withLeavingPluginSettings(printerId, migration).catch(() => migration)
+}
+
+async function planWithCarriedSettings(printerId: string, plan: UpdateAllPlan): Promise<UpdateAllPlan> {
+  const migrations = await Promise.all(plan.migrations.map((migration) => withCarriedSettings(printerId, migration)))
+
+  return { ...plan, migrations }
+}
+
+export async function valuesCaptureFor(pending: PendingUpdate, offeredPlan: UpdateAllPlan, catalogPlugins: Plugin[]): Promise<ValuesCapture> {
+  const plan = await planWithCarriedSettings(pending.printerId, offeredPlan)
   const specs = planSpecs(plan)
   const plugins = batchPlugins(specs, catalogPlugins)
   const answers = await printerAnswersFor(pending.printerId, pluginsToAskThePrinter(specs, plugins))
@@ -86,7 +101,7 @@ export function useValuesCapture(pending: PendingUpdate | null, catalogPlugins: 
     const found = await valuesCaptureFor(confirmed, plan, catalogPlugins).finally(() => releaseCheck(confirmed))
     if (latestPending.current !== confirmed) return
     if (found.plugins.length === 0) {
-      latestOnConfirm.current(plan)
+      latestOnConfirm.current(found.plan)
 
       return
     }

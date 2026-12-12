@@ -43,6 +43,24 @@ describe('UpdateConfirmGate', () => {
     expect(screen.queryByText(en('batch_config.update_body'))).not.toBeInTheDocument()
   })
 
+  // The leaving plugin's value is the user's own: carried before the step, it is not asked again, and
+  // nothing is left to carry when the batch runs that could overwrite a value typed in the step.
+  it('carries a takeover\'s setting from the leaving plugin instead of asking for it', async () => {
+    const takeover = { migratingPluginId: 'old-camera', comingOffThePrinter: true, arrivingSpecs: [{ pluginId: 'camera' }], settingsToCarry: { camera: ['CAMERA_FREEZE_RECOVERY'] } }
+    const pending = { printerId: PRINTER.id, plan: { updates: [], migrations: [takeover] } }
+    const pluginConfig = vi.fn((_printerId: string, pluginId: string) => Promise.resolve(pluginId === 'old-camera' ? { CAMERA_FREEZE_RECOVERY: '1' } : null))
+    const onConfirm = vi.fn()
+    const { user } = setup(
+      <UpdateConfirmGate pending={pending} printers={[PRINTER]} onConfirm={onConfirm} onCancel={vi.fn()} />,
+      { withCatalog: true, catalog: [CAMERA_ENTRY], b3d: { store: { pluginConfig } } },
+    )
+    await user.click(await screen.findByRole('button', { name: en('store.update_confirm.confirm') }))
+    await vi.waitFor(() => expect(onConfirm).toHaveBeenCalled())
+    const sentMigration = onConfirm.mock.calls[0][0].migrations[0]
+    expect(sentMigration.arrivingSpecs).toEqual([{ pluginId: 'camera', vars: { CAMERA_FREEZE_RECOVERY: '1' } }])
+    expect(sentMigration.settingsToCarry).toBeUndefined()
+  })
+
   it('brings the good news about a new optional setting before the update', async () => {
     const withNewOption = makeIndexEntry({
       ...CAMERA_ENTRY,
