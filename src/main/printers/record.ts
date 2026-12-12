@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ReleaseChannel } from '../settings'
+import type { PrinterAccess } from './ssh-login'
 import type { PackageTrust } from '../registry/model'
 import type { InstallLog, Endpoint, DriftReport, PrinterProblem, ConfigTruthRecords } from '@bespok3d/contract'
 
@@ -36,6 +37,8 @@ export interface PrinterRecord extends ConfigTruthRecords {
   customSshCredentials?: boolean
   // The SSH port of the owner's own login, saved by the enrollment that logged in with it.
   sshPort?: number
+  // How the owner's own login logs in and becomes root, saved by the enrollment that used it.
+  sshAccess?: PrinterAccess
   installedIds: string[]
   // The installed plugins the printer has switched OFF: on disk, listed in `installedIds`, providing
   // nothing. Read from `/capabilities` on every probe so the app answers "is this dependency there?"

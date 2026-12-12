@@ -32,6 +32,7 @@ const RATION_SPENT = { 'x-ratelimit-remaining': '0' }
 const CACHED_ETAG = 'W/"fixture-etag"'
 const FIXTURE_BYTES = `${JSON.stringify({ schema_version: 1, name: 'Fixture List', publisher: 'PLACEHOLDER', updated: '2026-01-01', plugins: [] })}\n`
 const REPUBLISHED_BYTES = FIXTURE_BYTES.replace('Fixture List', 'Republished List')
+const EXPIRED_BYTES = `${JSON.stringify({ schema_version: 1, name: 'Expired List', publisher: 'PLACEHOLDER', updated: '2019-01-01', expires: '2020-01-01T00:00:00Z', plugins: [] })}\n`
 
 interface ServedAnswer {
   status: number
@@ -184,6 +185,21 @@ describe('a ladder that serves nothing keeps the failure the user can act on', (
     servedBy({ [RAW_FILE_URL]: answer(403, '', RATION_SPENT) })
 
     await expect(fetchGitHostRegistry(refTo(GITHUB_SCHEME_URL))).rejects.toMatchObject({ reason: 'ratelimited' })
+  })
+})
+
+describe('a copy past its end date on one avenue does not hide a current copy on the next', () => {
+  it('skips the expired release asset and loads the current file on main', async () => {
+    servedBy({ [RELEASE_ASSET_URL]: answer(200, EXPIRED_BYTES), [RAW_FILE_URL]: answer(200, FIXTURE_BYTES) })
+    const fetched = await fetchGitHostRegistry(refTo(GITHUB_SCHEME_URL))
+
+    expect(fetched.index.name).toBe('Fixture List')
+  })
+
+  it('names the list out of date when no avenue holds a current copy', async () => {
+    servedBy({ [RELEASE_ASSET_URL]: answer(200, EXPIRED_BYTES) })
+
+    await expect(fetchGitHostRegistry(refTo(GITHUB_SCHEME_URL))).rejects.toMatchObject({ reason: 'expired' })
   })
 })
 

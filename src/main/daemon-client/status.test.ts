@@ -29,6 +29,10 @@ vi.mock('../printers', () => {
   }
 })
 vi.mock('../mdns/arp', () => ({ macForIp: vi.fn().mockReturnValue(undefined) }))
+// The adapters this build registers, as parseCaps sees them when it keys the jinni version by package.
+vi.mock('../adapters/catalogue', () => ({
+  listAdapters: () => [{ id: 'klipper-generic', jinniPackage: 'bespok3d-jinni-klipper-linux' }],
+}))
 
 import {
   summarizeDrift, dedupeEndpoints, parseCaps, daemonNeedsUpdate, assertDaemonVersion,
@@ -102,20 +106,6 @@ describe('parseCaps', () => {
     expect(parsed.jinniVersion).toBe('0.1.1')
   })
 
-  // The daemon is on the printer but is not in the plugin list it reports, so without this the store
-  // has no version for it and its card offers to install the daemon that is answering the request.
-  it('carries the running daemon version as machinery, keyed by its package name', () => {
-    const parsed = parseCaps({ installed: {}, adapter: 'snapmaker-u1' } as never, { ip: '192.0.2.5', daemonVersion: '0.12.23' })
-
-    expect(parsed.machineryVersions).toEqual({ 'bespok3d-daemon': '0.12.23' })
-  })
-
-  it('reports no machinery version for a printer whose daemon version is not known yet', () => {
-    const parsed = parseCaps({ installed: {}, adapter: 'snapmaker-u1' } as never, { ip: '192.0.2.5' })
-
-    expect(parsed.machineryVersions).toEqual({})
-  })
-
   it('tolerates a legacy installed list (no versions) by mapping ids to empty strings', () => {
     const parsed = parseCaps({ installed: ['spoolman', 'rfid-ntag'] } as never, { ip: '192.0.2.5' })
     expect(parsed.installedIds).toEqual(['spoolman', 'rfid-ntag'])
@@ -135,6 +125,32 @@ describe('parseCaps', () => {
 
     expect(parsed.installedFingerprints).toEqual({})
     expect(parsed.machineryFingerprints).toEqual({})
+  })
+})
+
+describe('parseCaps machinery versions', () => {
+  // The daemon is on the printer but is not in the plugin list it reports, so without this the store
+  // has no version for it and its card offers to install the daemon that is answering the request.
+  it('carries the running daemon version as machinery, keyed by its package name', () => {
+    const parsed = parseCaps({ installed: {}, adapter: 'snapmaker-u1' } as never, { ip: '192.0.2.5', daemonVersion: '0.12.23' })
+
+    expect(parsed.machineryVersions).toEqual({ 'bespok3d-daemon': '0.12.23' })
+  })
+
+  // The klipper-linux jinni answers 'klipper-linux' (its code base, not a registered id) if its layout
+  // file is ever missing. The record still knows what the printer was enrolled as, and that is what
+  // keys the jinni version; without it the store would offer to install the jinni already running.
+  it('keys the jinni version by the adapter the record was enrolled under when the printer names an unregistered one', () => {
+    const caps = { installed: {}, adapter: 'klipper-linux', jinni_version: '0.2.0' } as never
+    const parsed = parseCaps(caps, { ip: '10.0.0.5', daemonVersion: '0.14.1', adapter: 'klipper-generic' })
+
+    expect(parsed.machineryVersions).toEqual({ 'bespok3d-daemon': '0.14.1', 'bespok3d-jinni-klipper-linux': '0.2.0' })
+  })
+
+  it('reports no machinery version for a printer whose daemon version is not known yet', () => {
+    const parsed = parseCaps({ installed: {}, adapter: 'snapmaker-u1' } as never, { ip: '192.0.2.5' })
+
+    expect(parsed.machineryVersions).toEqual({})
   })
 })
 

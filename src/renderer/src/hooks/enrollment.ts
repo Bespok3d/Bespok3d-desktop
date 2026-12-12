@@ -5,16 +5,13 @@ import { mainProcessMessage } from '../utils/errorMessage'
 import type { Printer } from '../data/types'
 import { somePluginNotPutBack } from '../utils/plugins-left-off'
 import type { BatchResult } from '../../../main/daemon-client/batch-result'
+import type { PrinterLogin } from '../../../main/printers/ssh-login'
 
-export interface SshCredentials {
-  user: string
-  password: string
-  port: number
-}
+export type { PrinterLogin } from '../../../main/printers/ssh-login'
 
 export type EnrollPhase = 'credentials' | 'enrolling' | 'success' | 'failed' | 'cancelled'
 
-type SshLifecycleOp = (printerId: string, ip: string, user: string, password: string, port: number) => Promise<void>
+type SshLifecycleOp = (printerId: string, ip: string, login: PrinterLogin) => Promise<void>
 
 export interface EnrollState {
   phase: EnrollPhase
@@ -74,8 +71,8 @@ function tellOfPluginsLeftOff(onPluginsLeftOff?: (reapplied: BatchResult) => voi
 // feed, so they are all the one shape: name the op, get the starter that runs it on this printer.
 function sshLifecycleStarters(printer: Printer, startOp: (invoke: () => Promise<void>) => void, forced: boolean, onPluginsLeftOff?: (reapplied: BatchResult) => void) {
   const printers = window.b3d.printers
-  function starterFor(op: SshLifecycleOp): (creds: SshCredentials) => void {
-    return (creds) => startOp(() => op(printer.id, printer.ip, creds.user, creds.password, creds.port))
+  function starterFor(op: SshLifecycleOp): (login: PrinterLogin) => void {
+    return (login) => startOp(() => op(printer.id, printer.ip, login))
   }
   function reactivateThenTellOfPluginsLeftOff(...opArguments: Parameters<SshLifecycleOp>): Promise<void> {
     return printers.reactivate(...opArguments).then(tellOfPluginsLeftOff(onPluginsLeftOff))
@@ -85,10 +82,10 @@ function sshLifecycleStarters(printer: Printer, startOp: (invoke: () => Promise<
     startDeactivate: starterFor(printers.deactivate),
     startReactivate: starterFor(reactivateThenTellOfPluginsLeftOff),
     startUninstall: starterFor(printers.uninstall),
-    startUninstallWithData: (creds: SshCredentials) => startOp(() => printers.uninstall(printer.id, printer.ip, creds.user, creds.password, creds.port, true)),
+    startUninstallWithData: (login: PrinterLogin) => startOp(() => printers.uninstall(printer.id, printer.ip, login, true)),
     startReboot: starterFor(printers.reboot),
     // Repair is the one op on this list the Force menu launches, so it is the one that carries the flag.
-    startRepair: (creds: SshCredentials) => startOp(() => printers.repair(printer.id, printer.ip, creds.user, creds.password, creds.port, forced)),
+    startRepair: (login: PrinterLogin) => startOp(() => printers.repair(printer.id, printer.ip, login, forced)),
     startUpdateDaemon: starterFor(printers.updateDaemon),
     startUpdateJinni: starterFor(printers.updateJinni),
   }
@@ -134,14 +131,14 @@ export function useEnrollment(printer: Printer, forced = false, onPluginsLeftOff
     setState({ phase: 'enrolling', latestEvent: null })
     invoke().catch((error) => setState((prev) => afterOpFailure(prev, error)))
   }
-  function startEnrollment(creds: SshCredentials): void {
-    startOp(() => printers.enroll(printer.id, printer.ip, printer.adapter, creds.user, creds.password, creds.port, undefined, forced))
+  function startEnrollment(login: PrinterLogin): void {
+    startOp(() => printers.enroll(printer.id, printer.ip, printer.adapter, login, undefined, forced))
   }
   // A retry waits on the printer exactly as the first try did, so it starts the same way: the step it
   // failed on goes off screen with it. Keeping that step there told the modal a printer had answered,
   // and the watch that offers the way out never started.
-  function retryFrom(stepId: string, creds: SshCredentials): void {
-    startOp(() => printers.enroll(printer.id, printer.ip, printer.adapter, creds.user, creds.password, creds.port, stepId, forced))
+  function retryFrom(stepId: string, login: PrinterLogin): void {
+    startOp(() => printers.enroll(printer.id, printer.ip, printer.adapter, login, stepId, forced))
   }
   function reset(): void {
     setState({ phase: 'credentials', latestEvent: null })

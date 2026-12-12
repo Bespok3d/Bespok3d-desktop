@@ -1,34 +1,15 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Readable } from 'stream'
+import { Client, type SFTPWrapper } from 'ssh2'
 
-import { Client, type ClientChannel, type SFTPWrapper } from 'ssh2'
+import { runExec, runExecWithInput } from './ssh-channel'
+import { makeEscalatedSession } from './ssh-escalated-session'
+import { loginAuth, type LoginAuth } from './ssh-key'
+import { checkEscalationSecrets, rootCommandRunner } from './ssh-root'
+import type { SshConnectOptions, SshSession } from './ssh-session'
 
-// Single-quote a value for safe use inside a POSIX shell command (`exec` runs through a shell on the
-// device). Use this for ANY path or value interpolated into an `exec` string that is not a fixed
-// literal, so a stray quote, space, or `;` cannot break out of the command.
-export function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, "'\\''")}'`
-}
-
-export interface SshSession {
-  host: string
-  exec: (cmd: string) => Promise<string>
-  // The same command with `input` piped to its stdin, ended when `input` ends: how many files travel to
-  // the printer as one stream instead of one transfer each.
-  execWithInput: (cmd: string, input: Readable) => Promise<string>
-  getContent: (remotePath: string) => Promise<string>
-  putContent: (remotePath: string, content: string) => Promise<void>
-  putBytes: (remotePath: string, data: Buffer) => Promise<void>
-  close: () => void
-}
-
-export interface SshConnectOptions {
-  host: string
-  port: number
-  user: string
-  password: string
-}
+export { shellQuote } from './ssh-shell-quote'
+export type { SshConnectOptions, SshSession }
 
 function openSftp(client: Client): Promise<SFTPWrapper> {
   return new Promise((resolve, reject) => {
@@ -58,48 +39,6 @@ function writeRemoteBytes(sftp: SFTPWrapper, remotePath: string, data: Buffer): 
   })
 }
 
-function openExecChannel(client: Client, cmd: string): Promise<ClientChannel> {
-  return new Promise((resolve, reject) => {
-    client.exec(cmd, (execError, stream) => execError ? reject(execError) : resolve(stream))
-  })
-}
-
-function commandOutput(stream: ClientChannel): Promise<string> {
-  return new Promise((resolve, reject) => {
-    var stdout = ''
-    var stderr = ''
-    stream.on('data', (data: Buffer) => { stdout += data.toString() })
-    stream.stderr.on('data', (data: Buffer) => { stderr += data.toString() })
-    stream.on('close', (code: number) => {
-      if (code !== 0) {
-        reject(new Error(stderr.trim() || `Command exited with code ${code}`))
-      } else {
-        resolve(stdout)
-      }
-    })
-  })
-}
-
-async function runExec(client: Client, cmd: string): Promise<string> {
-  return commandOutput(await openExecChannel(client, cmd))
-}
-
-// A failing input closes the channel, so the remote command sees a cut stream and fails rather than
-// taking a truncated one for the whole.
-async function runExecWithInput(client: Client, cmd: string, input: Readable): Promise<string> {
-  const stream = await openExecChannel(client, cmd)
-  const output = commandOutput(stream)
-  const inputFailure = new Promise<never>((_, reject) => {
-    input.on('error', (inputError) => {
-      stream.destroy()
-      reject(inputError)
-    })
-  })
-  input.pipe(stream)
-
-  return Promise.race([output, inputFailure])
-}
-
 // One SFTP channel per connection, opened once and reused for every transfer. Opening a fresh channel
 // per file leaked channels (each stays open until the connection ends, so deploying the multi-file
 // daemon exhausted the server's MaxSessions) and paid a channel-open + subsystem handshake round-trip
@@ -124,45 +63,23 @@ function makeSession(client: Client, host: string): SshSession {
   }
 }
 
-export function createPersistentSession(getOpts: () => SshConnectOptions): SshSession {
-  const state = { current: null as SshSession | null }
+function sessionFor(client: Client, opts: SshConnectOptions): SshSession {
+  const escalation = opts.access?.escalation ?? 'none'
+  if (escalation === 'none') return makeSession(client, opts.host)
 
-  async function getOrConnect(): Promise<SshSession> {
-    if (!state.current) state.current = await connect(getOpts())
-
-    return state.current
-  }
-
-  async function attempt<T>(fn: (inner: SshSession) => Promise<T>): Promise<T> {
-    try {
-      return await fn(await getOrConnect())
-    } catch (connectionError) {
-      state.current = null
-      throw connectionError
-    }
-  }
-
-  return {
-    host: getOpts().host,
-    exec: (cmd) => attempt((inner) => inner.exec(cmd)),
-    execWithInput: (cmd, input) => attempt((inner) => inner.execWithInput(cmd, input)),
-    getContent: (path) => attempt((inner) => inner.getContent(path)),
-    putContent: (path, content) => attempt((inner) => inner.putContent(path, content)),
-    putBytes: (path, data) => attempt((inner) => inner.putBytes(path, data)),
-    close: () => { state.current?.close(); state.current = null },
-  }
+  return makeEscalatedSession(client, opts.host, rootCommandRunner(client, opts))
 }
 
-export function connect(opts: SshConnectOptions): Promise<SshSession> {
+function openClient(opts: SshConnectOptions, auth: LoginAuth): Promise<SshSession> {
   return new Promise((resolve, reject) => {
     const client = new Client()
-    client.on('ready', () => resolve(makeSession(client, opts.host)))
+    client.on('ready', () => resolve(sessionFor(client, opts)))
     client.on('error', reject)
     client.connect({
       host: opts.host,
       port: opts.port,
       username: opts.user,
-      password: opts.password,
+      ...auth,
       readyTimeout: 15000,
       hostVerifier: () => true,
       algorithms: {
@@ -178,4 +95,10 @@ export function connect(opts: SshConnectOptions): Promise<SshSession> {
       },
     })
   })
+}
+
+export async function connect(opts: SshConnectOptions): Promise<SshSession> {
+  checkEscalationSecrets(opts)
+
+  return openClient(opts, await loginAuth(opts))
 }

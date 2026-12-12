@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useRef } from 'react'
 import type { Printer } from '../../data/types'
-import type { SshCredentials, EnrollPhase } from '../../hooks/enrollment'
+import type { PrinterLogin, EnrollPhase } from '../../hooks/enrollment'
 import { usePrintState } from '../plugin-store/usePrintState'
 import type { EnrollMode } from './index'
 import { isRemovalMode } from './removal-modes'
@@ -30,14 +30,14 @@ export function postOpReboot(mode: EnrollMode, printerBusyPrinting: boolean): Po
 // so Done means the printer is back. Removal has already shown its own success screen, and the progress
 // subscription only listens while an op is running, so that one goes straight down the IPC and leaves
 // the screen standing. Either way the app is told to expect the printer to drop off and come back.
-export function postOpRebootCalls(printer: Printer, startReboot: (creds: SshCredentials) => void, onExpectedRestart?: (printerId: string) => void) {
-  function rebootAndWatchIt(creds: SshCredentials) {
+export function postOpRebootCalls(printer: Printer, startReboot: (login: PrinterLogin) => void, onExpectedRestart?: (printerId: string) => void) {
+  function rebootAndWatchIt(login: PrinterLogin) {
     if (onExpectedRestart) onExpectedRestart(printer.id)
-    startReboot(creds)
+    startReboot(login)
   }
-  function rebootWithoutTakingOverTheScreen(creds: SshCredentials) {
+  function rebootWithoutTakingOverTheScreen(login: PrinterLogin) {
     if (onExpectedRestart) onExpectedRestart(printer.id)
-    window.b3d.printers.reboot(printer.id, printer.ip, creds.user, creds.password, creds.port)
+    window.b3d.printers.reboot(printer.id, printer.ip, login, printer.adapter)
       .catch((error) => console.error('[enroll] the reboot after removing bespok3d failed', error))
   }
 
@@ -48,9 +48,9 @@ interface PostOpRebootPlan {
   printer: Printer
   mode: EnrollMode
   phase: EnrollPhase
-  credentials: SshCredentials
-  startReboot: (creds: SshCredentials) => void
-  rebootWithoutTakingOverTheScreen: (creds: SshCredentials) => void
+  credentials: PrinterLogin
+  startReboot: (login: PrinterLogin) => void
+  rebootWithoutTakingOverTheScreen: (login: PrinterLogin) => void
 }
 
 export interface PostOpRebootState {

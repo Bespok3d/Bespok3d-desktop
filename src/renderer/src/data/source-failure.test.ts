@@ -42,6 +42,11 @@ describe('an empty store names the thing that went wrong', () => {
     expect(emptyStoreReason(false, [failedSource('empty')])).toBe('empty')
   })
 
+  it('calls a list past its signed end date out of date, and never offers a sign-in for it', () => {
+    expect(emptyStoreReason(false, [failedSource('expired')])).toBe('expired')
+    expect(offersSignIn('expired')).toBe(false)
+  })
+
   it('says nothing is available when every source loaded and brought no plugins', () => {
     expect(emptyStoreReason(false, [loadedSource()])).toBe('none')
   })

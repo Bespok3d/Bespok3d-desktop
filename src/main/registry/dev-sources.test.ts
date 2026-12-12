@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { mkdtempSync, mkdirSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -9,6 +9,7 @@ import { devSourcesRoot, devSourcePath } from './dev-sources'
 const savedEnv = process.env.B3D_DEV_SOURCES
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   if (savedEnv === undefined) delete process.env.B3D_DEV_SOURCES
   else process.env.B3D_DEV_SOURCES = savedEnv
 })
@@ -19,6 +20,14 @@ describe('devSourcesRoot', () => {
     expect(devSourcesRoot()).toBeUndefined()
     process.env.B3D_DEV_SOURCES = ''
     expect(devSourcesRoot()).toBeUndefined()
+  })
+
+  it('is undefined in a packaged build even when the variable is set', async () => {
+    process.env.B3D_DEV_SOURCES = '/work/bespok3d-dev'
+    vi.stubGlobal('__B3D_DEV_SOURCES__', false)
+    vi.resetModules()
+    const packagedBuild = await import('./dev-sources')
+    expect(packagedBuild.devSourcesRoot()).toBeUndefined()
   })
 
   it('returns the workspace root when set', () => {

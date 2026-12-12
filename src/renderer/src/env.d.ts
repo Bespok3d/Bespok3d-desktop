@@ -22,7 +22,7 @@ declare global {
 
   // Wire and main-process types the renderer also names directly (not only through window.b3d). Each
   // is aliased from its single source, so an ambient name can never drift from the shape it mirrors.
-  type AdapterInfo = import('../../main/adapter-loader').AdapterInfo
+  type AdapterInfo = import('../../main/adapters/catalogue').AdapterInfo
   type EnrollmentLog = import('../../main/printers').EnrollmentLog
   type EnrollmentLogStep = import('../../main/printers').EnrollmentLogStep
   type EnrollProgressEvent = import('../../main/enrollment').EnrollProgressEvent

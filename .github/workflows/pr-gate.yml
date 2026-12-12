@@ -43,6 +43,11 @@ jobs:
       - name: Install the REUSE licence linter
         run: pipx install 'reuse[charset-normalizer]'
 
+      # The SSH login-shell tests run every root command through each shell a printer user may log
+      # in with, and skip a shell that is not installed. The runner image ships only sh, dash and bash.
+      - name: Install the login shells the SSH tests cover
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends csh tcsh ksh zsh fish
+
       - name: Run the gate
         working-directory: Bespok3d-desktop
         run: bash scripts/check.sh

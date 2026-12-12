@@ -13,7 +13,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { buildHarness } from './build-harness'
 import type { ProbeOutcome } from './escape-probes'
-import { HARNESS_RUN_LIMIT_MS, runHarness, type HarnessReport } from './run-harness'
+import { runHarness, type HarnessReport } from './run-harness'
+import { harnessRunLimitMs } from './run-limits'
 import type { HarnessMode, ScenarioReport } from './scenarios'
 
 interface EscapeLog {
@@ -32,7 +33,7 @@ const HARNESS_CAN_RUN = process.platform === 'darwin' || process.env.B3D_SANDBOX
 const HARNESS_MODES: HarnessMode[] = ['sandboxed', 'no-sandbox', 'sandbox-env-off']
 const SANDBOX_OFF_MODES: HarnessMode[] = ['no-sandbox', 'sandbox-env-off']
 const HARNESS_BUILD_LIMIT_MS = 120_000
-const HARNESS_SETUP_LIMIT_MS = HARNESS_BUILD_LIMIT_MS + HARNESS_MODES.length * HARNESS_RUN_LIMIT_MS
+const HARNESS_SETUP_LIMIT_MS = HARNESS_MODES.reduce((totalMs, mode) => totalMs + harnessRunLimitMs(mode), HARNESS_BUILD_LIMIT_MS)
 const PRINTER_HOST = '192.0.2.10'
 const BOARD_SERIAL_CALL = "exec tr -d '\\000' < /proc/device-tree/serial-number 2>/dev/null || true"
 // Every job first reads who its printer is: the name, then the board serial.

@@ -40,6 +40,12 @@ describe('lastListedNames', () => {
     expect(await lastListedNames(REF)).toBeNull()
   })
 
+  it('still gives the names when the saved copy is past its end date', async () => {
+    const expiredBytes = JSON.stringify({ ...JSON.parse(CACHED_BYTES), expires: '2000-01-01T00:00:00Z' })
+    withCache([[LIST_URL, cachedEntry(expiredBytes)]])
+    expect(await lastListedNames(REF)).toEqual(['Camera', 'spool-tracker'])
+  })
+
   it('gives null when the saved copy does not parse as a list', async () => {
     withCache([[LIST_URL, cachedEntry('<html>captive portal</html>')]])
     expect(await lastListedNames(REF)).toBeNull()

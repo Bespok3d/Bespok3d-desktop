@@ -6,7 +6,7 @@ import { screen, within } from '@testing-library/react'
 import { setup } from '../../test/harness'
 import { makeT } from '../../i18n'
 import { addRebootNotice, rebootNotices, removeRebootNotice } from '../../data/active-watch/reboot-notices'
-import { makeCatalogPayload, makeIndexEntry } from '../../test/fixtures'
+import { makeAdapterInfo, makeCatalogPayload, makeIndexEntry } from '../../test/fixtures'
 import type { IndexEntry, SourceRow } from '../../data/types'
 import { NotificationCenter } from './NotificationCenter'
 
@@ -16,13 +16,14 @@ function authFailedSource(): SourceRow {
 
 const en = makeT('en')
 
-function renderCenter(sources: SourceRow[], plugins: IndexEntry[] = [], installedVersions: Record<string, string> = {}, installedSources: Record<string, string> = {}) {
+function renderCenter(sources: SourceRow[], plugins: IndexEntry[] = [], installedVersions: Record<string, string> = {}, installedSources: Record<string, string> = {}, adapters: AdapterInfo[] = []) {
   const onOpenSettings = vi.fn()
   const onOpenPlugin = vi.fn()
   const payload = makeCatalogPayload(plugins, { sources })
+  const printers = { adaptersList: vi.fn().mockResolvedValue(adapters) }
   const rendered = setup(
     <NotificationCenter onOpenSettings={onOpenSettings} onOpenPlugin={onOpenPlugin} installedVersions={installedVersions} installedSources={installedSources} />,
-    { withCatalog: true, b3d: { registry: { catalog: vi.fn().mockResolvedValue(payload) } } },
+    { withCatalog: true, b3d: { registry: { catalog: vi.fn().mockResolvedValue(payload) }, printers } },
   )
 
   return { ...rendered, onOpenSettings, onOpenPlugin }
@@ -151,5 +152,50 @@ describe('the notice of a printer that restarted itself', () => {
     await user.click(await screen.findByRole('button', { name: /notifications/i }))
     await user.click(await screen.findByRole('button', { name: /^dismiss$/i }))
     expect(await screen.findByText(/all caught up/i)).toBeInTheDocument()
+  })
+})
+
+const U1_UPDATE = makeAdapterInfo({ id: 'snapmaker-u1', title: 'Snapmaker U1', version: '1.2.0', offer: { kind: 'update', version: '1.3.0' } })
+
+describe('the notice of an adapter update', () => {
+  it('swaps the adapter only when the user presses the update button', async () => {
+    const { user, b3d } = renderCenter([], [], {}, {}, [U1_UPDATE])
+    await user.click(await screen.findByRole('button', { name: /notifications/i }))
+    expect(b3d.printers.adapterApplyOffer).not.toHaveBeenCalled()
+
+    await user.click(await screen.findByRole('button', { name: en('notif.adapter_update.action', { name: 'Snapmaker U1' }) }))
+    expect(b3d.printers.adapterApplyOffer).toHaveBeenCalledWith('snapmaker-u1')
+  })
+
+  it('cannot be dismissed, so the user always gets the final say', async () => {
+    const { user } = renderCenter([], [], {}, {}, [U1_UPDATE])
+    await user.click(await screen.findByRole('button', { name: /notifications/i }))
+
+    expect(await screen.findByText(en('notif.adapter_update.title', { name: 'Snapmaker U1' }))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^dismiss$/i })).toBeNull()
+  })
+})
+
+function renderFailingUpdate() {
+  const printers = { adaptersList: vi.fn().mockResolvedValue([U1_UPDATE]), adapterApplyOffer: vi.fn().mockRejectedValue(new Error('offline')) }
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+  return setup(<NotificationCenter onOpenSettings={vi.fn()} onOpenPlugin={vi.fn()} installedVersions={{}} installedSources={{}} />, {
+    withCatalog: true,
+    b3d: { registry: { catalog: vi.fn().mockResolvedValue(makeCatalogPayload([])) }, printers },
+  })
+}
+
+describe('a failed press on an adapter update', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('tells the user the adapter was not changed and keeps the update to press again', async () => {
+    const { user } = renderFailingUpdate()
+    await user.click(await screen.findByRole('button', { name: /notifications/i }))
+    await user.click(await screen.findByRole('button', { name: en('notif.adapter_update.action', { name: 'Snapmaker U1' }) }))
+    await user.click(await screen.findByRole('button', { name: /notifications/i }))
+
+    expect(await screen.findByText(en('notif.adapter_apply_failed.title', { name: 'Snapmaker U1' }))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: en('notif.adapter_update.action', { name: 'Snapmaker U1' }) })).toBeInTheDocument()
   })
 })

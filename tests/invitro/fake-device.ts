@@ -1,16 +1,17 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { execFileSync } from 'child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { dirname, join, resolve } from 'path'
 import { Client } from 'ssh2'
 import { createServer } from 'net'
-import { DAEMON_PACKAGE, ADAPTER_JINNI_PACKAGE } from '@adapters/snapmaker-u1/client/packages'
 import type { Socket } from 'net'
 import { connect, shellQuote } from '../../src/main/ssh'
 import type { SshSession } from '../../src/main/ssh'
 import { openBundledPackage } from '../../src/main/store/bundled-package'
+import { openBundledAdapter } from '../../src/main/adapters'
+import { DAEMON_PACKAGE } from '../../src/main/daemon-client/version'
 import { loadFixture } from '../../src/main/testkit/fixture'
 import type { ResolvedFixture } from '../../src/main/testkit/fixture'
 
@@ -20,6 +21,7 @@ const DAEMON_PORT = 4269
 // honest: those tests can only go green by deploying, never by finding this copy.
 const DEVICE_DAEMON_DIR = '/daemon'
 const DEVICE_VENV = '/opt/bespok3d-venv'
+const ADAPTER_JINNI_DIR = 'files/jinni'
 
 // The generic fake-device harness: start the base container, drive it with the app's REAL ssh transport,
 // apply an adapter's declared firmware skeleton, tear down. Nothing here knows any specific device; the
@@ -133,29 +135,46 @@ export function startDaemonDevice(sshPort: number): string {
   return runDockerDevice(args, 10)
 }
 
+function stageFile(stagingDir: string, payloadPath: string, payloadBytes: Uint8Array): void {
+  const stagedPath = join(stagingDir, payloadPath)
+  mkdirSync(dirname(stagedPath), { recursive: true })
+  writeFileSync(stagedPath, payloadBytes)
+}
+
 // Write one package's payload into a staging directory, exactly as the payload declares it. The bytes
 // come through the app's verified reader, so a package whose signature does not check out stops the
 // suite here rather than being copied into the container.
 async function stagePackagePayload(packageName: string, stagingDir: string): Promise<void> {
   const bundled = await openBundledPackage(packageName)
-  bundled.payloadPaths.forEach((payloadPath) => {
-    const stagedPath = join(stagingDir, payloadPath)
-    mkdirSync(dirname(stagedPath), { recursive: true })
-    writeFileSync(stagedPath, bundled.payloadBytes(payloadPath))
-  })
+  bundled.payloadPaths.forEach((payloadPath) => stageFile(stagingDir, payloadPath, bundled.payloadBytes(payloadPath)))
 }
 
-// The device's starting-state runtime, laid down the way a user's machine lays it down: out of the two
-// signed packages this build ships (the daemon and the adapter's jinni, which carries the shared
+// The jinni ships inside the adapter package under files/jinni/; stripping that prefix lays it beside
+// the daemon the way the adapter's deploy-jinni step does. An adapter package with no jinni would
+// leave the daemon on GenericJinni, so it stops the suite here.
+async function stageAdapterJinni(adapterId: string, stagingDir: string): Promise<void> {
+  const adapter = await openBundledAdapter(adapterId)
+  const jinniPaths = await adapter.packageFiles.list(ADAPTER_JINNI_DIR)
+  if (jinniPaths.length === 0) throw new Error(`the bundled ${adapterId} adapter carries nothing under ${ADAPTER_JINNI_DIR}`)
+  const jinniFiles = await Promise.all(jinniPaths.map(async (packagePath) => ({ packagePath, bytes: await adapter.packageFiles.read(packagePath) })))
+  jinniFiles.forEach((jinniFile) => stageFile(stagingDir, jinniFile.packagePath.slice(ADAPTER_JINNI_DIR.length + 1), jinniFile.bytes))
+}
+
+// The device's starting-state runtime, laid down the way a user's machine lays it down: out of the
+// signed packages this build ships (the daemon, and the adapter whose jinni carries the shared
 // klipper runtime under jinni/), never out of a source tree that only exists in a checkout. The venv is
 // built from the wheels the daemon package carries, offline, with pip's index and resolver switched
 // off, so the image needs no network and a missing wheel fails here instead of on a printer.
-export async function installDaemonFromPackages(containerId: string): Promise<void> {
+export async function installDaemonFromPackages(containerId: string, adapterId: string): Promise<void> {
   const stagingDir = mkdtempSync(join(tmpdir(), 'invitro-daemon-'))
-  await stagePackagePayload(DAEMON_PACKAGE, stagingDir)
-  await stagePackagePayload(ADAPTER_JINNI_PACKAGE, stagingDir)
-  execFileSync('docker', ['exec', containerId, 'mkdir', '-p', DEVICE_DAEMON_DIR])
-  execFileSync('docker', ['cp', `${stagingDir}/.`, `${containerId}:${DEVICE_DAEMON_DIR}`])
+  try {
+    await stagePackagePayload(DAEMON_PACKAGE, stagingDir)
+    await stageAdapterJinni(adapterId, stagingDir)
+    execFileSync('docker', ['exec', containerId, 'mkdir', '-p', DEVICE_DAEMON_DIR])
+    execFileSync('docker', ['cp', `${stagingDir}/.`, `${containerId}:${DEVICE_DAEMON_DIR}`])
+  } finally {
+    rmSync(stagingDir, { recursive: true, force: true })
+  }
   execFileSync('docker', ['exec', containerId, 'sh', '-c',
     `python3 -m venv ${DEVICE_VENV} && ${DEVICE_VENV}/bin/pip install --no-index --no-deps ${DEVICE_DAEMON_DIR}/wheels/*.whl`])
 }

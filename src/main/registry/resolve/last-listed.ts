@@ -8,7 +8,7 @@
 import { RegistryFetchError } from '../model'
 import type { RegistryRef, IndexEntry } from '../model'
 import { loadCache } from './cache'
-import { toFetchedRegistry } from './served-index'
+import { toVerifiedRegistry } from './served-index'
 import { toGitHubListRef, anonymousAvenues } from './github-transport'
 import { isHttpUrl } from './http-transport'
 
@@ -30,7 +30,7 @@ export async function lastListedNames(ref: RegistryRef): Promise<string[] | null
   const cache = loadCache()
   const cached = cacheKeysOf(ref).map((key) => cache.get(key)).find(Boolean)
   if (!cached) return null
-  const registry = await toFetchedRegistry(ref, cached, true).catch(() => null)
+  const registry = await toVerifiedRegistry(ref, cached, true).catch(() => null)
 
   return registry ? registry.index.plugins.map(shownName) : null
 }

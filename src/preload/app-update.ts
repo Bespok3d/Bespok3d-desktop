@@ -10,6 +10,7 @@ export const appUpdateApi = {
   canAutoInstall: updateStrategyForPlatform(process.platform, process.env.FLATPAK_ID) === 'autoInstall',
   installNow: (): Promise<void> => ipcRenderer.invoke('app-update:installNow'),
   openDownload: (url: string): Promise<void> => ipcRenderer.invoke('app-update:openDownload', url),
+  openWebsite: (): Promise<void> => ipcRenderer.invoke('app-update:openWebsite'),
   checkNow: (): Promise<void> => ipcRenderer.invoke('app-update:checkNow'),
   download: (): Promise<void> => ipcRenderer.invoke('app-update:download'),
   reconfigure: (): Promise<void> => ipcRenderer.invoke('app-update:reconfigure'),

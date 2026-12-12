@@ -4,7 +4,7 @@
 // one cohesive module, data/collections.ts; CatalogPayload below carries the wire entries.
 import type { CollectionEntry } from './collections'
 import type { PluginConfigField, IndexConfigField } from './plugin-config'
-import type { RegistryTrust, SourceFailure } from '../../../main/registry/model'
+import type { NeedsNewerApp, RegistryTrust, SourceFailure, SourceFailureReason } from '../../../main/registry/model'
 
 // The renderer's name for the trust a SOURCE was granted. It is an alias, not a copy: the list of
 // tiers is declared once, where the registry decides them (main/registry/model.ts), so a tier added
@@ -224,8 +224,8 @@ export interface RegistrySummary {
 
 export type SourceStatus = 'ok' | 'failed' | 'disabled'
 // Why a source failed to load, so the pane can show an actionable hint (e.g. sign in) rather than a
-// raw error. Mirrors the main-process SourceFailureReason; null when the source is ok or disabled.
-export type SourceFailureReason = 'network' | 'auth' | 'ratelimited' | 'notfound' | 'signature' | 'empty' | 'unknown'
+// raw error. Declared once in the main process; null on a row when the source is ok or disabled.
+export type { SourceFailureReason }
 
 // One row in the Repositories pane: a configured plugin source with its real state. `label` is the
 // human-readable id (a github coordinate or "bundled"), `name` the catalog title.
@@ -256,6 +256,8 @@ export interface CatalogPayload {
   drops: string[]
   // Every list that failed to load, root or sub-list, with the plugins its last good copy listed.
   failures: SourceFailure[]
+  // Items the lists offer that need a newer Bespok3d than this one; they are not shown.
+  needsNewerApp: NeedsNewerApp[]
 }
 
 export interface Category {
@@ -285,14 +287,4 @@ export interface Channel {
   cadence: string
   tone: string
   defaultOn: boolean
-}
-
-export interface PrinterAdapter {
-  id: string
-  title: string
-  vendor: string
-  version: string
-  channel: ReleaseChannel
-  trust: TrustTier
-  description: string
 }

@@ -134,7 +134,7 @@ function mockSettings(override: Partial<B3d['settings']> = {}): B3d['settings'] 
 function mockAppUpdate(channels: Channels, override: Partial<B3d['appUpdate']> = {}): B3d['appUpdate'] {
   return {
     canAutoInstall: true,
-    installNow: voidFn(), openDownload: voidFn(), checkNow: voidFn(), download: voidFn(),
+    installNow: voidFn(), openDownload: voidFn(), openWebsite: voidFn(), checkNow: voidFn(), download: voidFn(),
     reconfigure: voidFn(), listReleases: resolved({ releases: [], problem: null }), rollback: resolved({ outcome: 'page' as const }),
     consumeApplied: resolved(null),
     onUpdateAvailable: sub(channels.updateAvailable), onUpToDate: sub(channels.upToDate),
@@ -154,17 +154,26 @@ function mockKeys(override: Partial<B3d['keys']> = {}): B3d['keys'] {
   }
 }
 
+// Several ids, as a real build registers: a single id hid a picker that offered unregistered adapters.
+function registeredAdapters(): AdapterInfo[] {
+  return [
+    makeAdapterInfo(),
+    makeAdapterInfo({ id: 'voron-24', title: 'Voron 2.4', vendor: 'Voron Design', description: 'Stock Klipper adapter for a Voron 2.4.' }),
+    makeAdapterInfo({ id: 'klipper-generic', title: 'Klipper: generic', vendor: 'Any maker', description: 'Stock Klipper adapter for any Klipper on Linux printer.' }),
+  ]
+}
+
 function mockPrinters(channels: Channels, override: Partial<B3d['printers']> = {}): B3d['printers'] {
   return {
     load: resolved([]), save: voidFn(), patch: voidFn(), remove: voidFn(), ping: resolved(true),
     checkSshOpen: resolved(true), checkWriteLayer: resolved(null), checkDaemon: resolved({ isManaged: false, holdsDaemonAccess: false, reach: 'offline', sshOpen: false, accessState: 'offline', ip: '', networkInterfaces: [] }),
-    adapterGet: resolved(makeAdapterInfo()), adaptersList: resolved([makeAdapterInfo()]),
+    adapterGet: resolved(makeAdapterInfo()), adaptersList: resolved(registeredAdapters()), adapterApplyOffer: resolved(makeAdapterInfo()),
     checkSsh: resolved({ ok: true }), enroll: voidFn(), cancelOp: voidFn(), onEnrollProgress: sub(channels.enrollProgress),
     watchPrintState: voidFn(), unwatchPrintState: voidFn(), onPrintState: sub(channels.printState),
     watchActiveWatch: voidFn(), unwatchActiveWatch: voidFn(), onActiveWatch: sub(channels.activeWatch),
     activeWatchSetting: resolved(null), saveActiveWatchSetting: resolved({ enabled: true, files: [], remedies: {} }),
     deactivate: voidFn(), reactivate: resolved({ ok: true, results: [] }), uninstall: voidFn(), reboot: voidFn(), repair: voidFn(),
-    updateDaemon: voidFn(), updateJinni: voidFn(), resetAccess: voidFn(),
+    updateDaemon: voidFn(), updateJinni: voidFn(), resetAccess: voidFn(), pickKeyFile: resolved(null),
     ...override,
   }
 }

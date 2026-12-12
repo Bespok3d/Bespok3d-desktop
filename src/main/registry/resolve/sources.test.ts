@@ -7,7 +7,7 @@ import { normalizeRegistryUrl } from './url'
 import type { CatalogResult, RegistrySummary, SourceFailure } from '../model'
 
 function catalogResult(registries: RegistrySummary[], drops: string[] = [], failures: SourceFailure[] = []): CatalogResult {
-  return { name: 'Official', publisher: '', updated: '', trust: 'project', plugins: [], collections: [], registries, drops, failures }
+  return { name: 'Official', publisher: '', updated: '', trust: 'project', plugins: [], collections: [], registries, drops, failures, needsNewerApp: [] }
 }
 
 function summary(url: string, pluginCount: number): RegistrySummary {

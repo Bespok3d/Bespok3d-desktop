@@ -16,3 +16,9 @@ export function NeverLoaded() {
     <FailedLists failures={[{ url: 'https://lists.example/index.json', name: 'Example Mirror', reason: 'notfound', message: 'HTTP 404', lastListed: null }]} />
   )
 }
+
+export function OutOfDate() {
+  return (
+    <FailedLists failures={[{ url: 'github:example-org/example-list', name: 'Example List', reason: 'expired', message: 'The list ran out of date on 2026-01-01T00:00:00Z', lastListed: ['Camera'] }]} />
+  )
+}

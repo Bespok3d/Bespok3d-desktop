@@ -27,6 +27,7 @@ import { StoreMain } from './browse/grid'
 import type { StoreCardContext, Density } from './browse/grid'
 import { CollectionSection } from './browse/CollectionSection'
 import { FailedLists } from './browse/FailedLists'
+import { NeedsNewerAppNotice } from './browse/NeedsNewerApp'
 import { CollectionDetailPanel } from './detail/CollectionDetailPanel'
 import { StoreDetailPanel } from './detail/StoreDetailPanel'
 import type { PluginPageView } from './detail/StoreDetailPanel'
@@ -104,7 +105,7 @@ export function PluginStore({ printer, density, grouped = false, onPrinterUpdate
   const [sortDir, setSortDir] = useState<SortDir>('asc')
   const [panelCollection, setPanelCollection] = useState<Collection | null>(null)
   const [refreshing, setRefreshing] = useState(false)
-  const { plugins: catalogPlugins, collections, loading, refresh, sources, failures } = useCatalog()
+  const { plugins: catalogPlugins, collections, loading, refresh, sources, failures, needsNewerApp } = useCatalog()
   const channelPrefs = useChannelPrefs()
   const { disabledChannels, ceilingFor } = channelPrefs
   const { liveInstalledIds, liveInstalledVersions, liveDeactivatedIds, pluginHistory, onOperationDone, safetyNotice, dismissSafetyNotice } = useInstallState(printer, onPrinterUpdate, installingSelected || uninstallingSelected || updatingAll)
@@ -150,6 +151,7 @@ export function PluginStore({ printer, density, grouped = false, onPrinterUpdate
         refreshing={refreshing} onRefresh={handleRefresh} onQuery={setQuery} onLayout={setLayout} onToggleFilters={() => setFiltersOpen(!filtersOpen)} onSort={onSort}
       />
       <FailedLists failures={failures} />
+      <NeedsNewerAppNotice items={needsNewerApp} />
       <div className="store-body">
         <FilterShoulder open={filtersOpen} {...facets} />
         {matchingPlugins.length === 0 ? (

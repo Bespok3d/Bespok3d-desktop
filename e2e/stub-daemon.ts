@@ -22,7 +22,7 @@ import { join } from 'node:path'
 // production honest and keeps the app's REAL probe path (checkDaemon, then /status + /capabilities
 // + /selfcheck, then daemonNeedsUpdate) under test. It is also exactly what this layer is for:
 // e2e = real app against a mocked backend, in vitro = real system (feedback_e2e_vs_invitro). The
-// REAL daemon is driven on a container by tests/invitro/daemon-ops.invitro.test.ts.
+// REAL daemon is driven on a container by the in-vitro suite under tests/invitro/.
 // 4269 is the daemon's port and the app will not look anywhere else, so this binds the same host port
 // the in-vitro containers publish: an e2e run and an in-vitro run cannot share a machine at the same
 // moment.

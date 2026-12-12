@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('./probe', () => ({ checkDaemon: vi.fn(), checkSshOpen: vi.fn() }))
 vi.mock('./store', () => ({ loadPrinters: vi.fn(), updatePrinter: vi.fn() }))
 vi.mock('../mdns/sightings', () => ({ liveSightings: vi.fn().mockReturnValue([]) }))
-vi.mock('../adapter-loader', () => ({ getAdapter: () => ({ defaults: { sshPort: 2222 } }) }))
+vi.mock('../adapters/catalogue', () => ({ getAdapter: () => ({ defaults: { sshPort: 2222 } }) }))
 
 import { resolveLiveAddress, knownAddresses } from './resolve'
 import { checkDaemon, checkSshOpen } from './probe'

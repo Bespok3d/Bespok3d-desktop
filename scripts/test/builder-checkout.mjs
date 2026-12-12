@@ -13,6 +13,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { after } from 'node:test'
 
 import { APP_REPO_DIR, B3_BUILDER_DIR, WORKSPACE_DIR } from '../monorepo-golden.mjs'
@@ -27,6 +28,12 @@ export function builderDependency(packageName) {
 
 export function builderCore() {
   return import('@bespok3d/builder')
+}
+
+// The core barrel does not export the adapter entry builder, so the adapter drift rail reaches its
+// compiled module directly.
+export function builderAdapterPackage() {
+  return import(pathToFileURL(join(B3_BUILDER_DIR, 'dist', 'core', 'build', 'adapter-package.js')).href)
 }
 
 // A bundled build writes ~60MB of packages per output dir, so a rail deletes the ones it created rather

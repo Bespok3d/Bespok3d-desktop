@@ -2,7 +2,6 @@
   "archives": [
     "afc-lite",
     "bespok3d-daemon",
-    "bespok3d-jinni-snapmaker-u1",
     "camera-hw-accel",
     "fluidd",
     "idle-timeout",
@@ -18,6 +17,7 @@
     "rfid-openprinttag",
     "rfid-opentag",
     "rfid-tigertag",
+    "snapmaker-u1",
     "spoolman",
     "status-feed",
     "tailscale",

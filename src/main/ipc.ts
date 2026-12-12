@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { ipcMain, shell, type BrowserWindow } from 'electron'
+import { dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { checkSsh, enrollPrinter } from './enrollment'
+import type { PrinterLogin } from './printers/ssh-login'
 import { requestCancel } from './ops/cancel-requests'
-import { getAdapter, listAdapters } from './adapter-loader'
-import { serializeAdapter } from './adapter-loader/serialize'
+import { listAdapters } from './adapters/catalogue'
+import { registerAdapterHandlers } from './adapters/adapter-ipc'
+import { refreshAdapterCatalogue } from './adapters/catalogue-refresh'
 import { loadSettings, saveSettings, setSourceEnabled, setChannelEnabled } from './settings'
 import type { ReleaseChannel } from './settings'
 import type { AppSettings } from './settings'
@@ -35,7 +37,7 @@ import { checkDaemonRecord } from './daemon-client/status'
 import { registerPrinterOperationHandlers } from './ops/printer-ops'
 import { registerAccessHandlers } from './ops/access-ops'
 import { runEnrollmentAlone } from './ops/token-write-lock'
-import { checkWriteLayer } from './ops/daemon-ops'
+import { checkWriteLayer } from './ops/write-layer'
 import { registerStoreHandlers } from './store/handlers'
 import { reportRenderFailure } from './analytics/errors'
 import { setAnalyticsConsent, usageReportingConsent } from './analytics/consent'
@@ -62,6 +64,7 @@ import {
   rollbackToRelease,
   consumeAppliedUpdate,
 } from './app-update'
+import { openBespok3dWebsite } from './app-update/website'
 export type { PluginProgressEvent } from './store/progress'
 
 function registerKeyHandlers(): void {
@@ -78,6 +81,13 @@ function registerKeyHandlers(): void {
   ipcMain.handle('keys:localProfiles', (_ev, fingerprint: string) => localProfilesWithKey(fingerprint))
   ipcMain.handle('keys:importLocal', (_ev, fingerprint: string, profile: string, publicKey: string) =>
     importKeyFromProfile(fingerprint, profile, publicKey))
+}
+
+// A private key lives in ~/.ssh, a hidden folder the picker would not show on its own.
+async function pickKeyFile(): Promise<string | null> {
+  const picked = await dialog.showOpenDialog({ properties: ['openFile', 'showHiddenFiles'] })
+
+  return picked.canceled ? null : picked.filePaths[0] ?? null
 }
 
 function registerPrinterHandlers(getMainWindow: () => BrowserWindow): void {
@@ -103,17 +113,14 @@ function registerPrinterHandlers(getMainWindow: () => BrowserWindow): void {
     })
   )
   ipcMain.handle('printers:unwatchPrintState', (_ev, printerId: string) => unwatchPrintState(printerId))
-  ipcMain.handle('printers:adapter:get', (_ev, id: string) => serializeAdapter(getAdapter(id)))
-  ipcMain.handle('printers:adapters:list', () => listAdapters().map((def) => serializeAdapter(def)))
-  ipcMain.handle('printers:checkSsh', (_ev, ip: string, user: string, password: string, port: number) =>
-    checkSsh(ip, { user, password, port })
-  )
+  ipcMain.handle('printers:checkSsh', (_ev, ip: string, login: PrinterLogin) => checkSsh(ip, login))
+  ipcMain.handle('printers:pickKeyFile', () => pickKeyFile())
   ipcMain.handle('printers:cancelOp', (_ev, printerId: string) => requestCancel(printerId))
   ipcMain.handle(
     'printers:enroll',
-    async (_ev, printerId: string, ip: string, adapterId: string, user: string, password: string, port: number, retryFromStepId?: string, forced?: boolean) => {
+    async (_ev, printerId: string, ip: string, adapterId: string, login: PrinterLogin, retryFromStepId?: string, forced?: boolean) => {
       const result = await runEnrollmentAlone(printerId, () =>
-        enrollPrinter(getMainWindow(), printerId, ip, adapterId, { user, password, port }, retryFromStepId, forced))
+        enrollPrinter(getMainWindow(), printerId, ip, adapterId, login, retryFromStepId, forced))
       // Record the true daemon version (and installed list / drift) right away instead of waiting for
       // the first status ping. Reuses the bounded status fetch; a no-op if the daemon is unreachable.
       await checkDaemonRecord(printerId).catch(() => undefined)
@@ -158,8 +165,10 @@ function registerGitHostHandlers(): void {
 // daemon and jinni entries cannot be marked on one route and left plain on another. It is also where
 // what the lists offer for that machinery is written down, because this is the one place that knows
 // which entries are machinery: the daemon's own name plus every registered adapter's jinni package.
+// The adapter catalogue is refreshed beside it, so the machinery marked is what the lists offer now.
 async function catalogForRenderer(): Promise<Catalog> {
-  const catalog = markSystemPackages(await loadCatalog(), listAdapters())
+  const [pluginCatalog] = await Promise.all([loadCatalog(), refreshAdapterCatalogue()])
+  const catalog = markSystemPackages(pluginCatalog, listAdapters())
   stampOfferedSystemVersions(catalog.plugins)
 
   return catalog
@@ -243,6 +252,7 @@ function registerSettingsHandlers(): void {
 function registerAppUpdateHandlers(getMainWindow: () => BrowserWindow): void {
   ipcMain.handle('app-update:installNow', () => installAppUpdate())
   ipcMain.handle('app-update:openDownload', (_ev, url: string) => openAppDownloadPage(url))
+  ipcMain.handle('app-update:openWebsite', () => openBespok3dWebsite())
   ipcMain.handle('app-update:checkNow', () => checkForUpdatesNow(getMainWindow))
   ipcMain.handle('app-update:download', () => downloadAppUpdate())
   ipcMain.handle('app-update:reconfigure', () => reconfigureUpdates(getMainWindow))
@@ -267,6 +277,7 @@ export function registerIpc(getMainWindow: () => BrowserWindow): void {
   registerAccessHandlers()
   registerKeyHandlers()
   registerPrinterHandlers(getMainWindow)
+  registerAdapterHandlers()
   registerPrinterOperationHandlers(getMainWindow)
   registerGitHostHandlers()
   registerStoreHandlers(getMainWindow)

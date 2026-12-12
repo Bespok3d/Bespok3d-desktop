@@ -140,15 +140,15 @@ describe('every path that moves a daemon asks first and records last', () => {
   it('asks before the repair and the daemon update touch the printer', () => {
     const repair = daemonOps.slice(daemonOps.indexOf('export async function runRepair'))
 
-    expect(repair.indexOf('assertSafeToMoveDaemon')).toBeLessThan(repair.indexOf('runSshOp'))
+    expect(repair.indexOf('assertSafeToMoveDaemon')).toBeLessThan(repair.indexOf('openOpRun('))
     const update = daemonOps.slice(daemonOps.indexOf('export async function runUpdateDaemon'))
-    expect(update.indexOf('assertSafeToMoveDaemon')).toBeLessThan(update.indexOf('runSshOp'))
+    expect(update.indexOf('assertSafeToMoveDaemon')).toBeLessThan(update.indexOf('openOpRun('))
   })
 
   it('asks before the jinni update restarts the daemon', () => {
     const jinni = daemonOps.slice(daemonOps.indexOf('export async function runUpdateJinni'))
 
-    expect(jinni.indexOf('assertPrinterNotPrinting')).toBeLessThan(jinni.indexOf('runSshOp'))
+    expect(jinni.indexOf('assertPrinterNotPrinting')).toBeLessThan(jinni.indexOf('openOpRun('))
   })
 
   it('saves a move only through the landed pair read-back, on all three ops', () => {

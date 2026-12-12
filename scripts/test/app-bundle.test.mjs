@@ -59,6 +59,7 @@ import {
 import {
   APP_REPO_DIR,
   WORKSPACE_DIR,
+  builderAdapterPackage,
   builderCore,
   builderDependency,
   makeScratchOutputDir,
@@ -156,6 +157,7 @@ function withoutVolatileValues(index) {
     updated: '<updated>',
     plugins: index.plugins.map(withoutPassthroughValues),
     collections: index.collections.map(withoutPassthroughValues),
+    ...(index.adapters ? { adapters: index.adapters.map(withoutPassthroughValues) } : {}),
   }
 }
 
@@ -199,22 +201,23 @@ test('buildBundle (dev channel) reproduces the pre-consolidation monorepo golden
   // Every catalog entry names the identity the build derived, never the placeholder its source repo
   // shipped: an entry offering a package under a publisher the package itself does not name is two
   // claims that can disagree, and the disagreement surfaces as a refused install, not a wrong label.
-  const entryPublishers = [...index.plugins, ...index.collections].map((entry) => entry.publisher)
+  const catalogEntries = [...index.plugins, ...index.collections, ...(index.adapters ?? [])]
+  const entryPublishers = catalogEntries.map((entry) => entry.publisher)
   assert.deepEqual([...new Set(entryPublishers)], [index.publisher])
-  index.plugins.forEach(assertPassthroughWellFormed)
-  index.collections.forEach(assertPassthroughWellFormed)
+  catalogEntries.forEach(assertPassthroughWellFormed)
 
   assert.deepEqual(packedArchiveStems(packages), readGoldenArchives(), STALE_GOLDEN_MESSAGE)
 
   // The pack and the index must name the same artifacts: a .b3 the catalog does not point at is
   // unreachable, and a download_url with no .b3 behind it is a broken install.
-  const advertised = index.plugins.filter((entry) => 'download_url' in entry).map((entry) => entry.download_url).sort()
+  const downloadable = [...index.plugins, ...(index.adapters ?? [])]
+  const advertised = downloadable.filter((entry) => 'download_url' in entry).map((entry) => entry.download_url).sort()
   assert.deepEqual(packages.map((packed) => packed.filename).sort(), advertised)
 
   // The app compares a catalog entry's fingerprint with the manifest on the printer, so an entry that
   // names any value other than the one packed into its .b3 offers a rebuild that is never installed.
   const packedFingerprints = Object.fromEntries(packages.map((packed) => [packed.filename, packed.fingerprint]))
-  index.plugins.forEach((entry) => assert.equal(entry.fingerprint, packedFingerprints[entry.download_url], `${entry.name}: fingerprint is not the packed one`))
+  downloadable.forEach((entry) => assert.equal(entry.fingerprint, packedFingerprints[entry.download_url], `${entry.name}: fingerprint is not the packed one`))
 
   assert.deepEqual(describeStagedDocs(outputDir), describeSourceDocs(sources))
 })
@@ -241,16 +244,17 @@ test('the committed golden is what the refresh command produces', { timeout: 300
 // would then describe whatever list the developer happens to carry instead of the fixture's own.
 test('the golden describes the plugin set its own fixture names', () => {
   const claimed = JSON.parse(readGoldenIndexText())
-  const described = [...claimed.plugins, ...claimed.collections].map((entry) => entry.name)
+  const described = [...claimed.plugins, ...claimed.collections, ...(claimed.adapters ?? [])].map((entry) => entry.name)
 
   assert.deepEqual([...new Set(described)].sort(), [...goldenDevCuration().bundle].sort(), STALE_GOLDEN_MESSAGE)
 })
 
 // The golden rails above need the sibling plugins/ tree and stand down without it, so a bare app-only
 // checkout has nothing guarding the one pair of packages enrollment cannot run without. This needs only
-// the daemon and adapters siblings staged (not the plugins/ tree), builds the release channel alone (2
-// packages, no plugin sources), and fails the moment either drops out of bundle.json or discovery stops
-// finding its staged source: the two ways "the bundled set loses a package" happens in practice.
+// the daemon and adapters siblings staged (not the plugins/ tree), builds the release channel alone (the
+// daemon plus each adapter package, no plugin sources), and fails the moment one drops out of
+// bundle.json or discovery stops finding its staged source: the two ways "the bundled set loses a
+// package" happens in practice.
 const DAEMON_PACKAGE_DIR = join(WORKSPACE_DIR, 'daemon', 'dist', 'package')
 const ADAPTERS_PACKAGE_DIR = join(WORKSPACE_DIR, 'adapters', 'dist', 'package')
 const NEEDS_STAGED_SYSTEM_PACKAGES =
@@ -258,12 +262,24 @@ const NEEDS_STAGED_SYSTEM_PACKAGES =
     ? {}
     : { skip: 'daemon/adapters not staged; run scripts/pack-plugins.sh first' }
 
+// The adapter is never a store install, so it rides in the index's adapters[] section, and the app
+// opens the .b3 that entry points at as its offline floor: the entry has to name a packed archive and
+// that archive's own fingerprint, or enrollment with no network has nothing it can open.
+function assertShipsTheU1Adapter(index, packages) {
+  const adapterEntries = index.adapters ?? []
+  assert.deepEqual(adapterEntries.map((entry) => entry.name), ['snapmaker-u1'], 'release bundle lost the U1 adapter package enrollment needs')
+  assert.ok(!index.plugins.some((entry) => entry.name === 'snapmaker-u1'), 'the U1 adapter must not be offered as a store plugin')
+  const packed = packages.find((candidate) => candidate.filename === adapterEntries[0].download_url)
+  assert.ok(packed, `the U1 adapter entry points at ${adapterEntries[0].download_url}, which was not packed`)
+  assert.equal(adapterEntries[0].fingerprint, packed.fingerprint, 'the U1 adapter entry does not carry its packed fingerprint')
+}
+
 test(
   'the release bundle always carries the packages enrollment depends on',
   { timeout: 120_000, ...NEEDS_STAGED_SYSTEM_PACKAGES },
   async () => {
     const bundleList = JSON.parse(readFileSync(join(APP_REPO_DIR, 'scripts', 'bundle.json'), 'utf8')).bundle
-    assert.deepEqual([...bundleList].sort(), ['bespok3d-daemon', 'bespok3d-jinni-snapmaker-u1'])
+    assert.deepEqual([...bundleList].sort(), ['bespok3d-daemon', 'snapmaker-u1'])
 
     const openpgp = builderDependency('openpgp')
     const generated = await openpgp.generateKey({
@@ -278,14 +294,11 @@ test(
       const shippedNames = index.plugins.map((entry) => entry.name)
 
       assert.ok(shippedNames.includes('bespok3d-daemon'), 'release bundle lost the daemon package enrollment needs')
-      assert.ok(
-        shippedNames.includes('bespok3d-jinni-snapmaker-u1'),
-        'release bundle lost the jinni package enrollment needs',
-      )
+      assertShipsTheU1Adapter(index, packages)
       assert.equal(
         packages.length,
         2,
-        `release bundle should pack exactly the daemon and the jinni, got: ${shippedNames.join(', ')}`,
+        `release bundle should pack exactly the daemon and the U1 adapter, got: ${packages.map((packed) => packed.filename).join(', ')}`,
       )
     } finally {
       if (savedKey === undefined) delete process.env[SIGNING_KEY_VAR]
@@ -383,6 +396,7 @@ test('bundled index entry does not drift from b3-builder core on the shared cata
     requires: { capabilities: ['camera'] },
     icon: 'icon.svg',
     min_daemon_version: '0.10.0',
+    min_app_version: '0.7.8',
     homepage: 'https://example.com',
     macros: { SAMPLE: 'value' },
     config: { key: 'value' },
@@ -398,6 +412,53 @@ test('bundled index entry does not drift from b3-builder core on the shared cata
   Object.keys(coreShared).forEach((field) => {
     assert.deepEqual(appEntry[field], coreShared[field], `shared catalog field "${field}" drifted from b3-builder core`)
   })
+})
+
+// The same mirror rule for the adapters[] entry: app-bundle.mjs writes the offline copy's entry the way
+// b3-builder writes the published one, so the app reads one shape whichever list it came from. The app
+// entry adds the packed fingerprint, and the builder's atom keeps `kind` only for routing, so neither
+// is compared. The links are the app's own flavor (disk-relative), so they are pinned here and handed
+// to the builder, never read back off the entry under test.
+const BUNDLED_ADAPTER_DOWNLOAD_URL = 'sample-printer-1.2.0-pre.b3'
+const BUNDLED_ADAPTER_DOC_URL = 'sample-printer/doc/README.md'
+
+test('bundled adapter entry does not drift from b3-builder core', async () => {
+  const adapterPackage = await builderAdapterPackage()
+  const manifest = {
+    kind: 'adapter',
+    name: 'sample-printer',
+    title: 'Sample Printer',
+    version: '1.2.0-pre',
+    description: 'A representative adapter exercising every adapter catalog field.',
+    tagline: 'Teaches the app one printer.',
+    category: 'adapter',
+    channel: 'stable',
+    publisher: 'sample-publisher',
+    printer_specific: true,
+    published_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-02-02T00:00:00Z',
+    author: 'Sample Author',
+    attributions: '# Credits\n\nSample upstream project.\n',
+    min_app_version: '0.7.8',
+    license: 'https://example.com/sample-publisher/adapters/blob/main/LICENSE',
+    sdk_version: 1,
+    client: 'files/client.js',
+    icon: 'icon.svg',
+    homepage: 'https://example.com',
+    picker: { label: 'Sample Printer' },
+    discovery: [{ service: '_sample._tcp' }],
+    step_labels: { 'install-daemon': 'Installing the daemon' },
+    changelog: 'doc/CHANGELOG.md',
+  }
+
+  const { fingerprint, ...appEntry } = buildIndex([manifest], undefined, { 'sample-printer-1.2.0-pre.b3': 'sha256:packed' }).adapters[0]
+  const { kind, ...coreEntry } = adapterPackage.buildAdapterAtom(manifest, BUNDLED_ADAPTER_DOWNLOAD_URL, BUNDLED_ADAPTER_DOC_URL)
+
+  assert.equal(fingerprint, 'sha256:packed')
+  assert.equal(appEntry.download_url, BUNDLED_ADAPTER_DOWNLOAD_URL)
+  assert.equal(appEntry.doc_url, BUNDLED_ADAPTER_DOC_URL)
+  assert.equal(kind, 'adapter')
+  assert.deepEqual(appEntry, coreEntry, 'the bundled adapter entry drifted from b3-builder core')
 })
 
 // A plugin can sit beside its own experiment build, both manifests carrying the same id. Which dir
@@ -510,4 +571,50 @@ test('a bundle-list id with no matching source refuses the build instead of pack
     buildBundle({ sourceRoot: APP_REPO_DIR, outputDir, channel: 'dev', devCuration: { ...curation, bundle: [...curation.bundle, 'ghost-plugin'] } }),
     /names ghost-plugin, which match no plugin source/,
   )
+})
+
+// Runs the shell's own two prunes in the order the script runs them, lifted verbatim out of
+// pack-plugins.sh, over a scratch dist dir: other versions of what was just packed, then every package
+// no kept id names.
+function shellFunction(script, functionName) {
+  return script.match(new RegExp(`^${functionName}\\(\\) \\{$.*?^\\}$`, 'ms'))[0]
+}
+
+function packagesLeftAfterPrune(packageFiles, keptIds, packedVersions = []) {
+  const script = readFileSync(join(APP_REPO_DIR, 'scripts', 'pack-plugins.sh'), 'utf8')
+  const prunes = ['prune_old_versions', 'names_kept_package', 'prune_unkept_packages'].map((functionName) => shellFunction(script, functionName))
+  const distDir = makeScratchOutputDir('b3d-prune-dist-')
+  const listsDir = makeScratchOutputDir('b3d-prune-lists-')
+  const keepPath = join(listsDir, 'keep.txt')
+  const packedPath = join(listsDir, 'packed-versions.tsv')
+  packageFiles.forEach((packageFile) => writeFileSync(join(distDir, packageFile), ''))
+  writeFileSync(keepPath, keptIds.map((keptId) => `${keptId}\n`).join(''))
+  writeFileSync(packedPath, packedVersions.map(([name, version]) => `${name}\t${version}\n`).join(''))
+  const pruneOldVersions = 'cut -f1 "$PACKED_VERSIONS" | sort -u | while read -r name; do prune_old_versions "$name"; done'
+  execFileSync('sh', ['-c', `DIST_DIR="$1"\nPACKED_VERSIONS="$3"\n${prunes.join('\n')}\n${pruneOldVersions}\nprune_unkept_packages "$2"`, 'sh', distDir, keepPath, packedPath])
+
+  return readdirSync(distDir).sort()
+}
+
+// The jinni packages left the bundle, so discovery no longer finds them, and a dist dir packed before
+// kept their .b3 for electron-builder to ship.
+test('pack-plugins.sh drops a package no kept id names, discovered or not', () => {
+  const left = packagesLeftAfterPrune(
+    ['bespok3d-daemon-0.14.0.b3', 'snapmaker-u1-0.1.0.b3', 'bespok3d-jinni-snapmaker-u1-0.3.0.b3', 'force-bed-mesh-adaptive-1.0.0.b3'],
+    ['bespok3d-daemon', 'force-bed-mesh', 'snapmaker-u1'],
+  )
+
+  assert.deepEqual(left, ['bespok3d-daemon-0.14.0.b3', 'snapmaker-u1-0.1.0.b3'])
+})
+
+// A kept id keeps every version of its name, so the bundled floor would ship two adapters if the
+// version prune did not drop the one packed by an earlier run.
+test('pack-plugins.sh ships only the adapter version it just packed', () => {
+  const left = packagesLeftAfterPrune(
+    ['snapmaker-u1-0.0.9.b3', 'snapmaker-u1-0.1.0.b3'],
+    ['snapmaker-u1'],
+    [['snapmaker-u1', '0.1.0']],
+  )
+
+  assert.deepEqual(left, ['snapmaker-u1-0.1.0.b3'])
 })

@@ -18,7 +18,7 @@ describe('RequestAccessModal polling flow', () => {
 
   it('requests access, polls until granted, and reports the grant on Done', async () => {
     var status = vi.fn().mockResolvedValueOnce('pending').mockResolvedValue('granted')
-    var onGranted = vi.fn()
+    var onGranted = vi.fn<(printerId: string) => void>()
     var { b3d } = renderModal(onGranted, { access: { status } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Guide me' }))

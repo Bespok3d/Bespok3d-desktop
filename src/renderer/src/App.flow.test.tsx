@@ -5,13 +5,15 @@ import { readFileSync } from 'fs'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, act, waitFor, within } from '@testing-library/react'
 import { setup } from './test/harness'
-import { makeEnrollEvent } from './test/fixtures'
+import { makeAdapterInfo, makeCatalog, makeEnrollEvent } from './test/fixtures'
 import { makeT } from './i18n'
 import type { PrinterRecord } from './env'
 import { showsUnreleasedFeatures } from './utils/unreleased-features'
 import App from './App'
 
 const en = makeT('en')
+
+const FACTORY_LOGIN = { user: 'root', password: '', port: 22 }
 
 vi.mock('./utils/unreleased-features', () => ({ showsUnreleasedFeatures: vi.fn(() => true) }))
 
@@ -131,7 +133,7 @@ describe('App flow: requests never fall through to enrollment', () => {
     await user.click(await screen.findByRole('button', { name: en('printers.enroll') }, AFTER_THE_CONFIRMING_PROBE))
 
     expect(await screen.findByRole('heading', { name: 'Enroll Fixture U1' })).toBeInTheDocument()
-    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith(settingsPrinter.id, settingsPrinter.ip, settingsPrinter.adapter, 'root', '', 22, undefined, false))
+    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith(settingsPrinter.id, settingsPrinter.ip, settingsPrinter.adapter, FACTORY_LOGIN, undefined, false))
   })
 })
 
@@ -177,7 +179,7 @@ describe('App flow: canceled access and re-enrollment choices', () => {
     await user.click(screen.getByRole('button', { name: en('access.reenroll.confirm') }))
 
     expect(await screen.findByRole('heading', { name: 'Enroll Fixture U1' })).toBeInTheDocument()
-    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith(staleAccessRecord.id, staleAccessRecord.ip, staleAccessRecord.adapter, 'root', '', 22, undefined, false))
+    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith(staleAccessRecord.id, staleAccessRecord.ip, staleAccessRecord.adapter, FACTORY_LOGIN, undefined, false))
   })
 
   it('a write-layer-intact printer offers Repair, and clicking it runs the daemon repair', async () => {
@@ -193,7 +195,7 @@ describe('App flow: canceled access and re-enrollment choices', () => {
     expect(repair).not.toHaveBeenCalled()
     await user.click(screen.getAllByRole('button', { name: 'Repair daemon' })[1])
     // Not forced: only the Force menu waives the refusal to put a printer back onto an older daemon.
-    await waitFor(() => expect(repair).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'root', '', 22, false))
+    await waitFor(() => expect(repair).toHaveBeenCalledWith('printer-1', '192.0.2.1', FACTORY_LOGIN, false))
   })
 
   it('a post-OTA printer (write layer reset) offers Recover, not Repair, and Recover starts the re-enroll', async () => {
@@ -206,7 +208,7 @@ describe('App flow: canceled access and re-enrollment choices', () => {
 
     await user.click(screen.getByRole('button', { name: en('banner.recover_action') }))
     expect(await screen.findByRole('heading', { name: /Recover Alpha/ })).toBeInTheDocument()
-    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', 'root', '', 22, undefined, false))
+    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', FACTORY_LOGIN, undefined, false))
   })
 
   it('finishing the recovery re-enroll triggers a plugin recover (store.recover)', async () => {
@@ -249,7 +251,7 @@ describe('App flow: repair and uninstall check root access first', () => {
     await user.click(screen.getByRole('button', { name: en('enroll.ssh_retry') }))
     const repairWindow = (await screen.findByRole('heading', { name: 'Repair Alpha' })).closest('[role="dialog"]') as HTMLElement
     await user.click(within(repairWindow).getByRole('button', { name: 'Repair daemon' }))
-    await waitFor(() => expect(repair).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'root', '', 22, false))
+    await waitFor(() => expect(repair).toHaveBeenCalledWith('printer-1', '192.0.2.1', FACTORY_LOGIN, false))
   })
 
   it('an uninstall with root access off shows the root-access window and removes nothing', async () => {
@@ -295,7 +297,7 @@ describe('App flow: recovery, updates and deactivation check root access first',
     expect(await screen.findByText(en('enroll.ssh_closed_title'))).toBeInTheDocument()
     expect(b3d.printers.enroll).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: en('enroll.ssh_retry') }))
-    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', 'root', '', 22, undefined, false))
+    await waitFor(() => expect(b3d.printers.enroll).toHaveBeenCalledWith('printer-1', '192.0.2.1', 'snapmaker-u1', FACTORY_LOGIN, undefined, false))
   })
 
   it.each([
@@ -417,5 +419,32 @@ describe('App: the tabs a released build shows', () => {
     await screen.findByText('Alpha')
     expect(screen.queryByRole('button', { name: new RegExp(en('mode.create')) })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: new RegExp(en('mode.store')) })).not.toBeInTheDocument()
+  })
+})
+
+const U1_ICON = 'data:image/png;base64,iVBORw0KGgo='
+
+// The main side holds an adapter's icon only once the catalog read has fetched it.
+function adapterFetchedByCatalogRead() {
+  const fetched = { byCatalogRead: false }
+  function readCatalog() {
+    fetched.byCatalogRead = true
+
+    return Promise.resolve(makeCatalog([]))
+  }
+  function listAdapters() {
+    return Promise.resolve(fetched.byCatalogRead ? [makeAdapterInfo({ icon: U1_ICON })] : [])
+  }
+
+  return { catalog: vi.fn(readCatalog), adaptersList: vi.fn(listAdapters) }
+}
+
+describe('App: the adapter icon of an enrolled printer', () => {
+  it('shows the icon its adapter declares once the catalog read brings the adapter in', async () => {
+    const { catalog, adaptersList } = adapterFetchedByCatalogRead()
+    setup(<App />, { b3d: { printers: { load: vi.fn().mockResolvedValue([enrolledRecord]), adaptersList }, registry: { catalog } } })
+    const trigger = (await screen.findByText('Alpha')).closest('button') as HTMLElement
+
+    await waitFor(() => expect(trigger.querySelector('img')).toHaveAttribute('src', U1_ICON))
   })
 })

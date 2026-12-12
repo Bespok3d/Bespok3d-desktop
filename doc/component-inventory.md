@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-303 exported components + hooks across 22 areas.
+309 exported components + hooks across 22 areas.
 
 ## Common primitives
 
@@ -172,6 +172,7 @@ as you touch the file.
 - `EnrollmentProgress` (component) - [components/enrollment/EnrollmentProgress.tsx](../src/renderer/src/components/enrollment/EnrollmentProgress.tsx)
 - `GoAheadStep` (component) - [components/enrollment/GoAheadStep.tsx](../src/renderer/src/components/enrollment/GoAheadStep.tsx) - The screen the user says yes on. The title above it already says what is about to happen, so this
 - `useGoAhead` (hook) - [components/enrollment/useGoAhead.ts](../src/renderer/src/components/enrollment/useGoAhead.ts) - Holds the op on its go-ahead screen, and answers which screen the modal shows once the user has
+- `useLoginForm` (hook) - [components/enrollment/useLoginForm.ts](../src/renderer/src/components/enrollment/useLoginForm.ts) - savedAccess is how this printer logged in last time. It holds no secret, so every secret starts empty.
 - `useOpOutcome` (hook) - [components/enrollment/useOpOutcome.ts](../src/renderer/src/components/enrollment/useOpOutcome.ts) - How the app hears that the op is done. Done tells it once, however often it is pressed. Once the op
 - `usePostOpReboot` (hook) - [components/enrollment/usePostOpReboot.ts](../src/renderer/src/components/enrollment/usePostOpReboot.ts) - Reboots the printer the moment the op reports success, and answers whether the success screen has to
 - `useReportOnceTheWindowCloses` (hook) - [components/enrollment/useReportOnceTheWindowCloses.ts](../src/renderer/src/components/enrollment/useReportOnceTheWindowCloses.ts) - Restarting the plugins answers which ones it left off before the printer's reboot even starts, and
@@ -204,6 +205,7 @@ as you touch the file.
 ## Feature: notifications
 
 - `NotificationCenter` (component) - [components/notifications/NotificationCenter.tsx](../src/renderer/src/components/notifications/NotificationCenter.tsx)
+- `useAdapterNotices` (hook) - [components/notifications/useAdapterNotices.ts](../src/renderer/src/components/notifications/useAdapterNotices.ts) - Pressing the button swaps the copy, then reads the catalog again, so the notice leaves and every
 - `useNoticeState` (hook) - [components/notifications/useNoticeState.ts](../src/renderer/src/components/notifications/useNoticeState.ts)
 
 ## Feature: plugin-store
@@ -228,6 +230,8 @@ as you touch the file.
 - `InstallRunModal` (component) - [components/plugin-store/panel/install-log/run-modal.tsx](../src/renderer/src/components/plugin-store/panel/install-log/run-modal.tsx) - The install run modal: live phases while installing, then the structured result log. It stays open
 - `InstallZone` (component) - [components/plugin-store/panel/install-log/zone.tsx](../src/renderer/src/components/plugin-store/panel/install-log/zone.tsx)
 - `LocalRemoveDialog` (component) - [components/plugin-store/panel/gates/LocalRemoveDialog.tsx](../src/renderer/src/components/plugin-store/panel/gates/LocalRemoveDialog.tsx) - The explained, multi-action removal of a sideloaded package. When it is installed on printer(s) the
+- `NeedsNewerAppLine` (component) - [components/plugin-store/browse/NeedsNewerAppLine.tsx](../src/renderer/src/components/plugin-store/browse/NeedsNewerAppLine.tsx)
+- `NeedsNewerAppNotice` (component) - [components/plugin-store/browse/NeedsNewerApp.tsx](../src/renderer/src/components/plugin-store/browse/NeedsNewerApp.tsx) - Items this app is too old for are left out of the store, so without this line they would just be
 - `PanelBody` (component) - [components/plugin-store/panel/tabs/overview.tsx](../src/renderer/src/components/plugin-store/panel/tabs/overview.tsx)
 - `PanelConfigArea` (component) - [components/plugin-store/config/config-form.tsx](../src/renderer/src/components/plugin-store/config/config-form.tsx) - The plugin detail panel's Config tab body: the pre-install editable form feeding the install vars,
 - `PanelDoc` (component) - [components/plugin-store/panel/tabs/doc.tsx](../src/renderer/src/components/plugin-store/panel/tabs/doc.tsx)
@@ -263,6 +267,7 @@ as you touch the file.
 - `useGridFlip` (hook) - [components/plugin-store/browse/useGridFlip.ts](../src/renderer/src/components/plugin-store/browse/useGridFlip.ts) - `signature` changes whenever the grid's membership or order does; that drives the FLIP pass.
 - `useInstallState` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts)
 - `useLocalRemove` (hook) - [components/plugin-store/panel/gates/index.tsx](../src/renderer/src/components/plugin-store/panel/gates/index.tsx) - Drives the explained removal of a sideloaded package. onDone refreshes the catalog and closes the
+- `useNewerAppOffer` (hook) - [components/plugin-store/browse/useNewerAppOffer.ts](../src/renderer/src/components/plugin-store/browse/useNewerAppOffer.ts)
 - `usePanelActions` (hook) - [components/plugin-store/panel/actions.tsx](../src/renderer/src/components/plugin-store/panel/actions.tsx)
 - `usePanelConfigState` (hook) - [components/plugin-store/panel/tabs/config-tab.ts](../src/renderer/src/components/plugin-store/panel/tabs/config-tab.ts) - The Config tab's state, bundled for the panel: the install-form values, the per-field scope
 - `usePluginPanel` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts) - The plugin whose detail panel is open, and the view it was asked to open on. Closing the panel or
@@ -314,7 +319,6 @@ as you touch the file.
 - `UpdateStatusGroup` (component) - [components/settings/panes/update/status-group.tsx](../src/renderer/src/components/settings/panes/update/status-group.tsx) - The current-version + check-for-updates + download-progress status block.
 - `UsageReportingGroup` (component) - [components/settings/panes/usage-reporting/index.tsx](../src/renderer/src/components/settings/panes/usage-reporting/index.tsx)
 - `UsageReportingRequest` (component) - [components/settings/panes/usage-reporting/UsageReportingRequest.tsx](../src/renderer/src/components/settings/panes/usage-reporting/UsageReportingRequest.tsx)
-- `useAdaptersList` (hook) - [components/settings/state.ts](../src/renderer/src/components/settings/state.ts)
 - `useGitHostConnection` (hook) - [components/settings/panes/git-host/connection.ts](../src/renderer/src/components/settings/panes/git-host/connection.ts)
 - `useGitHostSettings` (hook) - [components/settings/state.ts](../src/renderer/src/components/settings/state.ts)
 - `useKeysManager` (hook) - [components/settings/state.ts](../src/renderer/src/components/settings/state.ts)
@@ -339,7 +343,9 @@ as you touch the file.
 
 ## Hooks
 
-- `useAdapterViews` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts) - The adapter set is static for a build, so this reads once and never refreshes.
+- `useAdapterSet` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts) - The adapters as the last catalog read left them, read again after every read, since a read brings
+- `useAdaptersList` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts) - A screen that lists adapters asks the lists again when it opens, so what was published, updated or
+- `useAdapterViews` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts)
 - `useDisplayPrefs` (hook) - [hooks/displayPrefs.ts](../src/renderer/src/hooks/displayPrefs.ts) - The shell's display preferences, backed by the main settings store so they survive a reload (theme,
 - `useEnrollment` (hook) - [hooks/enrollment.ts](../src/renderer/src/hooks/enrollment.ts) - forced: the user launched this from the Force menu, which waives the check that refuses to put a
 - `useGatedInstall` (hook) - [hooks/installGate.ts](../src/renderer/src/hooks/installGate.ts)

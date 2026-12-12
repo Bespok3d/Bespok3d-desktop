@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import '@adapters/snapmaker-u1/client/snapmaker-u1'
 import { fetchCapabilities, installPlugin, uninstallPlugin } from '../../src/main/daemon-client/client'
 import { DaemonHttpError } from '../../src/main/daemon-client/transport'
 import type { PrinterRecord } from '../../src/main/printers'

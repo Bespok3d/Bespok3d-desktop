@@ -6,6 +6,7 @@ import { existsSync } from 'fs'
 import { is } from '@electron-toolkit/utils'
 import { APP_CHANNEL } from './channel'
 import { prepareBetaProfileTransition } from './channel-transition-prompt'
+import { loadAdapterCatalogue } from './adapters/catalogue-load'
 import { registerIpc } from './ipc'
 import { stopMdnsScan } from './mdns'
 import { closeAllPrintStateWatches } from './daemon-client/feeds/print-state'
@@ -199,6 +200,8 @@ async function onAppReady(): Promise<void> {
   // The whole reason this exists: how many installs are running. Sent once per start, from the one
   // place the app starts, so it cannot be missed by a window closing or double-counted by one opening.
   reportEvent('app_launched', {})
+  // Filled before any IPC handler can be asked for an adapter.
+  await loadAdapterCatalogue()
   registerIpc(() => mainWindow)
   registerActiveWatchHandlers(() => mainWindow)
   installAppMenu(() => mainWindow)

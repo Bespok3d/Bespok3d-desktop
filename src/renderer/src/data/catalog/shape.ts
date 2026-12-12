@@ -239,6 +239,7 @@ export function toCatalogPayload(wire: Catalog): CatalogPayload {
     sources: wire.sources,
     drops: wire.drops,
     failures: wire.failures,
+    needsNewerApp: wire.needsNewerApp,
   }
 }
 

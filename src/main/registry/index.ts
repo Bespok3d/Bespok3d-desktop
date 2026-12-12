@@ -5,6 +5,7 @@
 // renderer shows plus the truthful source list for the Repositories pane. The resolution subsystem
 // (graph walk + fetch transports + merge) lives in resolve/; this file owns "which sources, then load".
 import { join } from 'path'
+import { app } from 'electron'
 import { resolveCatalog } from './resolve'
 import { DEFAULT_LIMITS } from './model'
 import type { RegistryRef, CatalogResult, MergedEntry } from './model'
@@ -82,6 +83,10 @@ function withRefreshedReleases(entry: MergedEntry): MergedEntry {
   return { ...refreshed, variants: entry.variants.map(withCachedRelease) }
 }
 
+function logRegistry(message: string): void {
+  console.warn(`[registry] ${message}`)
+}
+
 // The catalog the renderer browses, plus the truthful source list for the Repositories pane. A
 // disabled source is left out of the fetch but still reported (as off), and the resolver isolates a
 // per-source fetch failure so one unreachable list never wipes the store.
@@ -93,7 +98,7 @@ export async function loadCatalog(): Promise<Catalog> {
   const sources = configuredSources()
   const disabled = new Set((loadSettings().disabledSources ?? []).map(normalizeRegistryUrl))
   const enabled = sources.filter((source) => !disabled.has(normalizeRegistryUrl(source.url))).map(toRef)
-  const result = await resolveCatalog(enabled, fetchGitHostRegistry, DEFAULT_LIMITS, (message) => console.warn(`[registry] ${message}`))
+  const result = await resolveCatalog(enabled, fetchGitHostRegistry, DEFAULT_LIMITS, logRegistry, app.getVersion())
   if (result.failures.length === 0) stampListingRefreshed()
 
   return { ...result, plugins: result.plugins.map(withRefreshedReleases), sources: buildSources(sources, result, disabled) }

@@ -151,7 +151,7 @@ function buildCollectionEntry(manifest) {
   // `migration` is the publisher saying an installed plugin of this id is retiring into the set: the
   // versions the takeover was written for and the sentence the user reads before it runs. Dropped here,
   // an offline install has no way to tell the user their plugin is about to be taken off.
-  copyIfPresent(entry, manifest, ['icon', 'homepage', 'author', 'attributions', 'migration'])
+  copyIfPresent(entry, manifest, ['icon', 'min_app_version', 'homepage', 'author', 'attributions', 'migration'])
   applyLicenseUrl(entry, manifest)
   if (manifest.changelog) entry.changelog_url = `${manifest.name}/${manifest.changelog}`
   return entry
@@ -176,6 +176,42 @@ function applyPackageFingerprint(entry, packageFingerprints) {
   if (fingerprint) entry.fingerprint = fingerprint
 }
 
+// An adapter (kind:adapter) packs and signs like any plugin but is never installed from the store: it
+// lands in its own adapters[] section, the copy the app falls back to with no network at all. A mirror
+// of b3-builder's buildAdapterAtom minus `kind`, pinned to it by app-bundle.test.mjs. The version never
+// takes a dev build tag, because the app refuses a copy whose packed manifest names another version.
+function isAdapter(manifest) {
+  return manifest.kind === 'adapter'
+}
+
+function buildAdapterEntry(manifest, packageFingerprints) {
+  const entry = {
+    name: manifest.name,
+    title: manifest.title,
+    version: manifest.version,
+    description: manifest.description,
+    tagline: manifest.tagline,
+    category: manifest.category,
+    channel: manifest.channel,
+    publisher: manifest.publisher,
+    printer_specific: manifest.printer_specific ?? false,
+    published_at: manifest.published_at,
+    updated_at: manifest.updated_at,
+    sdk_version: Number(manifest.sdk_version),
+    doc_url: `${manifest.name}/doc/README.md`,
+    download_url: `${manifest.name}-${manifest.version}.b3`,
+  }
+  copyIfPresent(entry, manifest, ['author', 'attributions', 'min_app_version', 'icon', 'homepage', 'picker', 'discovery', 'step_labels'])
+  applyLicenseUrl(entry, manifest)
+  applyPackageFingerprint(entry, packageFingerprints)
+  if (manifest.changelog) entry.changelog_url = `${manifest.name}/${manifest.changelog}`
+  return entry
+}
+
+function isPluginAtom(manifest) {
+  return !isCollection(manifest) && !isAdapter(manifest)
+}
+
 function buildIndexEntry(manifest, providers, packageFingerprints) {
   const entry = {
     name: manifest.name,
@@ -196,7 +232,7 @@ function buildIndexEntry(manifest, providers, packageFingerprints) {
     doc_url: `${manifest.name}/doc/README.md`,
     download_url: `${manifest.name}-${manifest.version}.b3`,
   }
-  copyIfPresent(entry, manifest, ['icon', 'min_daemon_version', 'min_jinni_version', 'homepage', 'macros', 'config', 'author', 'sw_version', 'attributions', 'migration'])
+  copyIfPresent(entry, manifest, ['icon', 'min_daemon_version', 'min_jinni_version', 'min_app_version', 'homepage', 'macros', 'config', 'author', 'sw_version', 'attributions', 'migration'])
   applyLicenseUrl(entry, manifest)
   applyPackageFingerprint(entry, packageFingerprints)
   const log = logSource(manifest)
@@ -224,12 +260,14 @@ function assertUniqueAtoms(manifests) {
 export function buildIndex(manifests, publisher = REGISTRY_PUBLISHER, packageFingerprints = {}) {
   assertUniqueAtoms(manifests)
   const sorted = [...manifests].sort((earlier, later) => earlier.name.localeCompare(later.name))
-  const pluginManifests = sorted.filter((manifest) => !isCollection(manifest))
+  const pluginManifests = sorted.filter(isPluginAtom)
   const collectionManifests = sorted.filter(isCollection)
   const providers = providerByService(pluginManifests)
   const plugins = pluginManifests.map((manifest) => buildIndexEntry(manifest, providers, packageFingerprints))
   const collections = collectionManifests.map(buildCollectionEntry)
-  const updated = latestUpdated([...plugins, ...collections])
+  const adapters = sorted.filter(isAdapter).map((manifest) => buildAdapterEntry(manifest, packageFingerprints))
+  const updated = latestUpdated([...plugins, ...collections, ...adapters])
+  // Only a bundle carrying an adapter has the section, the same rule b3-builder's list assembler keeps.
   return {
     schema_version: INDEX_SCHEMA_VERSION,
     name: REGISTRY_NAME,
@@ -238,6 +276,7 @@ export function buildIndex(manifests, publisher = REGISTRY_PUBLISHER, packageFin
     plugins,
     collections,
     lists: [],
+    ...(adapters.length > 0 ? { adapters } : {}),
   }
 }
 
@@ -309,10 +348,11 @@ function outranksClaim(holder, contender) {
   return basename(holder.dir) !== holder.name && basename(contender.dir) === contender.name
 }
 
-// Plugin sources discovered under the sibling `plugins/` tree, plus the daemon's and jinni's staged
-// output (`daemon/dist/package`, `adapters/dist/package`). Both repo roots carry a manifest.json of
-// their own, so pointing discovery there directly would pack the whole repo as the payload; the
-// staging scripts (run by pack-plugins.sh before this runs) produce a clean plugin-shaped dir instead.
+// Plugin sources discovered under the sibling `plugins/` tree, plus the daemon's and adapters' staged
+// output (`daemon/dist/package`, `adapters/dist/package`). Neither repo holds its package as it ships
+// (the daemon root would pack the whole repo as the payload, and an adapter package is composed from
+// its bundled client, a merged manifest and its jinni trees); the staging scripts (run by
+// pack-plugins.sh before this runs) produce a clean plugin-shaped dir instead.
 // The display `name` is the manifest .name (the index entry and the staged-doc dir both key on it),
 // independent of the directory layout. A dir listed in bundle.dev.json variantDirs is NEVER an id
 // source, in release mode too: its manifest shares its id with the online atom, and a variant is a
@@ -601,7 +641,7 @@ async function main() {
   const channel = values.channel === 'dev' ? 'dev' : 'release'
 
   const { packages, index, signed, peeled } = await buildBundle({ sourceRoot, outputDir, channel })
-  process.stdout.write(`Wrote ${path.join(outputDir, 'index.json')} (${index.plugins.length} plugins, ${index.collections.length} collections); packed ${packages.length} package(s)\n`)
+  process.stdout.write(`Wrote ${path.join(outputDir, 'index.json')} (${index.plugins.length} plugins, ${index.collections.length} collections, ${index.adapters?.length ?? 0} adapters); packed ${packages.length} package(s)\n`)
   // An unsigned bundle is a legitimate build state, but a silent one is how a whole build stayed
   // unsigned unnoticed, so every run says which of the two it produced.
   process.stdout.write(signed

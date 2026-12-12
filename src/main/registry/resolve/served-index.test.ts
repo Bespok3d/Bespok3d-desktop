@@ -80,3 +80,29 @@ describe('a source that answers with JSON that is not a plugin list', () => {
     expect((await failureFrom('{"plugins":"everything"}')).reason).toBe('empty')
   })
 })
+
+// A list carries the date its signature stops being good, so an old signed copy held back by
+// someone in the way cannot hide newer releases for ever.
+describe('a list with an end date', () => {
+  const NOW = new Date('2026-12-10T12:00:00Z')
+
+  function listEnding(expires: string): string {
+    return JSON.stringify({ schema_version: 1, name: 'Fixture List', publisher: 'PLACEHOLDER', updated: '2026-12-01', plugins: [], adapters: [], expires, lists: [] })
+  }
+
+  it('loads before the end date, adapters section and all', async () => {
+    const fetched = await toFetchedRegistry(REF, served(listEnding('2027-01-09T12:00:00Z')), false, NOW)
+    expect(fetched.index.adapters).toEqual([])
+  })
+
+  it('is refused as expired after the end date', async () => {
+    const thrown = await toFetchedRegistry(REF, served(listEnding('2026-12-01T00:00:00Z')), true, NOW).catch((error: RegistryFetchError) => error)
+    expect(thrown).toBeInstanceOf(RegistryFetchError)
+    expect((thrown as RegistryFetchError).reason).toBe('expired')
+  })
+
+  it('refuses adapters served as something other than a list', async () => {
+    const bytes = JSON.stringify({ schema_version: 1, name: 'Fixture List', plugins: [], adapters: 'u1' })
+    expect((await failureFrom(bytes)).message).toMatch(/adapters in a shape that cannot be read/)
+  })
+})

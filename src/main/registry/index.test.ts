@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import type { CatalogResult, MergedEntry } from './model'
 
 const userDataDir = mkdtempSync(join(tmpdir(), 'b3-registry-'))
-vi.mock('electron', () => ({ app: { getPath: () => userDataDir } }))
+vi.mock('electron', () => ({ app: { getPath: () => userDataDir, getVersion: () => '0.7.8' } }))
 vi.mock('@electron-toolkit/utils', () => ({ is: { dev: true } }))
 
 const mocks = vi.hoisted(() => ({ resolveCatalog: vi.fn(), cachedRelease: vi.fn(), stampListingRefreshed: vi.fn() }))
@@ -35,7 +35,7 @@ describe('configuredSources built-in roots', () => {
 
   it('hands the exact Repositories name to the resolver for every configured root', async () => {
     mocks.resolveCatalog.mockResolvedValue({
-      name: 'fixture', publisher: '', updated: '', trust: 'project', plugins: [], collections: [], registries: [], drops: [], failures: [],
+      name: 'fixture', publisher: '', updated: '', trust: 'project', plugins: [], collections: [], registries: [], drops: [], failures: [], needsNewerApp: [],
     })
     await loadCatalog()
 
@@ -97,7 +97,7 @@ function listed(pluginId: string, version: string, extra: Partial<MergedEntry> =
 function resolvedInto(plugins: MergedEntry[]): CatalogResult {
   return {
     name: 'fixture index', publisher: 'fixture-publisher', updated: '2026-07-29', trust: 'project',
-    plugins, collections: [], registries: [], drops: [], failures: [],
+    plugins, collections: [], registries: [], drops: [], failures: [], needsNewerApp: [],
   }
 }
 
@@ -206,5 +206,13 @@ describe('a switched-off source', () => {
 
     expect(readUrls).not.toContain(OFFICIAL_URL)
     expect(readUrls).toContain(configuredSources()[0].url)
+  })
+})
+
+describe('loadCatalog app version', () => {
+  it('hands the running app version to the resolver, so it can hold back what this app is too old for', async () => {
+    mocks.resolveCatalog.mockResolvedValue(resolvedInto([]))
+    await loadCatalog()
+    expect(mocks.resolveCatalog.mock.calls.at(-1)?.[4]).toBe('0.7.8')
   })
 })

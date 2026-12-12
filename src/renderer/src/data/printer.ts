@@ -40,6 +40,7 @@ export interface Printer extends ConfigTruthRecords, PrinterPackageHistory {
   deactivated?: boolean
   installedIds: string[]
   customSshCredentials?: boolean
+  sshAccess?: PublicPrinterRecord['sshAccess']
   // Installed plugins a safety fixer (or the user) turned off; shown as Disabled, not Installed.
   deactivatedIds?: string[]
   endpoints?: Array<{ label: string; url: string }>

@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { resolve } from 'path'
 import { loadFixture } from './fixture'
 
-// cwd is the app dir when vitest runs (npm --prefix), matching the @adapters alias convention.
+// cwd is the app dir when vitest runs (npm --prefix), so the adapters repo is its sibling.
 const U1_ADAPTER_DIR = resolve(process.cwd(), '../adapters/snapmaker-u1')
 
 describe('loadFixture (adapter test contract)', () => {

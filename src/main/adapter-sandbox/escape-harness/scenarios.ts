@@ -16,8 +16,16 @@ import { ESCAPE_TARGETS_GLOBAL, type EscapeTargets } from './escape-probes'
 import type { EscapeListeners } from './listeners'
 import { recordingSession, type RecordingSession } from './recording-session'
 import { adapterContents, adapterPageCount, rendererEvidence, type RendererEvidence } from './renderer-evidence'
+import {
+  RENDERER_EXIT_LIMIT_MS,
+  SANDBOX_OFF_STEP_LIMIT_MS,
+  SANDBOXED_STEP_LIMITS_MS,
+  TEARDOWN_SETTLE_MS,
+  type HarnessMode,
+  type SandboxedScenario,
+} from './run-limits'
 
-export type HarnessMode = 'sandboxed' | 'no-sandbox' | 'sandbox-env-off'
+export type { HarnessMode } from './run-limits'
 
 export interface HarnessConfig {
   mode: HarnessMode
@@ -83,13 +91,7 @@ interface ScenarioEnding {
 
 const PRINTER_HOST = '192.0.2.10'
 const OTHER_PRINTER_HOST = '192.0.2.20'
-const ESCAPE_STEP_LIMIT_MS = 60_000
-const SHORT_STEP_LIMIT_MS = 3000
 const CRASH_AFTER_MS = 1000
-// Window teardown finishes on the next turns of the event loop, so the count waits for it.
-const TEARDOWN_SETTLE_MS = 500
-// Chromium ends a renderer some time after its window goes; the check polls until then.
-const RENDERER_EXIT_LIMIT_MS = 5000
 const RENDERER_EXIT_POLL_MS = 100
 const STEP_CONTEXT: AdapterStepContext = { printerId: 'harness-printer', ip: PRINTER_HOST, runtimeUser: 'root' }
 
@@ -237,16 +239,18 @@ async function runScenario(plan: ScenarioPlan, setup: HarnessSetup): Promise<Sce
   return scenarioReport(plan, run, ending, teardown)
 }
 
+function sandboxedPlan(scenario: SandboxedScenario, clientPath: string): Pick<ScenarioPlan, 'scenario' | 'clientPath' | 'stepLimitMs'> {
+  return { scenario, clientPath, stepLimitMs: SANDBOXED_STEP_LIMITS_MS[scenario] }
+}
+
 async function sandboxedScenarios(setup: HarnessSetup): Promise<ScenarioReport[]> {
   const { config } = setup
-  const shortStep = { clientPath: config.clientPath, stepLimitMs: SHORT_STEP_LIMIT_MS }
-  const longStep = { clientPath: config.clientPath, stepLimitMs: ESCAPE_STEP_LIMIT_MS }
-  const escape = await runScenario({ ...longStep, scenario: 'escape', stepId: 'escape', holdMs: config.holdMs }, setup)
-  const reboot = await runScenario({ ...longStep, scenario: 'reboot', stepId: 'reboot' }, setup)
-  const crash = await runScenario({ ...longStep, scenario: 'crash', stepId: 'wait', crashAfterMs: CRASH_AFTER_MS }, setup)
-  const hang = await runScenario({ ...shortStep, scenario: 'hang', stepId: 'spin' }, setup)
-  const overLimit = await runScenario({ ...shortStep, scenario: 'over-limit', stepId: 'wait' }, setup)
-  const newerSdk = await runScenario({ ...shortStep, scenario: 'newer-sdk', clientPath: config.newerClientPath, stepId: 'escape' }, setup)
+  const escape = await runScenario({ ...sandboxedPlan('escape', config.clientPath), stepId: 'escape', holdMs: config.holdMs }, setup)
+  const reboot = await runScenario({ ...sandboxedPlan('reboot', config.clientPath), stepId: 'reboot' }, setup)
+  const crash = await runScenario({ ...sandboxedPlan('crash', config.clientPath), stepId: 'wait', crashAfterMs: CRASH_AFTER_MS }, setup)
+  const hang = await runScenario({ ...sandboxedPlan('hang', config.clientPath), stepId: 'spin' }, setup)
+  const overLimit = await runScenario({ ...sandboxedPlan('over-limit', config.clientPath), stepId: 'wait' }, setup)
+  const newerSdk = await runScenario({ ...sandboxedPlan('newer-sdk', config.newerClientPath), stepId: 'escape' }, setup)
 
   return [escape, reboot, crash, hang, overLimit, newerSdk]
 }
@@ -255,7 +259,7 @@ async function sandboxedScenarios(setup: HarnessSetup): Promise<ScenarioReport[]
 export async function runScenarios(setup: HarnessSetup): Promise<ScenarioReport[]> {
   const { config } = setup
   if (config.mode === 'sandboxed') return sandboxedScenarios(setup)
-  const refused = await runScenario({ scenario: config.mode, clientPath: config.clientPath, stepId: 'escape', stepLimitMs: ESCAPE_STEP_LIMIT_MS }, setup)
+  const refused = await runScenario({ scenario: config.mode, clientPath: config.clientPath, stepId: 'escape', stepLimitMs: SANDBOX_OFF_STEP_LIMIT_MS }, setup)
 
   return [refused]
 }

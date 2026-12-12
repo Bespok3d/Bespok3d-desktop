@@ -20,6 +20,7 @@ export type NoticeSeverity = 'info' | 'warn' | 'error'
 export type NoticeAction =
   | { kind: 'open-settings'; pane: Section; labelKey: string }
   | { kind: 'open-plugin'; pluginId: string; labelKey: string; view?: PluginPageView }
+  | { kind: 'apply-adapter-offer'; adapterId: string; labelKey: string }
 
 export interface Notice {
   id: string
@@ -32,6 +33,8 @@ export interface Notice {
   action?: NoticeAction
   // When the thing it reports happened; without it the notice shows when the app first saw it.
   happenedAt?: number
+  // A notice the user cannot dismiss: it goes away when they act on it or the thing it reports is over.
+  persistent?: boolean
 }
 
 export interface NoticeInputs {

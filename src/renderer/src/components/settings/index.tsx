@@ -24,7 +24,8 @@ import { AboutPane } from './panes/AboutPane'
 import { UpdatePane } from './panes/update'
 import { LabsPane } from './panes/LabsPane'
 import { PanelSpinner } from '../common/feedback/PanelSpinner'
-import { useAdaptersList, useGitHostSettings, useKeysManager } from './state'
+import { useGitHostSettings, useKeysManager } from './state'
+import { useAdaptersList } from '../../hooks/adapters'
 import type { LocaleSettings } from './panes/language'
 
 const NAV = [

@@ -11,8 +11,19 @@ import { join } from 'path'
 //   <root>/adapters/<id>/jinni       an adapter's jinni
 // A path absent under the root falls through to normal resolution, so a partial workspace (only
 // some repos checked out) still works, and an unset variable changes nothing.
+//
+// The door exists only in a dev run: a built app has it compiled out (see electron.vite.config.ts),
+// so an adapter or a package can never be swapped by setting a variable on a user's machine. The
+// in-vitro suite runs outside any electron-vite build, where the constant is not defined at all.
+const DEV_SOURCES_COMPILED_IN = typeof __B3D_DEV_SOURCES__ === 'undefined' || __B3D_DEV_SOURCES__
+
+// The other dev-only doors (the adapter simulator) close on the same switch.
+export function devDoorsCompiledIn(): boolean {
+  return DEV_SOURCES_COMPILED_IN
+}
 
 export function devSourcesRoot(): string | undefined {
+  if (!DEV_SOURCES_COMPILED_IN) return undefined
   const root = process.env.B3D_DEV_SOURCES
 
   return root && root.length > 0 ? root : undefined

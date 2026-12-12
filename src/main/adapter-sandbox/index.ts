@@ -41,6 +41,9 @@ export interface AdapterStepResult {
 export interface AdapterSandbox {
   steps: AdapterStepInfo[]
   runStep: (stepId: string, ctx: AdapterStepContext) => Promise<AdapterStepResult>
+  // Where the printer answers now: a step that failed after the printer came back elsewhere returns
+  // no result to carry the new address, and a retry must not go to the old one.
+  printerIp: () => string
   close: () => void
 }
 
@@ -115,6 +118,7 @@ async function startJob(options: AdapterSandboxOptions, link: PrinterLink): Prom
   return {
     steps,
     runStep: (stepId, ctx) => runStepOnPrinter(job, link, stepId, ctx),
+    printerIp: () => link.current().host,
     close: () => job.close(),
   }
 }

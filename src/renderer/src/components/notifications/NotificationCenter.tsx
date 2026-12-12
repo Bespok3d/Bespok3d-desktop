@@ -16,6 +16,7 @@ import cx from '../../utils/cx'
 import { Button } from '../common/Button'
 import { useRebootNotices } from '../../data/active-watch'
 import { rebootNoticeItems } from './reboot-notices'
+import { useAdapterNotices } from './useAdapterNotices'
 
 interface NoticeItemProps {
   notice: Notice
@@ -60,7 +61,7 @@ function NoticeItem({ notice, isRead, seenAt, now, onAct, onMarkRead, onDismiss 
         <div className="notif-item-body"><NoticeBody notice={notice} /></div>
         <div className="notif-item-time">{relativeTime(seenAt, now)}</div>
         {action && (
-          <Button variant="primary" size="sm" onClick={() => onAct(notice)}>{t(action.labelKey)}</Button>
+          <Button variant="primary" size="sm" onClick={() => onAct(notice)}>{t(action.labelKey, notice.params)}</Button>
         )}
       </div>
       <div className="notif-item-controls">
@@ -69,9 +70,11 @@ function NoticeItem({ notice, isRead, seenAt, now, onAct, onMarkRead, onDismiss 
             <IconCheck size={13} />
           </Button>
         )}
-        <Button variant="ghost" size="sm" icon title={t('notif.dismiss')} aria-label={t('notif.dismiss')} onClick={onDismiss}>
-          <IconClose size={13} />
-        </Button>
+        {!notice.persistent && (
+          <Button variant="ghost" size="sm" icon title={t('notif.dismiss')} aria-label={t('notif.dismiss')} onClick={onDismiss}>
+            <IconClose size={13} />
+          </Button>
+        )}
       </div>
     </div>
   )
@@ -92,11 +95,13 @@ export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVers
   const { state, markRead, dismiss, markAllRead, dismissAll, markSeen, rearm } = useNoticeState()
   const [open, setOpen] = useState(false)
   const rebootNotices = useRebootNotices()
+  const { adapterNotices, applyAdapterOffer } = useAdapterNotices()
 
-  const notices = [...buildNotices({ sources, plugins, installedVersions, installedSources, installedFingerprints, ceilingFor, disabledChannels }), ...rebootNoticeItems(rebootNotices)]
+  const notices = [...buildNotices({ sources, plugins, installedVersions, installedSources, installedFingerprints, ceilingFor, disabledChannels }), ...rebootNoticeItems(rebootNotices), ...adapterNotices]
   const visible = visibleNotices(notices, state.dismissed)
   const unread = unreadCount(notices, state)
   const visibleIds = visible.map((notice) => notice.id)
+  const dismissableIds = visible.filter((notice) => !notice.persistent).map((notice) => notice.id)
   const now = Date.now()
 
   // Re-arm live-condition notices once per session, so a state still broken since a previous session
@@ -108,6 +113,7 @@ export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVers
   function runAction(action: NoticeAction): void {
     setOpen(false)
     if (action.kind === 'open-settings') onOpenSettings(action.pane)
+    else if (action.kind === 'apply-adapter-offer') applyAdapterOffer(action.adapterId)
     else onOpenPlugin(action.pluginId, action.view)
   }
 
@@ -138,7 +144,7 @@ export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVers
               {visible.length > 0 && (
                 <span className="notif-head-actions">
                   <Button variant="ghost" size="sm" onClick={() => markAllRead(visibleIds)}>{t('notif.mark_all_read')}</Button>
-                  <Button variant="ghost" size="sm" onClick={() => dismissAll(visibleIds)}>{t('notif.dismiss_all')}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => dismissAll(dismissableIds)}>{t('notif.dismiss_all')}</Button>
                 </span>
               )}
             </div>

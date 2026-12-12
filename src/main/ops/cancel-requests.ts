@@ -14,8 +14,8 @@ export function cancelWasRequested(printerId: string): boolean {
   return printersAskedToStop.has(printerId)
 }
 
-// Cleared when an operation starts and when it ends, so a cancel from a finished operation can never
-// stop the next one.
+// Cleared before an operation opens its adapter and when it ends, so a cancel from a finished operation
+// can never stop the next one, and a cancel sent while the adapter opens still counts.
 export function clearCancelRequest(printerId: string): void {
   printersAskedToStop.delete(printerId)
 }

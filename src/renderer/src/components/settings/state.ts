@@ -1,19 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect } from 'react'
-import { useAsyncResource } from '../common/hooks/useAsyncResource'
 import type { KeyRecord, KeyAssignment } from '../../data/keyTypes'
 
 type RepoRef = { owner: string; repo: string }
 
 function reposPresentIn(candidates: RepoRef[] | undefined, available: RepoRef[]) {
   return (candidates ?? []).filter((repo) => available.some((known) => known.owner === repo.owner && known.repo === repo.repo))
-}
-
-export function useAdaptersList() {
-  const { value } = useAsyncResource(() => window.b3d.printers.adaptersList(), [])
-
-  return value ?? []
 }
 
 export function useGitHostSettings() {

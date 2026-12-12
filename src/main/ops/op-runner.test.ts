@@ -1,13 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import type { BrowserWindow } from 'electron'
 
-vi.mock('../ssh', () => ({ connect: vi.fn() }))
-
-import { execOpSteps, runSshOp } from './op-runner'
+import { execOpSteps } from './op-runner'
 import type { OpStep } from './op-runner'
-import { connect } from '../ssh'
 import { requestCancel } from './cancel-requests'
 
 function fakeWindow() {
@@ -70,31 +67,6 @@ describe('execOpSteps', () => {
       progress('installing dependencies…')
     })])
     expect(hintedFractions(send)).toEqual([0.75, 0.75])
-  })
-})
-
-describe('runSshOp', () => {
-  beforeEach(() => vi.clearAllMocks())
-
-  it('connects with the given credentials, runs the built steps, and closes the session', async () => {
-    const close = vi.fn()
-    vi.mocked(connect).mockResolvedValue({ close } as never)
-    const { win } = fakeWindow()
-    const ran = vi.fn()
-    await runSshOp(win, 'p1', { host: '192.0.2.5', port: 22, user: 'root', password: 'pw' }, () => [step('go', async () => { ran() })])
-    expect(connect).toHaveBeenCalledWith({ host: '192.0.2.5', port: 22, user: 'root', password: 'pw' })
-    expect(ran).toHaveBeenCalled()
-    expect(close).toHaveBeenCalled()
-  })
-
-  it('closes the session even when a step fails', async () => {
-    const close = vi.fn()
-    vi.mocked(connect).mockResolvedValue({ close } as never)
-    const { win } = fakeWindow()
-    await expect(
-      runSshOp(win, 'p1', { host: 'h', port: 22, user: 'u', password: 'p' }, () => [step('boom', async () => { throw new Error('write layer was reset') })]),
-    ).rejects.toThrow('write layer was reset')
-    expect(close).toHaveBeenCalled()
   })
 })
 

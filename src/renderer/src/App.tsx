@@ -27,7 +27,7 @@ import { AddressCheckPrinterContext } from './components/plugin-store/config/add
 import { managedPrinterId } from './data/printers'
 import { showsUnreleasedFeatures } from './utils/unreleased-features'
 
-function App() {
+function AppShell() {
   const { i18n, localePref, setLocalePref } = useAppI18n()
   const { theme, setTheme, setThemeOverride, resolved, density, setDensity, storeGrouped, setStoreGrouped } = useDisplayPrefs()
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -57,7 +57,7 @@ function App() {
 
   return (
     <I18nProvider value={i18n}>
-      <CatalogProvider><InstallGateContext.Provider value={actions.installGate.beforeInstall}><AddressCheckPrinterContext.Provider value={managedPrinterId(selectedPrinter)}>
+      <InstallGateContext.Provider value={actions.installGate.beforeInstall}><AddressCheckPrinterContext.Provider value={managedPrinterId(selectedPrinter)}>
       <LocalDropZone selectedPrinter={selectedPrinter} onInstall={openPluginPage} />
       <div className="app" data-theme={resolved} data-platform={window.b3d.platform}>
         <Header
@@ -99,9 +99,15 @@ function App() {
         )}
         <AppModals actions={actions} discovered={discovered} existingPrinters={printers} onOpenPlugin={openPluginPage} />
       </div>
-      </AddressCheckPrinterContext.Provider></InstallGateContext.Provider></CatalogProvider>
+      </AddressCheckPrinterContext.Provider></InstallGateContext.Provider>
     </I18nProvider>
   )
+}
+
+// The catalog wraps the whole shell so the header's adapter icons and titles are read again after
+// every catalog read, the same as the screens inside it.
+function App() {
+  return <CatalogProvider><AppShell /></CatalogProvider>
 }
 
 export default App

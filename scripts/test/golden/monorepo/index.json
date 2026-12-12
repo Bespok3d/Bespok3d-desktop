@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Bespok3d Official",
   "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
-  "updated": "2026-12-05",
+  "updated": "2026-12-10",
   "plugins": [
     {
       "name": "afc-lite",
@@ -96,32 +96,6 @@
       "min_jinni_version": "0.2.0",
       "fingerprint": "working-copy",
       "changelog_url": "bespok3d-daemon/doc/CHANGELOG.md"
-    },
-    {
-      "name": "bespok3d-jinni-snapmaker-u1",
-      "title": "Snapmaker U1 jinni",
-      "version": "0.3.0-pre",
-      "description": "The Snapmaker U1's jinni: the printer-side process that reads this device's board, service and module facts and actuates the daemon's install operations on it. Bundles the shared klipper jinni runtime it extends, so a printer needs only this one package. It is not independently startable: the daemon owns its lifecycle and picks up a new jinni on the restart its own install op already performs.",
-      "tagline": "The printer-side process that gives the daemon Snapmaker U1 device knowledge.",
-      "category": "system",
-      "channel": "stable",
-      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
-      "printer_specific": true,
-      "published_at": "2026-08-10",
-      "updated_at": "2026-12-01",
-      "requires": {
-        "capabilities": [
-          "snapmaker-u1"
-        ]
-      },
-      "provides": [],
-      "deps": [],
-      "conflicts": [],
-      "doc_url": "bespok3d-jinni-snapmaker-u1/doc/README.md",
-      "download_url": "bespok3d-jinni-snapmaker-u1-0.3.0-pre.b3",
-      "min_daemon_version": "0.12.22",
-      "fingerprint": "working-copy",
-      "changelog_url": "bespok3d-jinni-snapmaker-u1/doc/CHANGELOG.md"
     },
     {
       "name": "camera-hw-accel",
@@ -1303,5 +1277,65 @@
       "changelog_url": "all-the-tags/doc/CHANGELOG.md"
     }
   ],
-  "lists": []
+  "lists": [],
+  "adapters": [
+    {
+      "name": "snapmaker-u1",
+      "title": "Snapmaker U1",
+      "version": "1.2.0-pre",
+      "description": "Teaches Bespok3d the Snapmaker U1 on its stock firmware: how to set Bespok3d up on the printer over SSH, keep it running across reboots and firmware updates, and take it off again. Carries the printer-side process that gives the daemon the U1's device knowledge, with the shared klipper runtime it extends, so a printer needs only this one package.",
+      "tagline": "Bespok3d on a stock Snapmaker U1.",
+      "category": "system",
+      "channel": "stable",
+      "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
+      "printer_specific": true,
+      "published_at": "2026-08-10",
+      "updated_at": "2026-12-10",
+      "sdk_version": 1,
+      "doc_url": "snapmaker-u1/doc/README.md",
+      "download_url": "snapmaker-u1-1.2.0-pre.b3",
+      "min_app_version": "0.7.8",
+      "picker": {
+        "label": "Snapmaker U1",
+        "maker": "Snapmaker"
+      },
+      "discovery": [
+        {
+          "vendor": "snapmaker"
+        },
+        {
+          "model": "snapmaker"
+        }
+      ],
+      "step_labels": {
+        "preflight": "Checking the printer",
+        "unlock-overlay": "Preparing the printer for changes",
+        "fix-wifi-persistence": "Persisting WiFi credentials",
+        "reboot-and-reconnect": "Rebooting to activate the write layer",
+        "create-workspace": "Creating the bespok3d workspace",
+        "patch-s90lmd": "Wiring bespok3d into the boot sequence",
+        "stable-network": "Keeping network settings stable across reboots",
+        "patch-nginx": "Setting up the web server for plugins",
+        "klipper-includes": "Connecting Klipper and Moonraker to the plugin system",
+        "deploy-daemon": "Deploying the bespok3d daemon",
+        "deploy-s99": "Installing the startup manager",
+        "generate-daemon-cert": "Generating daemon TLS certificate",
+        "enroll-daemon-key": "Enrolling access credentials",
+        "start-daemon": "Starting the daemon",
+        "verify": "Verifying the installation",
+        "deploy-jinni": "Updating the adapter jinni",
+        "refresh-daemon-venv": "Checking the daemon packages",
+        "remove-boot-hook": "Removing boot hook",
+        "remove-marker": "Removing deactivated marker",
+        "restore-includes": "Restoring plugin includes",
+        "restore-boot-hook": "Restoring boot hook",
+        "remove-files": "Removing bespok3d from the printer",
+        "power-cycle": "Rebooting your printer",
+        "verify-enrolled": "Checking the write layer",
+        "diagnose-daemon": "Diagnosing the daemon"
+      },
+      "fingerprint": "working-copy",
+      "changelog_url": "snapmaker-u1/doc/CHANGELOG.md"
+    }
+  ]
 }

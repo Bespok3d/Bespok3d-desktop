@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react'
-import { readPrinterLogin, usesTheirOwnLogin, type PrinterLogin } from '../../../data/printers/login'
+import { readPrinterLogin, usesTheirOwnLogin, type PrinterLoginSource } from '../../../data/printers/login'
 import { mainProcessMessage } from '../../../utils/errorMessage'
 import { failureInUserWords } from '../../../utils/knownFailures'
 import { useI18n } from '../../../i18n/context'
 import type { Printer } from '../../../data/types'
-import type { SshCredentials } from '../../../hooks/enrollment'
+import type { PrinterLogin } from '../../../hooks/enrollment'
 
 interface ResetOutcome {
   done: () => void
@@ -17,7 +17,7 @@ export interface ResetAccess {
   resetting: boolean
   askingTheirLogin: boolean
   start: () => void
-  resetWithTheirLogin: (login: SshCredentials) => void
+  resetWithTheirLogin: (login: PrinterLogin) => void
   cancelTheirLogin: () => void
 }
 
@@ -34,9 +34,9 @@ export function useResetAccess(printer: Printer, outcome: ResetOutcome): ResetAc
     setResetting(false)
     outcome.problem(userWords)
   }
-  function resetWith(login: SshCredentials) {
+  function resetWith(login: PrinterLogin) {
     setResetting(true)
-    window.b3d.printers.resetAccess(printer.id, printer.ip, login.user, login.password, login.port).then(
+    window.b3d.printers.resetAccess(printer.id, printer.ip, login).then(
       () => { setResetting(false); outcome.done() },
       (failure) => stopWithProblem(failureInUserWords(mainProcessMessage(failure), t, login.port)),
     )
@@ -45,7 +45,7 @@ export function useResetAccess(printer: Printer, outcome: ResetOutcome): ResetAc
     setResetting(false)
     setAskingTheirLogin(true)
   }
-  function resetWithLogin(login: PrinterLogin) {
+  function resetWithLogin(login: PrinterLoginSource) {
     if (login.source === 'factory') resetWith(login.credentials)
     else if (login.source === 'their-own') askTheirLogin()
     else stopWithProblem(t('access.reset_no_adapter', { adapter: printer.adapter }))
@@ -60,7 +60,7 @@ export function useResetAccess(printer: Printer, outcome: ResetOutcome): ResetAc
     setResetting(true)
     readPrinterLogin(printer).then(resetWithLogin).catch((failure) => stopWithProblem(failureInUserWords(mainProcessMessage(failure), t)))
   }
-  function resetWithTheirLogin(login: SshCredentials) {
+  function resetWithTheirLogin(login: PrinterLogin) {
     setAskingTheirLogin(false)
     resetWith(login)
   }

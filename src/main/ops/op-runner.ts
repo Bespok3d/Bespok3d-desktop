@@ -2,10 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { BrowserWindow } from 'electron'
 import type { EnrollProgressEvent, CompletedStep } from '../enrollment'
-import { connect } from '../ssh'
 import { stepFractionCarry } from '../step-progress'
 import { cancelWasRequested, clearCancelRequest } from './cancel-requests'
-import type { SshSession } from '../ssh'
 
 export interface OpStep {
   id: string
@@ -68,7 +66,6 @@ export async function execOpSteps(win: BrowserWindow, printerId: string, steps: 
     return runOpStepFromIndex(index + 1, stepResult.completed)
   }
 
-  clearCancelRequest(printerId)
   const final = await runOpStepFromIndex(0, [])
   clearCancelRequest(printerId)
   if (final.failed) throw new Error(final.error ?? 'Operation failed')
@@ -78,20 +75,3 @@ export async function execOpSteps(win: BrowserWindow, printerId: string, steps: 
   if (final.cancelled) throw new Error('Operation cancelled')
 }
 
-// The connect/run/close spine every SSH device op shares: open the session, run the caller's steps
-// (built against the open session) with live progress, and always close. The caller loads its record
-// before and merges the result with updatePrinter after (a field-level write, so a status ping that
-// landed during the op is not clobbered).
-export async function runSshOp(
-  win: BrowserWindow,
-  printerId: string,
-  credentials: { host: string; port: number; user: string; password: string },
-  buildSteps: (ssh: SshSession) => OpStep[],
-): Promise<void> {
-  const ssh = await connect(credentials)
-  try {
-    await execOpSteps(win, printerId, buildSteps(ssh))
-  } finally {
-    ssh.close()
-  }
-}
