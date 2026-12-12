@@ -126,6 +126,7 @@ function entryToSource(variant: IndexEntry, labels: Record<string, string>): Plu
     description: variant.description,
     docUrl: fetchableDocUrl(variant.doc_url),
     changelogUrl: fetchableDocUrl(variant.changelog_url),
+    declaresRoot: variant.declares_root === true,
   }
 }
 
@@ -192,6 +193,7 @@ function entryToPlugin(entry: IndexEntry, labels: Record<string, string>): Plugi
     config: settingFields(entry.config, entry.requires?.variables),
     minDaemonVersion: entry.min_daemon_version,
     systemPackage: entry.system_package === true,
+    declaresRoot: entry.declares_root === true,
     macros: entry.macros,
     log: entry.log,
     sources: (entry.variants ?? [entry]).map((variant) => entryToSource(variant, labels)),

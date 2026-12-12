@@ -41,6 +41,8 @@
   "store.package_trust_unknown": "Paquet non signé à l’installation",
   "store.package_trust_missing": "Aucun historique de signature du paquet",
   "store.package_trust_help": "Preuve historique de signature du paquet enregistrée à l’installation ; les fichiers actuels de l’imprimante n’ont pas été vérifiés.",
+  "store.runs_as_root": "S’exécute en root",
+  "store.runs_as_root_help": "Un service de ce plugin s’exécute avec le contrôle total de l’imprimante.",
   "cat.camera": "Caméra",
   "cat.filament": "Filament",
   "cat.screen": "Écran",

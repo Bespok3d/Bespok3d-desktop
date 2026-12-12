@@ -41,6 +41,8 @@
   "store.package_trust_unknown": "설치 시 패키지가 서명되지 않음",
   "store.package_trust_missing": "패키지 서명 기록 없음",
   "store.package_trust_help": "설치 시 기록된 과거 패키지 서명 증거입니다. 프린터의 현재 바이트는 확인하지 않았습니다.",
+  "store.runs_as_root": "root로 실행",
+  "store.runs_as_root_help": "이 플러그인의 한 서비스가 프린터에 대한 전체 권한으로 실행됩니다.",
   "cat.camera": "카메라",
   "cat.filament": "필라멘트",
   "cat.screen": "화면",

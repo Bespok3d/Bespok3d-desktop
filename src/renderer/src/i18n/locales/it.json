@@ -41,6 +41,8 @@
   "store.package_trust_unknown": "Pacchetto non firmato all’installazione",
   "store.package_trust_missing": "Nessun record della firma del pacchetto",
   "store.package_trust_help": "Prova storica della firma del pacchetto registrata all’installazione; i byte attuali sulla stampante non sono stati verificati.",
+  "store.runs_as_root": "Gira come root",
+  "store.runs_as_root_help": "Un servizio di questo plugin gira con il pieno controllo della stampante.",
   "cat.camera": "Video",
   "cat.filament": "Filamento",
   "cat.screen": "Schermo",

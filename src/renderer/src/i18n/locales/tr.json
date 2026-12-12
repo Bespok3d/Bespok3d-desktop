@@ -41,6 +41,8 @@
   "store.package_trust_unknown": "Paket kurulumda imzasızdı",
   "store.package_trust_missing": "Paket imza kaydı yok",
   "store.package_trust_help": "Kurulumda kaydedilen geçmiş paket imza kanıtı; yazıcıdaki mevcut baytlar kontrol edilmedi.",
+  "store.runs_as_root": "Root olarak çalışır",
+  "store.runs_as_root_help": "Bu eklentinin bir hizmeti yazıcı üzerinde tam yetkiyle çalışır.",
   "cat.camera": "Kamera",
   "cat.filament": "Filament",
   "cat.screen": "Ekran",

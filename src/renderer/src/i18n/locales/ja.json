@@ -41,6 +41,8 @@
   "store.package_trust_unknown": "インストール時にパッケージは未署名でした",
   "store.package_trust_missing": "パッケージ署名の記録がありません",
   "store.package_trust_help": "インストール時に記録された過去の署名証拠です。プリンター上の現在のバイト列は確認していません。",
+  "store.runs_as_root": "root として実行",
+  "store.runs_as_root_help": "このプラグインの一部のサービスはプリンターを完全に制御できる権限で動作します。",
   "cat.camera": "カメラ",
   "cat.filament": "フィラメント",
   "cat.screen": "スクリーン",

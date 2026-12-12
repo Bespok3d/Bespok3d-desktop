@@ -41,6 +41,8 @@
   "store.package_trust_unknown": "Package was unsigned at install",
   "store.package_trust_missing": "No package signature record",
   "store.package_trust_help": "Historical package signature evidence recorded at install; current printer bytes have not been checked.",
+  "store.runs_as_root": "Runs as root",
+  "store.runs_as_root_help": "A service of this plugin runs with full control of the printer.",
   "cat.camera": "Camera",
   "cat.filament": "Filament",
   "cat.screen": "Screen",

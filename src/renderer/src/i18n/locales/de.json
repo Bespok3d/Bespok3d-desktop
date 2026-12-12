@@ -41,6 +41,8 @@
   "store.package_trust_unknown": "Paket war bei Installation unsigniert",
   "store.package_trust_missing": "Kein Paketsignatur-Eintrag",
   "store.package_trust_help": "Historischer Paketsignatur-Nachweis von der Installation; aktuelle Druckerbytes wurden nicht geprüft.",
+  "store.runs_as_root": "Läuft als root",
+  "store.runs_as_root_help": "Ein Dienst dieses Plugins läuft mit voller Kontrolle über den Drucker.",
   "cat.camera": "Kamera",
   "cat.filament": "Filament",
   "cat.screen": "Bildschirm",

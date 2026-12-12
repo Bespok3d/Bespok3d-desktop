@@ -251,3 +251,25 @@ describe('indexToPlugins fingerprint', () => {
     expect(plugin.sources[0].fingerprint).toBeUndefined()
   })
 })
+
+describe('a plugin whose service runs as root', () => {
+  it('carries the list\'s root flag onto the plugin', () => {
+    const [plugin] = indexToPlugins([makeIndexEntry({ declares_root: true })], [])
+
+    expect(plugin.declaresRoot).toBe(true)
+  })
+
+  it('claims nothing for a list built before the flag existed', () => {
+    const [plugin] = indexToPlugins([makeIndexEntry()], [])
+
+    expect(plugin.declaresRoot).toBe(false)
+  })
+
+  it('keeps each version\'s own root flag, since one version can run as root and another not', () => {
+    const published = makeIndexEntry({ version: '1.0.0' })
+    const localBuild = makeIndexEntry({ version: '1.1.0', registry_url: '/Users/dev/local/index.json', declares_root: true })
+    const [plugin] = indexToPlugins([{ ...published, variants: [published, localBuild] }], [])
+
+    expect(plugin.sources.map((source) => source.declaresRoot)).toEqual([false, true])
+  })
+})

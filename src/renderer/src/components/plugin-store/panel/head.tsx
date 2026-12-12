@@ -13,7 +13,7 @@ import { useAssetInfo } from './tabs/sources'
 import { useFreshestVersion } from './freshest-version'
 import type { PackageTrust } from '../../../../../main/registry/model'
 
-export function PanelHead({ plugin, installed, deactivated, hasUpdate, installedVersion, packageTrust }: { plugin: Plugin; installed: boolean; deactivated?: boolean; hasUpdate: boolean; installedVersion?: string; packageTrust?: PackageTrust | null }) {
+export function PanelHead({ plugin, declaresRoot, installed, deactivated, hasUpdate, installedVersion, packageTrust }: { plugin: Plugin; declaresRoot?: boolean; installed: boolean; deactivated?: boolean; hasUpdate: boolean; installedVersion?: string; packageTrust?: PackageTrust | null }) {
   const { t } = useI18n()
   const CatIcon = CAT_ICONS[plugin.category] ?? IconChip
   const iconClass = CAT_CLASS[plugin.category] ?? 'mac'
@@ -51,6 +51,7 @@ export function PanelHead({ plugin, installed, deactivated, hasUpdate, installed
         {deactivated && <StatusPill status="disabled" />}
         {hasUpdate && !deactivated && <StatusPill status="update" />}
         {installed && !deactivated && !hasUpdate && <StatusPill status="installed" />}
+        {declaresRoot && <span className="chip" title={t('store.runs_as_root_help')}>{t('store.runs_as_root')}</span>}
         {plugin.signer && <span className="chip"><IconUsers size={12} /> {plugin.signer}</span>}
         {stat.publishedAt && <span className="chip">{t('store.published', { date: stat.publishedAt })}</span>}
         {stat.downloadCount != null && <span className="chip"><IconDownload size={12} /> {t('store.downloads', { count: stat.downloadCount })}</span>}

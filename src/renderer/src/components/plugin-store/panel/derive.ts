@@ -64,6 +64,7 @@ export function pluginAsPickedVersion(plugin: Plugin, picked: PluginSource | und
     docUrl: picked.docUrl,
     changelogUrl: picked.changelogUrl,
     config: pickedVersionConfig(plugin, picked),
+    declaresRoot: picked.declaresRoot,
   }
 }
 

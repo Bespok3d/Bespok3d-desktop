@@ -41,6 +41,8 @@
   "store.package_trust_unknown": "O pacote não tinha assinatura na instalação",
   "store.package_trust_missing": "Sem registro de assinatura do pacote",
   "store.package_trust_help": "Evidência histórica da assinatura do pacote registrada na instalação; os bytes atuais na impressora não foram verificados.",
+  "store.runs_as_root": "Roda como root",
+  "store.runs_as_root_help": "Um serviço deste plugin é executado com controle total da impressora.",
   "cat.camera": "Câmera",
   "cat.filament": "Filamento",
   "cat.screen": "Tela",

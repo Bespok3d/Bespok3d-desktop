@@ -4,6 +4,11 @@
 
 ## 0.7.8-beta - unreleased
 
+### Plugins that run as root say so
+
+A plugin whose service runs with full control of the printer now shows "Runs as root" on its
+store page, before you install it. Plugins listed before this change show nothing yet.
+
 ### Plugin settings are asked before install
 
 Pressing Install on a plugin that needs settings now opens its settings first, so you can fill

@@ -41,6 +41,8 @@
   "store.package_trust_unknown": "安装时软件包未签名",
   "store.package_trust_missing": "没有软件包签名记录",
   "store.package_trust_help": "安装时记录的历史软件包签名证据；尚未检查打印机上的当前字节。",
+  "store.runs_as_root": "以 root 身份运行",
+  "store.runs_as_root_help": "此插件的某个服务以完全控制打印机的权限运行。",
   "cat.camera": "摄像头",
   "cat.filament": "耗材",
   "cat.screen": "屏幕",

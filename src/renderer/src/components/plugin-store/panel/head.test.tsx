@@ -4,7 +4,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { waitFor } from '@testing-library/react'
 import { setup } from '../../../test/harness'
-import { makePlugin, makeIndexEntry, makePrinter } from '../../../test/fixtures'
+import { makePlugin, makeIndexEntry, makePrinter, makeSource } from '../../../test/fixtures'
 import { PluginPanel } from '.'
 
 function renderWrapperPanel(installedVersion: string, packageTrust?: 'project' | 'community' | 'unknown') {
@@ -97,5 +97,29 @@ describe('PanelHead version line while browsing a plugin whose repo has released
 
     await waitFor(() => expect(headSubText()).toContain('v1.37.2'))
     expect(headSubText()).toContain('(plugin v0.1.4)')
+  })
+})
+
+function renderRootPanel(declaresRoot: boolean) {
+  return setup(
+    <PluginPanel
+      plugin={makePlugin({ id: 'remote-agent', title: 'Remote agent', sources: [makeSource({ declaresRoot })] })}
+      installed={false} hasUpdate={false} printerId="printer-1"
+      allInstalledIds={[]} onClose={vi.fn()} onOperationDone={vi.fn()}
+    />,
+    { withCatalog: true, catalog: [makeIndexEntry({ name: 'remote-agent' })] },
+  )
+}
+
+describe('a plugin whose service runs as root', () => {
+  it('names root as a permission before install', () => {
+    renderRootPanel(true)
+    expect(document.querySelector('.panel-stat-row')?.textContent).toContain('Runs as root')
+    expect(document.querySelector('.panel-stat-row [title*="full control of the printer"]')).toBeInTheDocument()
+  })
+
+  it('shows no root chip for a plugin that does not run as root', () => {
+    renderRootPanel(false)
+    expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('Runs as root')
   })
 })

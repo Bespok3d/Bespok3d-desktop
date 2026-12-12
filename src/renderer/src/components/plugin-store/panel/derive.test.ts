@@ -94,3 +94,19 @@ describe('the compatibility verdict the card shows', () => {
     expect(daemonFloorVerdict(makePlugin({ id: 'idle-timeout' }), undefined)).toEqual({ floorUnmet: null, versionUnknown: false })
   })
 })
+
+describe('whether the picked version runs as root', () => {
+  it('names the picked version\'s root flag, not the catalog row\'s', () => {
+    const plugin = makePlugin({ declaresRoot: false })
+    const rootBuild = makeSource({ declaresRoot: true })
+
+    expect(pluginAsPickedVersion(plugin, rootBuild).declaresRoot).toBe(true)
+  })
+
+  it('clears the catalog row\'s root flag when the picked version runs as another user', () => {
+    const plugin = makePlugin({ declaresRoot: true })
+    const confinedBuild = makeSource({ declaresRoot: false })
+
+    expect(pluginAsPickedVersion(plugin, confinedBuild).declaresRoot).toBe(false)
+  })
+})

@@ -71,6 +71,9 @@ export interface PluginSource {
   description?: string
   docUrl?: string
   changelogUrl?: string
+  // Whether a service of THIS version runs as root. One version can declare root while another does
+  // not, so the store names the picked version's, never the catalog row's.
+  declaresRoot?: boolean
 }
 
 // Marks a plugin whose running service writes a log we can tail and surface in the Captured tab.
@@ -130,6 +133,8 @@ export interface Plugin {
   // The printer's own machinery (the daemon, an adapter's jinni) rather than something a user added.
   // The store offers it an update and never a removal: peeling it off strands an enrolled printer.
   systemPackage?: boolean
+  // A service of the shown version runs as root on the printer, so the store names that before install.
+  declaresRoot?: boolean
   endpoints?: PluginEndpoint[]
   config?: PluginConfigField[]
   minDaemonVersion?: string
@@ -206,6 +211,9 @@ export interface IndexEntry {
   // True for the daemon and for an adapter's jinni. Stamped by main from what this build carries
   // (never read from a published list), because only main knows both package names.
   system_package?: boolean
+  // The builder's reading of the package's services: true when one runs as root (a service with no
+  // `runas` runs as root). Absent on lists built before the builder stamped it.
+  declares_root?: boolean
   homepage?: string
   macros?: PluginMacro[]
   config?: IndexConfigField[]
