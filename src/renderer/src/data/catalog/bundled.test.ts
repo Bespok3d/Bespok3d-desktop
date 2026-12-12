@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { BUNDLED_CATEGORIES, CHANNELS } from './bundled'
 import { indexToPlugins } from './shape'
 import type { IndexEntry } from '../types'
-import { NO_PLUGIN_SOURCES, PLUGIN_MANIFESTS as MANIFESTS } from '../../test/plugin-sources'
+import { PLUGIN_MANIFESTS as MANIFESTS } from '../../test/plugin-sources'
 // @ts-expect-error - build-time generator, plain JS with no type declarations
 import { buildIndex } from '../../../../../scripts/app-bundle.mjs'
 
@@ -24,7 +24,7 @@ const PLUGIN_IDS = new Set(PLUGINS.map((plugin) => plugin.id))
 const TRUST_TIERS = new Set(['any', 'community', 'project', 'manufacturer'])
 const CHANNEL_IDS = new Set(['lts', 'stable', 'rc', 'testing', 'experiment'])
 
-describe.skipIf(NO_PLUGIN_SOURCES)('catalog from generated index', () => {
+describe('catalog from generated index', () => {
   it('maps every bundled plugin manifest into a plugin (collections excluded)', () => {
     expect(PLUGINS.length).toBe(PLUGIN_MANIFESTS.length)
     expect(PLUGIN_IDS.size).toBe(PLUGINS.length)
@@ -68,7 +68,7 @@ describe.skipIf(NO_PLUGIN_SOURCES)('catalog from generated index', () => {
 })
 
 describe('catalog collections', () => {
-  it.skipIf(NO_PLUGIN_SOURCES)('routes a kind:collection manifest into collections[], never plugins[]', () => {
+  it('routes a kind:collection manifest into collections[], never plugins[]', () => {
     const collectionManifests = MANIFESTS.filter((manifest) => manifest.kind === 'collection')
     expect((INDEX.collections as Array<{ name: string }>).length).toBe(collectionManifests.length)
     collectionManifests.forEach((manifest) => {

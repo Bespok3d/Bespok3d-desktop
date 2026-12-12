@@ -4,8 +4,11 @@ import { describe, it, expect } from 'vitest'
 import { docFor, indexToPlugins, indexToCollections } from './shape'
 import { isLocalRegistry } from './local-source'
 import { makeIndexEntry, makeCollectionEntry } from '../../test/fixtures'
-import { NO_PLUGIN_SOURCES } from '../../test/plugin-sources'
 import type { IndexEntry, SourceRow } from '../types'
+
+// docFor reads the docs the app bundles at build time from the sibling plugins/ tree, so this case can
+// only run where u1-hw-camera sits beside this repo.
+const NO_HW_CAMERA_DOCS = Object.keys(import.meta.glob('../../../../../../plugins/u1-hw-camera/**/doc/README.md')).length === 0
 
 describe('source names on offered versions', () => {
   it('keeps the readable Staging source name despite both branches using index.json', () => {
@@ -46,7 +49,7 @@ describe('docFor', () => {
   // camera-hw-accel lives in plugins/u1-hw-camera/plugin/, so its directory name ("plugin") differs
   // from its manifest .name. Docs must key by manifest .name (the plugin identity), or its Doc tab
   // never appears. This guards that the dir-name-vs-manifest-name mismatch resolves correctly.
-  it.skipIf(NO_PLUGIN_SOURCES)('resolves a doc by manifest name even when the plugin directory is named differently', () => {
+  it.skipIf(NO_HW_CAMERA_DOCS)('resolves a doc by manifest name even when the plugin directory is named differently', () => {
     const doc = docFor('camera-hw-accel')
     expect(doc).toBeTruthy()
     expect(doc).toContain('Camera HW Accel')

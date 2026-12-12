@@ -1,14 +1,31 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { readFileSync } from 'fs'
+import { existsSync, readdirSync, readFileSync } from 'fs'
+import { join } from 'path'
+import { fileURLToPath } from 'url'
 import { describe, it, expect } from 'vitest'
-import { pinnedRepoFile, pinNames } from './pinned-source.test.helpers'
+import { pinnedRepoFile, pinNames, pluginManifestsAtPins, pluginPinNames } from './pinned-source.test.helpers'
 
 const HELPERS_SOURCE = readFileSync(new URL('./pinned-source.test.helpers.ts', import.meta.url), 'utf-8')
 
+const SIBLING_PLUGINS_DIR = fileURLToPath(new URL('../../../plugins', import.meta.url))
+// Read once at load: reading every plugin repo at its pin takes seconds, longer than one test may run.
+const MANIFEST_NAMES_AT_PINS = pluginManifestsAtPins().map((manifest) => manifest.name)
+
 describe('a drift guard reading another repo at its pin', () => {
   it('has a pin for every repo the drift guards compare with', () => {
-    expect(pinNames().sort()).toEqual(['adapters', 'daemon'])
+    const pluginPins = pluginPinNames()
+
+    expect(pinNames().filter((pinName) => !pluginPins.includes(pinName)).sort()).toEqual(['adapters', 'daemon'])
+  })
+
+  it.skipIf(!existsSync(SIBLING_PLUGINS_DIR))('pins every plugin repo beside this one, so a new repo is never left out of the manifest tests', () => {
+    expect(siblingPluginRepoFolders()).toEqual(pluginPinNames().sort())
+  })
+
+  it('reads the plugin manifests at their pins, so a clone of this repo alone tests the real plugins', () => {
+    expect(MANIFEST_NAMES_AT_PINS).toEqual(expect.arrayContaining(['camera-hw-accel', 'remote-screen']))
+    expect(new Set(MANIFEST_NAMES_AT_PINS).size).toBe(MANIFEST_NAMES_AT_PINS.length)
   })
 
   it('reads the source at the pinned commit', () => {
@@ -25,3 +42,10 @@ describe('a drift guard reading another repo at its pin', () => {
     expect(HELPERS_SOURCE).toMatch(/^import \w+ from '\.\.\/\.\.\/pinned-sources\.json'$/m)
   })
 })
+
+function siblingPluginRepoFolders(): string[] {
+  return readdirSync(SIBLING_PLUGINS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(SIBLING_PLUGINS_DIR, entry.name, '.git')))
+    .map((entry) => entry.name)
+    .sort()
+}

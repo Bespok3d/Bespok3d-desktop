@@ -174,16 +174,18 @@ placeholder.
 This is the opposite of b3-builder's own equivalence golden, which is legacy output that can never be
 re-captured. Ours snapshots repos that still exist, so it is regenerated, not frozen.
 
-A checkout with **no sibling `plugins/` tree** (someone who cloned only this repo) has no manifests to
-build from, and the gate still reaches exit 0: everything that needs real plugin data stands down
-instead of failing. Inside the workspace the tree is there and every one of them runs.
+A checkout with **no sibling `plugins/` tree** (someone who cloned only this repo) has no plugin repos to
+build a bundle from, and the gate still reaches exit 0: the bundle rails stand down instead of failing.
+Inside the workspace the tree is there and every one of them runs.
 
-Writing a test that asserts on real plugin data? Import `NO_PLUGIN_SOURCES` from
-`src/renderer/src/test/plugin-sources.ts` and hang it off `describe.skipIf` / `it.skipIf`, and take
-your manifests from `PLUGIN_MANIFESTS` in the same file rather than re-declaring the glob. That file
-is the one place the sibling tree is discovered on the renderer side; `scripts/monorepo-golden.mjs`
-is its counterpart for the bundle rails. Standing down is only ever allowed on "the tree is absent" -
-never to get past a test that fails with the tree present.
+Writing a test that asserts on real plugin data? Take your manifests from `PLUGIN_MANIFESTS` in
+`src/renderer/src/test/plugin-sources.ts`. It reads every plugin repo at the commit pinned in
+`pinned-sources.json` (`"kind": "plugin"`), so the test runs in CI and in a bare clone too and never
+stands down. Move a plugin pin when a plugin change should reach these tests, and add a pin when a
+plugin repo joins `plugins/` (a test fails until you do). Only a test on what the app bundles at build
+time from the sibling tree (the catalog docs) may skip, and only when the files it needs are absent,
+never to get past a test that fails with them present. `scripts/monorepo-golden.mjs` is the
+counterpart for the bundle rails.
 
 ## How to work an app change
 

@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { resolveMissingDeps, installedDependents, installedConflicts, cascadeDependents } from './index'
 import { indexToPlugins } from '../catalog/shape'
 import type { IndexEntry } from '../types'
-import { PLUGIN_MANIFESTS, NO_PLUGIN_SOURCES } from '../../test/plugin-sources'
+import { PLUGIN_MANIFESTS } from '../../test/plugin-sources'
 // @ts-expect-error - build-time generator, plain JS with no type declarations
 import { buildIndex } from '../../../../../scripts/app-bundle.mjs'
 
@@ -15,7 +15,7 @@ const ENTRIES = (buildIndex(PLUGIN_MANIFESTS).plugins as IndexEntry[]).map((entr
 }))
 const PLUGINS = indexToPlugins(ENTRIES, [])
 
-describe.skipIf(NO_PLUGIN_SOURCES)('resolveMissingDeps', () => {
+describe('resolveMissingDeps', () => {
   // Depth first, so what a dependency itself needs is installed before it: the base plugin that owns
   // the Snapmaker print-task file comes before print-prefs-core, which is what asks for it.
   it('returns the core dependency when a force plugin needs it and it is absent', () => {
@@ -47,7 +47,7 @@ describe.skipIf(NO_PLUGIN_SOURCES)('resolveMissingDeps', () => {
   })
 })
 
-describe.skipIf(NO_PLUGIN_SOURCES)('installedConflicts', () => {
+describe('installedConflicts', () => {
   it('reports a mutually-exclusive plugin that is already installed', () => {
     expect(installedConflicts(PLUGINS, 'force-bed-mesh', ['force-bed-mesh-adaptive']))
       .toEqual(['force-bed-mesh-adaptive'])
@@ -63,7 +63,7 @@ describe.skipIf(NO_PLUGIN_SOURCES)('installedConflicts', () => {
   })
 })
 
-describe.skipIf(NO_PLUGIN_SOURCES)('installedDependents', () => {
+describe('installedDependents', () => {
   it('lists installed plugins that depend on the given plugin', () => {
     expect(installedDependents(PLUGINS, 'print-prefs-core', ['force-bed-mesh', 'force-timelapse', 'cpu-temp']))
       .toEqual(['force-bed-mesh', 'force-timelapse'])
@@ -74,7 +74,7 @@ describe.skipIf(NO_PLUGIN_SOURCES)('installedDependents', () => {
   })
 })
 
-describe.skipIf(NO_PLUGIN_SOURCES)('cascadeDependents', () => {
+describe('cascadeDependents', () => {
   it('lists installed dependents of the selection that are not themselves selected', () => {
     expect(cascadeDependents(PLUGINS, ['print-prefs-core'], ['print-prefs-core', 'force-bed-mesh', 'force-timelapse', 'cpu-temp']))
       .toEqual(['force-bed-mesh', 'force-timelapse'])
