@@ -80,7 +80,7 @@ describe('portClaimPlan', () => {
 
     expect(plan.displaced).toEqual([{ pluginId: 'fluidd', name: PLUGINS[0].title, port: 81 }])
     expect(plan.savedPatch).toEqual({ FLUIDD_PORT: '81' })
-    expect(plan.reconfigure.map((entry) => entry.pluginId)).toEqual(['fluidd'])
+    expect(plan.reconfigure.map((entry) => entry.plugin.id)).toEqual(['fluidd'])
   })
 
   it('carries the new port of the moved UI in the vars pushed to the printer', () => {

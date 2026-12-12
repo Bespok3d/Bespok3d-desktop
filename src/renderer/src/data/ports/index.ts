@@ -157,7 +157,7 @@ function pluginConfigVars(plugin: Plugin, savedVars: Record<string, string>): Re
 
 export interface PortClaimPlan {
   savedPatch: Record<string, string>
-  reconfigure: Array<{ pluginId: string; vars: Record<string, string> }>
+  reconfigure: Array<{ plugin: Plugin; vars: Record<string, string> }>
   displaced: Array<{ pluginId: string; name: string; port: number }>
 }
 
@@ -181,7 +181,7 @@ export function portClaimPlan(
   return {
     savedPatch,
     displaced: moved.map(({ entry, plugin }) => ({ pluginId: plugin.id, name: plugin.title, port: entry.port })),
-    reconfigure: moved.map(({ plugin }) => ({ pluginId: plugin.id, vars: pluginConfigVars(plugin, merged) })),
+    reconfigure: moved.map(({ plugin }) => ({ plugin, vars: pluginConfigVars(plugin, merged) })),
   }
 }
 

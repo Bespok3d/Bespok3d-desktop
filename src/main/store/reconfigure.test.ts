@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { MISSING_SETTING_CODE } from '@bespok3d/contract'
 import { describe, it, expect, vi } from 'vitest'
 import type { PrinterRecord } from '../printers'
 
@@ -20,7 +21,7 @@ describe('reconfigureGuarded', () => {
   // A config save refused for a setting with no value showed the raw "daemon 409: {json}".
   it('turns a missing-setting refusal into the settings the printer asked a value for', async () => {
     vi.mocked(reconfigurePlugin).mockRejectedValue(
-      new DaemonHttpError(409, { error: 'missing_setting', plugin_id: 'spoolman', missing: ['SPOOLMAN_SERVER'] }, 'daemon 409'),
+      new DaemonHttpError(409, { error: MISSING_SETTING_CODE, plugin_id: 'spoolman', missing: ['SPOOLMAN_SERVER'] }, 'daemon 409'),
     )
 
     const failure = await reconfigureGuarded(PRINTER, 'spoolman', {}).catch((error: Error) => error.message)

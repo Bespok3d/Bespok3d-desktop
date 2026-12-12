@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { MISSING_SETTING_CODE } from '@bespok3d/contract'
 import { describe, it, expect } from 'vitest'
 import { DaemonHttpError } from './transport'
 import { daemonGuardMessage } from './guard'
@@ -60,7 +61,7 @@ describe('daemonGuardMessage', () => {
 
 describe('daemonGuardMessage for a setting with no value', () => {
   it('encodes a missing-setting 409 with the names of the settings that have no value', () => {
-    const error = new DaemonHttpError(409, { error: 'missing_setting', plugin_id: 'panda-breath', missing: ['PANDA_HOST'] }, 'daemon 409')
+    const error = new DaemonHttpError(409, { error: MISSING_SETTING_CODE, plugin_id: 'panda-breath', missing: ['PANDA_HOST'] }, 'daemon 409')
 
     expect(daemonGuardMessage(error)).toBe(missingSettingMessage(['PANDA_HOST']))
   })
