@@ -210,7 +210,7 @@ as you touch the file.
 
 ## Feature: plugin-store
 
-- `AddressField` (component) - [components/plugin-store/config/address-field.tsx](../src/renderer/src/components/plugin-store/config/address-field.tsx) - A host or host:port field. Whatever is in it is checked as soon as it stands still and reads as an
+- `AddressField` (component) - [components/plugin-store/config/address-field.tsx](../src/renderer/src/components/plugin-store/config/address-field.tsx) - A host or host:port field. Whatever is in it is tried from the printer as soon as it stands still
 - `AddressInput` (component) - [components/plugin-store/config/address-input.tsx](../src/renderer/src/components/plugin-store/config/address-input.tsx) - The text box every address is typed into. It shows exactly what is in the field and hands back
 - `BatchConfigModal` (component) - [components/plugin-store/select/BatchConfigModal.tsx](../src/renderer/src/components/plugin-store/select/BatchConfigModal.tsx) - Collect the values the selected plugins need before a batch install. Install stays disabled until
 - `BugReportModal` (component) - [components/plugin-store/safety/BugReportModal.tsx](../src/renderer/src/components/plugin-store/safety/BugReportModal.tsx) - The shared scaffold for the two "something went wrong, here is a shareable report" modals (an
@@ -244,7 +244,7 @@ as you touch the file.
 - `PluginConfigSection` (component) - [components/plugin-store/config/config-section.tsx](../src/renderer/src/components/plugin-store/config/config-section.tsx)
 - `PluginPanel` (component) - [components/plugin-store/panel/index.tsx](../src/renderer/src/components/plugin-store/panel/index.tsx)
 - `PluginStore` (component) - [components/plugin-store/index.tsx](../src/renderer/src/components/plugin-store/index.tsx) - gate-allow components_without_story: the store shell; its surfaces (browse cards, the detail/config/collection panels) each have their own catalog stories, and a full-store story needs live catalog+printer+install providers that just re-render the running app.
-- `ReachNote` (component) - [components/plugin-store/config/reach-note.tsx](../src/renderer/src/components/plugin-store/config/reach-note.tsx) - The line under an address field: what is wrong with what was typed, or whether the address answered
+- `ReachNote` (component) - [components/plugin-store/config/reach-note.tsx](../src/renderer/src/components/plugin-store/config/reach-note.tsx) - The line under an address field: what is wrong with what was typed, or whether the address
 - `SafetyNoticeOverlay` (component) - [components/plugin-store/safety/SafetyNoticeOverlay.tsx](../src/renderer/src/components/plugin-store/safety/SafetyNoticeOverlay.tsx) - Renders the popup only when a fixer kicked in; resolves the plugin from the catalog so the caller
 - `SafetyRecoveryModal` (component) - [components/plugin-store/safety/RecoveryModal.tsx](../src/renderer/src/components/plugin-store/safety/RecoveryModal.tsx) - Shown after a single-plugin op when a safety fixer disabled the plugin to keep the printer working.
 - `ScopeControl` (component) - [components/plugin-store/config/scope-control.tsx](../src/renderer/src/components/plugin-store/config/scope-control.tsx) - The per-field scope choice: shared across the fleet, or this printer's own value. Always visible
@@ -275,7 +275,7 @@ as you touch the file.
 - `useReleasedDoc` (hook) - [components/plugin-store/panel/released-doc.ts](../src/renderer/src/components/plugin-store/panel/released-doc.ts) - A store page shows the words of the version it is offering. A plugin release publishes its README and
 - `useReportedDraft` (hook) - [components/plugin-store/config/use-reported-draft.ts](../src/renderer/src/components/plugin-store/config/use-reported-draft.ts) - The values the config form is editing, kept in front of whoever judges them. The detail panel reads
 - `useSelectMode` (hook) - [components/plugin-store/select/useSelectMode.ts](../src/renderer/src/components/plugin-store/select/useSelectMode.ts) - The pick state shared by the store's two mutually-exclusive batch modes (install-select and
-- `useServiceReach` (hook) - [components/plugin-store/config/use-service-reach.ts](../src/renderer/src/components/plugin-store/config/use-service-reach.ts) - Whether the address in the field answers, asked again every time the address stops changing: a
+- `useServiceReach` (hook) - [components/plugin-store/config/use-service-reach.ts](../src/renderer/src/components/plugin-store/config/use-service-reach.ts) - Whether the address in the field answers the printer, asked again every time the address stops
 - `useUpdateAll` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts) - Builds the batch update specs and hands them to the App-level handler, which runs a single
 
 ## Feature: settings

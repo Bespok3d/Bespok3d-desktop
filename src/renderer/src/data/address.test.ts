@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { cleanServiceAddress, configAddressError, serviceAddress, serviceAddressError } from './address'
+import { cleanServiceAddress, configAddressError, serviceAddress, serviceAddressError, serviceWebAddress } from './address'
 import { withExplicitScope } from './plugin-config'
 import type { PluginConfigField } from './types'
 
@@ -24,6 +24,28 @@ describe('serviceAddress', () => {
 
   it('reports nothing for a value that is not an address at all', () => {
     expect(serviceAddress('not an address')).toBeNull()
+  })
+})
+
+describe('serviceWebAddress', () => {
+  it('asks a bare host on the plain web port', () => {
+    expect(serviceWebAddress('192.0.2.50')).toBe('http://192.0.2.50:80')
+  })
+
+  it('keeps the port that was typed', () => {
+    expect(serviceWebAddress('192.0.2.50:8000')).toBe('http://192.0.2.50:8000')
+  })
+
+  it('asks the secure web port over https', () => {
+    expect(serviceWebAddress('panda.example:443')).toBe('https://panda.example:443')
+  })
+
+  it('keeps the brackets an IPv6 address needs inside a web address', () => {
+    expect(serviceWebAddress('[fd00::1]:7912')).toBe('http://[fd00::1]:7912')
+  })
+
+  it('reports nothing for a value that is not an address at all', () => {
+    expect(serviceWebAddress('not an address')).toBeNull()
   })
 })
 

@@ -4,6 +4,13 @@
 
 ## 0.7.8-beta - unreleased
 
+### A host or IP is checked from the printer
+
+A plugin setting that asks for a host or an IP, like the Panda Breath address, is now tried from
+the printer, the same way the Spoolman address is. Before, it was tried from this computer, so a
+name like "PandaBreath.local" looked fine even when the printer could not reach it. Now the line
+under the field says when nothing answered the printer, so you know to type the IP instead.
+
 ### Plugins from other people carry their own badge
 
 The Bespok3d list also holds plugins other people wrote. Before, they showed the Bespok3d badge.

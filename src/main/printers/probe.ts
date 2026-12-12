@@ -32,11 +32,6 @@ export function checkDaemon(ip: string): Promise<boolean> { return probeDaemonPo
 // SSH port means we can still fix or enroll the printer; a closed one means root access is off.
 export function checkSshOpen(ip: string, sshPort: number): Promise<boolean> { return probePort(ip, sshPort, 3000) }
 
-// Whether some service a person typed an address for answers at all (a Spoolman server, say). It
-// claims nothing about what is listening: a socket that opens is the whole claim, which is enough to
-// tell "I typed it wrong" apart from "it is there and the plugin will find it".
-export function probeService(host: string, port: number): Promise<boolean> { return probePort(host, port, 2000) }
-
 // Moonraker (7125) answering is the strong "this address is really the printer" signal, not the bare
 // web port: a DHCP lease moves, the printer's old IP gets handed to some random LAN device, and that
 // device answers port 80 (smart plugs, routers, NAS boxes all do) but never Moonraker. Grading on

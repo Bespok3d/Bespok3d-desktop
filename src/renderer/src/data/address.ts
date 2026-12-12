@@ -44,6 +44,16 @@ export function serviceAddress(typed: string): ServiceAddress | null {
   return { host: url.hostname, port: url.port ? Number(url.port) : impliedPort(url) }
 }
 
+// The web address the printer is asked to try for what was typed: https on the secure web port,
+// plain http on any other, or null when it cannot be read as an address at all.
+export function serviceWebAddress(typed: string): string | null {
+  const address = serviceAddress(typed)
+  if (!address) return null
+  const scheme = address.port === SECURE_WEB_PORT ? 'https' : 'http'
+
+  return `${scheme}://${address.host}:${address.port}`
+}
+
 // The value put back into the field: the host on its own when it answers on the plain web port, and
 // "host:port" otherwise, which is exactly the form every plugin documents.
 export function cleanServiceAddress(typed: string): string {

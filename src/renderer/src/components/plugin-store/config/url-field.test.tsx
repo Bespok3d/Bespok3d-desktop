@@ -61,15 +61,13 @@ describe('UrlField', () => {
     expect(askPrinterToReach).toHaveBeenCalledWith(SELECTED_PRINTER, 'https://spoolman.example.org/')
   })
 
-  it('tries the address from the printer and never from this computer', async () => {
+  it('tries the address from the printer', async () => {
     var askPrinterToReach = printerAnswers(200)
-    var probeService = vi.fn().mockResolvedValue(true)
-    var { container } = setupForPrinter(fieldWith('http://192.0.2.50:8000'), { net: { askPrinterToReach, probeService } })
+    var { container } = setupForPrinter(fieldWith('http://192.0.2.50:8000'), { net: { askPrinterToReach } })
 
     await afterTypingPause()
 
     expect(askPrinterToReach).toHaveBeenCalledWith(SELECTED_PRINTER, 'http://192.0.2.50:8000')
-    expect(probeService).not.toHaveBeenCalled()
     expect(container.querySelector('.config-reach-ok')?.textContent).toBe(en('store.address_reachable_printer'))
   })
 
