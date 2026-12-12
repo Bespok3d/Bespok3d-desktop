@@ -17,4 +17,13 @@ describe('AdaptersPane', () => {
     setup(<AdaptersPane adapters={[]} printers={[]} />)
     expect(screen.getByText('No adapters loaded.')).toBeInTheDocument()
   })
+
+  it('shows the current adapter shape in the developer reference', async () => {
+    const { user } = setup(<AdaptersPane adapters={[]} printers={[]} />)
+    await user.click(screen.getByText('Interface contract: the adapter client and its manifest'))
+    expect(screen.getByText('The client, passed to serveAdapter()')).toBeInTheDocument()
+    expect(screen.getByText('steps[].run')).toBeInTheDocument()
+    expect(screen.getByText('verify-enrolled')).toBeInTheDocument()
+    expect(screen.queryByText(/registerAdapter|AdapterDefinition/)).not.toBeInTheDocument()
+  })
 })

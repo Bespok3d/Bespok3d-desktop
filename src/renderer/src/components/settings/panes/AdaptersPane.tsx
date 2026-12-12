@@ -8,6 +8,7 @@ import { JinniCaution } from '../JinniCaution'
 import { IconChevron } from '../../../design-system/icons'
 import { useI18n } from '../../../i18n/context'
 import type { Printer } from '../../../data/types'
+import { ADAPTER_CONTRACT_SECTIONS, type AdapterContractSection } from './adapter-contract-fields'
 import './adapters.css'
 
 interface AdapterCardProps {
@@ -148,45 +149,38 @@ function AdapterCard({ adapter, jinniPrinter }: AdapterCardProps) {
   )
 }
 
-const CONTRACT_FIELDS: Array<{ field: string; type: string; description: string }> = [
-  { field: 'id', type: 'string', description: 'Unique adapter identifier, e.g. "snapmaker-u1". Stored on each printer record.' },
-  { field: 'title', type: 'string', description: 'Human-readable name shown in the UI.' },
-  { field: 'vendor', type: 'string', description: 'Printer manufacturer.' },
-  { field: 'version', type: 'string', description: 'Adapter version (semver).' },
-  { field: 'description', type: 'string', description: 'Short paragraph describing the adapter: what printer it covers, how it works, any caveats.' },
-  { field: 'defaults.sshUser', type: 'string', description: 'SSH username for connecting to the printer (e.g. "root"). Shown pre-filled in the enrollment credentials form.' },
-  { field: 'defaults.sshPort', type: 'number', description: 'SSH port. Pre-filled in the enrollment form.' },
-  { field: 'defaults.sshPasswordHint', type: 'string', description: 'Default or well-known password shown as a hint. Users can override it.' },
-  { field: 'defaults.runtimeUser', type: 'string', description: 'OS user that runs Klipper and plugin services (e.g. "lava"). Used by enrollment steps for chown/chmod operations.' },
-  { field: 'envVars', type: 'AdapterEnvVar[]', description: 'Environment variables and paths the adapter defines. Shown in the UI as a reference for plugin and adapter authors.' },
-  { field: 'envVars[].name', type: 'string', description: 'Variable name, e.g. "BESPOK3D_PLUGINS".' },
-  { field: 'envVars[].value', type: 'string', description: 'The actual value (path, username, etc.).' },
-  { field: 'envVars[].description', type: 'string', description: 'What this variable is for; shown next to the value in the adapter inspector.' },
-  { field: 'enrollSteps', type: 'EnrollStep[]', description: 'Ordered list of installation steps. Each step runs an SSH command or file operation. Steps must be idempotent.' },
-  { field: 'enrollSteps[].id', type: 'string', description: 'Unique step ID used for retry-from and log references.' },
-  { field: 'enrollSteps[].label', type: 'string', description: 'User-facing step name; plain language, no shell commands or paths.' },
-  { field: 'enrollSteps[].detail', type: 'string', description: 'Technical description shown in the Explainer "i" tooltip: what commands run, what they modify, why.' },
-  { field: 'enrollSteps[].run', type: '(ssh, ctx) => Promise<void>', description: 'Async function that performs the step. Receives an SshSession and EnrollContext (printerId, ip, credentials, runtimeUser). Throws on failure.' },
-  { field: 'verifyEnrolled', type: '(ssh) => Promise<boolean>', description: 'True only when the printer is set up AND that setup will persist (its write layer is intact and the workspace is present). Goes false after a firmware update wipes the overlay, which is how a repair tells an updated printer (needs full recovery) from a daemon glitch.' },
-  { field: 'jinniPackage', type: 'string', description: 'Package name the adapter\'s device-side half ships as, e.g. "bespok3d-jinni-snapmaker-u1". The app looks the offered version up under this name instead of trusting the version a working copy declares.' },
-  { field: 'restartSeconds', type: 'number', description: 'How long this printer takes to answer again after a restart. Every screen that makes the user wait reads it from here, so no number about a printer is written into the app.' },
-  { field: 'opSteps', type: 'EnrollStep[]', description: 'Maintenance steps the ops reach for by id (a jinni update, a repair) that are not part of the enroll sequence. Same shape and the same idempotence rule as enrollSteps.' },
-  { field: 'lifecycle.deactivate', type: 'EnrollStep[]', description: 'What deactivating does on the printer itself, after the daemon has stopped every plugin: take bespok3d out of the boot sequence and leave the files in place.' },
-  { field: 'lifecycle.reactivate', type: 'EnrollStep[]', description: 'What putting a deactivated printer back takes: clear the marker, restore the Klipper and Moonraker include lines, put bespok3d back into the boot sequence and start the daemon. The app then waits for it and re-applies the plugins.' },
-  { field: 'lifecycle.remove', type: 'EnrollStep[]', description: 'What a clean uninstall removes, after the daemon has torn every plugin down: every file and every system change enrollment made. Getting this wrong strands the printer, so it is the adapter\'s to own.' },
-  { field: 'lifecycle.reboot', type: 'EnrollStep[]', description: 'How this printer is asked to power cycle. The dropped connection is the reboot happening and is swallowed here; the app owns the wait for it to come back.' },
-  { field: 'readDaemonLog', type: '(ssh) => Promise<string>', description: 'The tail of the daemon\'s own log on this printer. Shown when a daemon did not come up, so a start failure reads as an import error or a bind failure instead of a bare timeout.' },
-  { field: 'workspaceRoot', type: '(ssh) => Promise<string>', description: 'The absolute path of the bespok3d workspace on this printer, asked of a live session because an adapter whose tree lives in the login user\'s home cannot name it before logging in. The app writes exactly one file there itself: the access list, on a reset.' },
-  { field: 'diagnoseDaemon', type: '(ssh) => Promise<string>', description: 'Optional. One line of what is wrong with the daemon, shown as a progress hint before a repair. An adapter that does not offer one has the app say so rather than guess with another printer\'s paths.' },
-]
+function ContractSection({ section }: { section: AdapterContractSection }) {
+  const { t } = useI18n()
+
+  return (
+    <>
+      <h4 className="adapter-contract-section-title">{t(section.titleKey)}</h4>
+      <div className="adapter-contract-table">
+        <div className="adapter-contract-header">
+          <span>{t('adapters.contract.col_field')}</span>
+          <span>{t('adapters.contract.col_type')}</span>
+          <span>{t('adapters.contract.col_description')}</span>
+        </div>
+        {section.fields.map((contractField) => (
+          <div key={contractField.field} className="adapter-contract-row">
+            <span className="adapter-contract-field">{contractField.field}</span>
+            <span className="adapter-contract-type">{contractField.type}</span>
+            <span className="adapter-contract-desc">{t(contractField.descriptionKey)}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
 
 function InterfaceContract() {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
 
   return (
     <div className="adapter-contract">
       <button className="adapter-steps-toggle" onClick={() => setOpen((isOpen) => !isOpen)}>
-        <span>Interface contract: AdapterDefinition</span>
+        <span>{t('adapters.contract.toggle')}</span>
         <span className={cx('enroll-expand-icon', open && 'open')}>
           <IconChevron size={11} />
         </span>
@@ -194,24 +188,10 @@ function InterfaceContract() {
 
       {open && (
         <div className="adapter-contract-body">
-          <p className="adapter-contract-intro">
-            Any adapter registered with <span className="mono">registerAdapter()</span> must satisfy this shape.
-            The app calls these fields during enrollment, adapter lookup, and credential pre-fill.
-          </p>
-          <div className="adapter-contract-table">
-            <div className="adapter-contract-header">
-              <span>Field</span>
-              <span>Type</span>
-              <span>Description</span>
-            </div>
-            {CONTRACT_FIELDS.map((field) => (
-              <div key={field.field} className="adapter-contract-row">
-                <span className="adapter-contract-field">{field.field}</span>
-                <span className="adapter-contract-type">{field.type}</span>
-                <span className="adapter-contract-desc">{field.description}</span>
-              </div>
-            ))}
-          </div>
+          <p className="adapter-contract-intro">{t('adapters.contract.intro')}</p>
+          {ADAPTER_CONTRACT_SECTIONS.map((section) => (
+            <ContractSection key={section.titleKey} section={section} />
+          ))}
         </div>
       )}
     </div>

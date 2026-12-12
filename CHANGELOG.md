@@ -86,6 +86,13 @@ two cannot drift apart. Nothing changes on screen.
 That check now uses a builder release that no longer brings its own test tools along, so setting up
 the app's source for development downloads less. Nothing changes on screen.
 
+### The adapter guide in Settings shows how adapters are written today
+
+Settings > Adapters has a reference for people who write printer adapters. It still showed an
+older way of writing one. It now shows the current one: the steps an adapter can run, what it
+tells the app about the printer, and which steps the app asks for by name. It is now in every
+language the app speaks.
+
 ### Printer passwords and tokens are kept private on your computer
 
 The files that hold each printer's access token, certificate and access key, and the git host

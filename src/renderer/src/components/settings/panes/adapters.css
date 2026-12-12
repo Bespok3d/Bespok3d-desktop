@@ -198,6 +198,13 @@
   margin: 0;
 }
 
+.adapter-contract-section-title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  color: var(--ink);
+  margin: 0;
+}
+
 .adapter-contract-table {
   display: flex;
   flex-direction: column;
