@@ -60,3 +60,11 @@ describe('installBlockReason', () => {
     expect(block?.brief).toBe('store.port_reserved {"port":7125}')
   })
 })
+
+describe('installBlockReason address detail', () => {
+  it('says a port typed beside a host belongs in its own setting, not that the host is unreadable', () => {
+    const block = installBlockReason(t, { ...READY, addressError: 'store.address_port_has_own_setting' })
+    expect(block?.brief).toBe('store.address_port_has_own_setting')
+    expect(block?.detail).toBe('store.block.address_port.detail')
+  })
+})

@@ -33,6 +33,12 @@ export interface InstallBlockInput {
   daemonFloorUnmet?: UnmetDaemonFloor | null
 }
 
+// The deeper line under an address error. A port typed beside a host still reads as a host, so it
+// gets its own words instead of the generic "cannot be read as a host".
+const ADDRESS_ERROR_DETAIL: Record<string, string> = {
+  'store.address_port_has_own_setting': 'store.block.address_port.detail',
+}
+
 export function installBlockReason(t: TFunction, input: InstallBlockInput): InstallBlock | null {
   if (input.printActive) {
     const services = blockedActionsSummary(t, input.blockedActions)
@@ -61,7 +67,9 @@ export function installBlockReason(t: TFunction, input: InstallBlockInput): Inst
     return { brief: t(input.portProblem.key, input.portProblem.params), detail: t('store.block.port.detail') }
   }
   if (input.addressError) {
-    return { brief: t(input.addressError), detail: t('store.block.address.detail'), action: 'configure' }
+    const detail = ADDRESS_ERROR_DETAIL[input.addressError] ?? 'store.block.address.detail'
+
+    return { brief: t(input.addressError), detail: t(detail), action: 'configure' }
   }
 
   return null
