@@ -131,23 +131,33 @@ function sandboxOptions(plan: ScenarioPlan, setup: HarnessSetup, run: ScenarioRu
   }
 }
 
-function crashAdapterRenderer(): void {
-  adapterContents()?.forcefullyCrashRenderer()
+// Killed from outside, so it dies the same way on every OS. forcefullyCrashRenderer does not: on Linux
+// it only asks the renderer over IPC to crash itself, and on CI that never ended the renderer.
+// A renderer that already ended is the outcome the crash wants, so only "no such process" is ignored.
+function crashAdapterRenderer(rendererPid: number): void {
+  try {
+    process.kill(rendererPid, 'SIGKILL')
+  } catch (signalError) {
+    if ((signalError as NodeJS.ErrnoException).code !== 'ESRCH') throw signalError
+  }
 }
 
-function scheduleCrash(plan: ScenarioPlan): ReturnType<typeof setTimeout> | undefined {
-  return plan.crashAfterMs === undefined ? undefined : setTimeout(crashAdapterRenderer, plan.crashAfterMs)
+// A pid of 0 would signal the harness's whole process group, so a renderer with no pid is never crashed.
+function scheduleCrash(plan: ScenarioPlan, rendererPid: number | undefined): ReturnType<typeof setTimeout> | undefined {
+  if (plan.crashAfterMs === undefined || rendererPid === undefined || rendererPid <= 0) return undefined
+
+  return setTimeout(crashAdapterRenderer, plan.crashAfterMs, rendererPid)
 }
 
 // A crash left armed after its step ended would hit the next scenario's renderer.
-async function runPlannedStep(sandbox: AdapterSandbox, plan: ScenarioPlan): Promise<void> {
-  const crashTimer = scheduleCrash(plan)
+async function runPlannedStep(sandbox: AdapterSandbox, plan: ScenarioPlan, rendererPid: number | undefined): Promise<void> {
+  const crashTimer = scheduleCrash(plan, rendererPid)
   await sandbox.runStep(plan.stepId, STEP_CONTEXT).finally(() => clearTimeout(crashTimer))
 }
 
 // The renderer is read after the step, while it still runs; the hold leaves time to inspect it from outside.
-async function runOneStep(sandbox: AdapterSandbox, plan: ScenarioPlan): Promise<RendererEvidence | null> {
-  await runPlannedStep(sandbox, plan)
+async function runOneStep(sandbox: AdapterSandbox, plan: ScenarioPlan, rendererPid: number | undefined): Promise<RendererEvidence | null> {
+  await runPlannedStep(sandbox, plan, rendererPid)
   const contents = adapterContents()
   const renderer = contents === undefined ? null : rendererEvidence(contents)
   await sleep(plan.holdMs ?? 0)
@@ -164,7 +174,7 @@ async function endingOf(plan: ScenarioPlan, setup: HarnessSetup, run: ScenarioRu
   try {
     const sandbox = await openAdapterSandbox(sandboxOptions(plan, setup, run))
     recordRendererPid(run)
-    const renderer = await runOneStep(sandbox, plan).finally(() => sandbox.close())
+    const renderer = await runOneStep(sandbox, plan, run.rendererPids[0]).finally(() => sandbox.close())
 
     return { ending: null, renderer }
   } catch (ending) {
