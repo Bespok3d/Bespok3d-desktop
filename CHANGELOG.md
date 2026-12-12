@@ -19,6 +19,11 @@ The scan list also asks the adapters which devices are printers, so a new kind s
 without an app update too. A printer that answers on several network services is recognized by
 any of them.
 
+A Klipper printer that announces Moonraker still shows in the scan list even when no adapter
+knows it yet. Adding it asks you to choose its adapter, instead of guessing one that could set it
+up as another printer. While the adapter list loads, the first screen shows it is loading instead of
+saying no printer was found.
+
 ### Plugin settings are asked before install
 
 Pressing Install on a plugin that needs settings now opens its settings first, so you can fill

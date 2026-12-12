@@ -443,6 +443,7 @@
   "add.nick_label": "Takma ad",
   "add.nick_placeholder": "Yazıcım",
   "add.adapter_label": "Adaptör",
+  "add.adapter_choose": "Bu yazıcı için adaptörü seçin",
   "add.scanning": "Ağ taranıyor…",
   "add.scan_complete": "Tarama tamamlandı",
   "add.found_count": "{count} bulundu",

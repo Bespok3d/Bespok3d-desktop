@@ -443,6 +443,7 @@
   "add.nick_label": "Apelido",
   "add.nick_placeholder": "Minha impressora",
   "add.adapter_label": "Adaptador",
+  "add.adapter_choose": "Escolha o adaptador desta impressora",
   "add.scanning": "Buscando na rede…",
   "add.scan_complete": "Busca concluída",
   "add.found_count": "{count} encontradas",

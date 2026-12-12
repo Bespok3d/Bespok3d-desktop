@@ -443,6 +443,7 @@
   "add.nick_label": "Soprannome",
   "add.nick_placeholder": "La mia stampante",
   "add.adapter_label": "Adattatore",
+  "add.adapter_choose": "Scegli l'adattatore per questa stampante",
   "add.scanning": "Scansione della rete…",
   "add.scan_complete": "Scansione completata",
   "add.found_count": "Trovate: {count}",

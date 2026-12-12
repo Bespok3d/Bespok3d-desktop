@@ -14,6 +14,8 @@ export function networkDeviceOf(found: DiscoveredPrinterRecord): NetworkDevice {
   return { ...found, services: [found.service] }
 }
 
+const MOONRAKER_SERVICE = /^_moonraker\._(?:tcp|udp)\b/i
+
 // Names that consumer gadgets put in their mDNS hostname. A match is a strong "not a
 // printer" signal even when we have no MAC and the device hides behind a generic model.
 const CONSUMER_NAME_HINTS = [
@@ -128,13 +130,19 @@ function looksLikeConsumerGadget(record: DiscoveredPrinterRecord): boolean {
 
 // The adapters' own discovery rules say which devices are printers, so a new printer kind shows in the
 // scan without an app release. A rule naming the printer settles it; a rule naming only the software
-// it runs could also match some gadget running the same software, so a known gadget stays out.
+// it runs could also match some gadget running the same software, so a known gadget stays out. A
+// Klipper box announcing Moonraker was always a printer, so it stays one until an adapter claims it.
 export function looksLikePrinter(device: NetworkDevice, adapters: AdapterInfo[]): boolean {
   const match = bestAdapterMatch(adapters, device)
-  if (!match) return false
-  if (match.namesThePrinter) return true
+  if (match?.namesThePrinter) return true
+  if (looksLikeConsumerGadget(device)) return false
 
-  return !looksLikeConsumerGadget(device)
+  return match !== undefined || announcesMoonraker(device)
+}
+
+// Matched on the exact service label (_moonraker._tcp), never as a loose substring.
+function announcesMoonraker(device: NetworkDevice): boolean {
+  return device.services.some((service) => MOONRAKER_SERVICE.test(service))
 }
 
 // A friendly label for the discovered row: the OUI vendor if we know it, else the

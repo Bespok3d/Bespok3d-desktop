@@ -71,6 +71,15 @@ describe('looksLikePrinter', () => {
   it('rejects a device no adapter rule matches', () => {
     expect(looksLikePrinter(record({ host: 'voron-trident.local' }), U1_AND_GENERIC_KLIPPER)).toBe(false)
   })
+
+  it('keeps a Klipper box announcing Moonraker when no adapter claims it', () => {
+    expect(looksLikePrinter(record({ host: 'voron-trident.local', service: '_moonraker._tcp' }), U1_ONLY)).toBe(true)
+  })
+
+  it('keeps Moonraker as the only service that makes a printer without an adapter', () => {
+    expect(looksLikePrinter(record({ service: '_moonraker-proxy._tcp' }), U1_ONLY)).toBe(false)
+    expect(looksLikePrinter(record({ service: '_http._tcp' }), U1_ONLY)).toBe(false)
+  })
 })
 
 // A rule that names only the software a device runs could also match a gadget running it.
@@ -91,6 +100,7 @@ describe('looksLikePrinter keeps known gadgets out', () => {
   it('rejects a known gadget even when it runs the software a service rule names', () => {
     const sonosOnMoonraker = record({ host: 'Sonos-347E5CFE82E2.local', service: '_moonraker._tcp' })
     expect(looksLikePrinter(sonosOnMoonraker, U1_AND_GENERIC_KLIPPER)).toBe(false)
+    expect(looksLikePrinter(sonosOnMoonraker, U1_ONLY)).toBe(false)
   })
 
   it('rejects a device on a known consumer NIC that only a service rule matches', () => {
