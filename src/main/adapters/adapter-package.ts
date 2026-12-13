@@ -54,9 +54,17 @@ type ArchiveMembers = Map<string, AdmZip.IZipEntry>
 const UNLISTED_BY_DESIGN = new Set(['manifest.json', 'manifest.json.sig'])
 const PROOF_MAX_BYTES = 1024 * 1024
 
-export async function openAdapterPackage(archiveBytes: Buffer, expected: AdapterCopyId, orgKey: string = OFFICIAL_LIST_PUBLIC_KEY): Promise<OpenedAdapter> {
+// `ownDevBuild` is true only for the copy a dev run of the app built itself into its dev bundle: that
+// build leaves its packages unsigned (no developer holds the org key), and the developer trusts what
+// they just built. The files are still held to the manifest's hashes.
+export async function openAdapterPackage(
+  archiveBytes: Buffer,
+  expected: AdapterCopyId,
+  orgKey: string = OFFICIAL_LIST_PUBLIC_KEY,
+  ownDevBuild = false,
+): Promise<OpenedAdapter> {
   const members = readableMembers(archiveBytes, expected.id)
-  const manifestBytes = await signedManifestBytes(members, expected.id, orgKey)
+  const manifestBytes = await provedManifestBytes(members, expected.id, orgKey, ownDevBuild)
   const manifest = adapterManifest(manifestBytes, expected.id)
   refuseUnlessExpected(manifest, expected)
   refuseUnlistedMembers(manifest, members)
@@ -114,6 +122,13 @@ function proofMemberBytes(members: ArchiveMembers, memberName: string, adapterId
   if (member.header.size > PROOF_MAX_BYTES) return refuse('adapter_file_too_large', { adapter: adapterId, file: memberName })
 
   return readInArchive(() => member.getData(), adapterId)
+}
+
+async function provedManifestBytes(members: ArchiveMembers, adapterId: string, orgKey: string, ownDevBuild: boolean): Promise<Buffer> {
+  const unsignedManifest = ownDevBuild && !members.has('manifest.json.sig') ? proofMemberBytes(members, 'manifest.json', adapterId) : undefined
+  if (unsignedManifest) return unsignedManifest
+
+  return signedManifestBytes(members, adapterId, orgKey)
 }
 
 // Unsigned is refused here, unlike a plugin: no adapter runs on missing proof. The org key is the only

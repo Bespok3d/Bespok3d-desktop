@@ -53,6 +53,25 @@ describe('openAdapterPackage, on its signature and files', () => {
     await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('carries no signed manifest')
   })
 
+  it('opens an unsigned package the dev app built itself into its dev bundle', async () => {
+    const archive = await signedAdapterPackage(CHOSEN, null)
+
+    expect((await openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey, true)).version).toBe(CHOSEN.version)
+  })
+
+  it('still holds a dev app build to its file hashes', async () => {
+    const archive = new AdmZip(await signedAdapterPackage(CHOSEN, null))
+    archive.updateFile('files/client.js', Buffer.from('tampered()'))
+
+    await expect(openAdapterPackage(archive.toBuffer(), CHOSEN, orgKey.armoredPublicKey, true)).rejects.toThrow('does not match its signed sha256')
+  })
+
+  it('still refuses a signature by another key on a dev app build', async () => {
+    const archive = await signedAdapterPackage(CHOSEN, strangerKey)
+
+    await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey, true)).rejects.toThrow('is not signed by the Bespok3d key')
+  })
+
   it('refuses a package whose client does not match its signed sha256', async () => {
     const archive = new AdmZip(await signedAdapterPackage(CHOSEN, orgKey))
     archive.updateFile('files/client.js', Buffer.from('tampered()'))

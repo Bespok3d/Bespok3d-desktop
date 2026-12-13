@@ -49,9 +49,9 @@ async function publish(version: string, signer: ThrowawayKey = orgKey): Promise<
   published.set(downloadUrlOf(version), await signedAdapterPackage({ id: ADAPTER, version }, signer))
 }
 
-async function bundle(version: string): Promise<void> {
+async function bundle(version: string, signer: ThrowawayKey | null = orgKey): Promise<void> {
   const archiveName = `${ADAPTER}-${version}.b3`
-  writeFileSync(join(registryDir, archiveName), await signedAdapterPackage({ id: ADAPTER, version }, orgKey))
+  writeFileSync(join(registryDir, archiveName), await signedAdapterPackage({ id: ADAPTER, version }, signer))
   writeFileSync(join(registryDir, 'index.json'), JSON.stringify({ adapters: [{ name: ADAPTER, version, download_url: archiveName }] }))
 }
 
@@ -206,6 +206,25 @@ describe('openBundledAdapter, the floor', () => {
     writeLastChosen(storeRoot, ADAPTER, { version: '1.1.0', bundledVersion: '1.0.0' })
 
     expect((await openBundledAdapter(ADAPTER, deps(UNREACHABLE))).version).toBe('1.0.0')
+  })
+
+  it('opens the unsigned copy a dev app built into its own dev bundle', async () => {
+    await bundle('1.0.0', null)
+
+    expect((await openBundledAdapter(ADAPTER, { ...deps(UNREACHABLE), ownDevBuild: true })).version).toBe('1.0.0')
+  })
+
+  it('refuses an unsigned bundled copy outside a dev app', async () => {
+    await bundle('1.0.0', null)
+
+    await expect(openBundledAdapter(ADAPTER, deps(UNREACHABLE))).rejects.toThrow('carries no signed manifest')
+  })
+
+  it('refuses an unsigned stored copy even in a dev app', async () => {
+    saveDownloadedCopy(storeRoot, ADAPTER, '1.1.0', await signedAdapterPackage({ id: ADAPTER, version: '1.1.0' }, null))
+    writeLastChosen(storeRoot, ADAPTER, { version: '1.1.0', bundledVersion: null })
+
+    await expect(openExistingAdapter(ADAPTER, { ...deps(UNREACHABLE), ownDevBuild: true })).rejects.toThrow('carries no signed manifest')
   })
 
   it('says so when this build ships no copy', async () => {

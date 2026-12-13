@@ -9,6 +9,7 @@ import { app } from 'electron'
 import { userDataPath } from '../app-paths'
 import { APP_CHANNEL } from '../channel'
 import { bundledRegistryDir } from '../registry/bundled-dir'
+import { devDoorsCompiledIn } from '../registry/dev-sources'
 import { readReleaseAsset } from '../registry/asset-read'
 import { fetchGitHostRegistry } from '../registry/resolve/fetch'
 import { OFFICIAL_LIST_PUBLIC_KEY } from '../registry/resolve/verify'
@@ -30,6 +31,7 @@ export interface AdapterLoadDeps {
   listing: (adapterId: string) => Promise<AdapterListing>
   download: (downloadUrl: string) => Promise<Buffer>
   orgKey: string
+  ownDevBuild?: boolean
   log: (message: string) => void
 }
 
@@ -111,7 +113,9 @@ async function openDownloadedOrExisting(
 async function openPresentCopy(choice: ExistingCopy, context: LoadContext): Promise<OpenedAdapter> {
   if (choice.source === 'none') throw new Error(`No copy of the ${context.adapterId} adapter is available. Connect to the internet and try again.`)
 
-  return openAdapterPackage(presentCopyBytes(choice, context), { id: context.adapterId, version: choice.version }, context.deps.orgKey)
+  const ownDevBuild = choice.source === 'bundled' && context.deps.ownDevBuild === true
+
+  return openAdapterPackage(presentCopyBytes(choice, context), { id: context.adapterId, version: choice.version }, context.deps.orgKey, ownDevBuild)
 }
 
 function presentCopyBytes(choice: PresentCopy, context: LoadContext): Buffer {
@@ -128,6 +132,8 @@ export interface AdapterPlaces {
   storeRoot: string
   registryDir: string
   orgKey: string
+  // True only in a dev run, where the bundle is the developer's own unsigned build.
+  ownDevBuild?: boolean
 }
 
 export function productionDeps(): AdapterLoadDeps {
@@ -141,6 +147,7 @@ export function placesDeps(places: AdapterPlaces): AdapterLoadDeps {
     listing: (adapterId) => officialAdapterListing(adapterId, places.sources),
     download: readReleaseAsset,
     orgKey: places.orgKey,
+    ownDevBuild: places.ownDevBuild,
     log: (message) => console.warn(message),
   }
 }
@@ -154,5 +161,6 @@ export function productionPlaces(): AdapterPlaces {
     storeRoot: userDataPath('adapters'),
     registryDir: bundledRegistryDir(),
     orgKey: OFFICIAL_LIST_PUBLIC_KEY,
+    ownDevBuild: devDoorsCompiledIn(),
   }
 }
