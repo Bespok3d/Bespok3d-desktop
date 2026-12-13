@@ -13,6 +13,7 @@ interface LastCall {
   vars?: Record<string, string>
   depIds?: string[]
   cascade?: boolean
+  eraseData?: boolean
   sourceUrl?: string
   channel?: ReleaseChannel
 }
@@ -20,7 +21,7 @@ interface LastCall {
 export interface UsePluginOpsResult {
   phase: Phase; errorKind: LastCall['op']; stepLabel: string; steps: string[]; errorMsg: string; log: InstallLog | null
   install: (printerId: string, pluginId: string, vars?: Record<string, string>, depIds?: string[], sourceUrl?: string, channel?: ReleaseChannel) => void
-  uninstall: (printerId: string, pluginId: string, cascade?: boolean) => void
+  uninstall: (printerId: string, pluginId: string, cascade?: boolean, eraseData?: boolean) => void
   retry: () => void
 }
 
@@ -90,7 +91,7 @@ function executeOp(call: LastCall, handlers: OpHandlers): void {
 
     return
   }
-  window.b3d.store.uninstall(call.printerId, call.pluginId, call.cascade)
+  window.b3d.store.uninstall(call.printerId, call.pluginId, call.cascade, call.eraseData)
     .then((ids) => { unsub(); handlers.setPhase('idle'); handlers.onDone(ids, call.pluginId, 'uninstall') })
     .catch(onFail)
 }
@@ -116,7 +117,7 @@ export function usePluginOps(
     // call that already passed the gate.
     install: (printerId, pluginId, vars, depIds, sourceUrl, channel) =>
       gatedInstall(() => runOp({ op: 'install', printerId, pluginId, vars, depIds, sourceUrl, channel }), [sourceUrl]),
-    uninstall: (printerId, pluginId, cascade) => runOp({ op: 'uninstall', printerId, pluginId, cascade }),
+    uninstall: (printerId, pluginId, cascade, eraseData) => runOp({ op: 'uninstall', printerId, pluginId, cascade, eraseData }),
     retry: () => { if (lastCall.current) runOp(lastCall.current) },
   }
 }

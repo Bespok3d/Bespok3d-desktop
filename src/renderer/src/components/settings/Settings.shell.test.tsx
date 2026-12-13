@@ -22,8 +22,12 @@ function settingsProps(onClose: Mock<() => void>) {
     onReactivatePrinter: vi.fn(), onUninstallPrinter: vi.fn(), onSetCustomSshCredentials: vi.fn(),
     theme: 'system' as const, onSetTheme: vi.fn(), density: 'comfortable' as const, onSetDensity: vi.fn(),
     storeGrouped: false, onSetStoreGrouped: vi.fn(), localePref: 'system', onSetLocale: vi.fn(),
-    selectedPrinter: null, scopedPluginVars: {}, onScopedPluginVarsChange: vi.fn(),
+    selectedPrinter: null, scopedPluginVars: {}, onScopedPluginVarsChange: vi.fn(), onOpenPlugin: vi.fn(),
   }
+}
+
+function navPosition(tKey: string): number {
+  return screen.getAllByRole('button').map((button) => button.textContent).indexOf(en(tKey))
 }
 
 describe('Settings shell', () => {
@@ -50,6 +54,12 @@ describe('Settings shell', () => {
     expect(screen.getByRole('button', { name: en('set.keys') })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: en('set.labs') })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: en('set.printers') })).toBeInTheDocument()
+  })
+
+  it('puts Notifications right after General and Auto-update right after Plugin defaults', () => {
+    setup(<Settings {...settingsProps(vi.fn<() => void>())} />, { withCatalog: true, catalog: [] })
+    expect(navPosition('set.notifications')).toBe(navPosition('set.general') + 1)
+    expect(navPosition('set.auto_update')).toBe(navPosition('set.plugin_defaults') + 1)
   })
 
   it('filters the nav with the search box', async () => {

@@ -21,6 +21,8 @@ const TEXT_FREE_COMPONENTS = new Set([
   'src/renderer/src/components/common/Button.tsx', // renders children + variant props
   'src/renderer/src/components/common/PrinterBanner.tsx', // renders a caller-supplied sentence + button label
   'src/renderer/src/components/migration/PrinterNotices.tsx', // chooses which notice renders; every word is its children's
+  'src/renderer/src/components/channels-intro/ChannelsIntro.tsx', // decides when the first-run channels modal shows; every word is ChannelsFirstRun's
+  'src/renderer/src/components/plugin-store/PluginCategoryIcon.tsx', // a category icon on its tinted square, no prose
   'src/renderer/src/components/common/FilterChip.tsx', // toggle chip around caller-supplied children
   'src/renderer/src/components/common/Group.tsx', // wraps children under a caller-supplied title
   'src/renderer/src/components/common/Row.tsx', // layout wrapper for children

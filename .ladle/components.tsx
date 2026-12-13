@@ -103,6 +103,22 @@ function saveCatalogActiveWatch(_printerId: string, setting: typeof catalogActiv
   return Promise.resolve(setting)
 }
 
+// The notification and auto-update panes read their saved values back, so the stub keeps the settings
+// in memory: a switch flipped in a story really moves, and Spoolman and Fluidd start updating themselves.
+const catalogSettings = {
+  saved: {
+    notifications: { channelUpdates: true, newPlugins: true, updateAvailable: true, autoUpdateDone: false },
+    autoUpdatePlugins: ['spoolman', 'fluidd'],
+    primaryReleaseChannel: 'stable',
+    disabledChannels: ['testing', 'experiment'],
+  },
+}
+function saveCatalogSettings(patch: Partial<typeof catalogSettings.saved>) {
+  catalogSettings.saved = { ...catalogSettings.saved, ...patch }
+
+  return Promise.resolve(catalogSettings.saved)
+}
+
 const catalogB3d = {
   daemonExpectedVersion: '0.12.10-dev',
   jinniExpectedVersion: '0.1.6',
@@ -130,6 +146,7 @@ const catalogB3d = {
     dismissActiveWatchNotice: () => Promise.resolve(),
   },
   onLinkRefused: () => () => {},
+  settings: { get: () => Promise.resolve(catalogSettings.saved), set: saveCatalogSettings },
   registry: { catalog: () => Promise.resolve(makeCatalog(CATALOG_PLUGINS)) },
   keys: {
     published: () => Promise.resolve([{

@@ -20,6 +20,8 @@ const SETTINGS_DEFAULT = {
   pgpEnabled: false, clientId: 'test-client', workbenchLayout: 'A' as const,
   appUpdateFrequency: 'launch' as const, appUpdateAutoDownload: false, appUpdateInstallOnQuit: false,
   primaryReleaseChannel: 'stable' as const, disabledChannels: [] as ReleaseChannel[],
+  // The channels introduction is answered: no app test meets it unless it asks for it.
+  channelsIntroSeen: true,
 }
 
 function mockSettings(override: Partial<B3d['settings']> = {}): B3d['settings'] {
@@ -124,7 +126,8 @@ function mockRegistry(override: Partial<B3d['registry']> = {}): B3d['registry'] 
 function mockLocalStore(channels: Channels, override: Partial<B3d['localStore']> = {}): B3d['localStore'] {
   return {
     add: resolved({ added: [], errors: [] }), doc: resolved(null),
-    removeContext: resolved({ printers: [], hasOtherSource: false }), remove: voidFn(),
+    removeContext: resolved({ printers: [], hasOtherSource: false }),
+    remove: resolved({ removedFrom: [], failedOn: [], packageError: null }),
     pathForFile: vi.fn(() => ''), onAdded: sub(channels.localAdded),
     ...override,
   }

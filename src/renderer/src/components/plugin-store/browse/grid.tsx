@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { ComponentType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useI18n } from '../../../i18n/context'
 import type { Plugin, PluginSource, ReleaseChannel } from '../../../data/types'
 import { effectiveVariant, type CeilingResolver } from '../../../data/channels'
@@ -8,9 +8,9 @@ import { hasUpdate, installedFromRecords, updateVariant } from '../../../data/ch
 import type { InstalledOnPrinter } from '../../../data/channels/updates'
 import { BUNDLED_CATEGORIES } from '../../../data/catalog/bundled'
 import { IconBox, IconChip } from '../../../design-system/icons'
-import type { IconProps } from '../../../design-system/icons'
 import { SectionHead } from './SectionHead'
-import { PluginCard, CAT_ICONS, CAT_CLASS } from './PluginCard'
+import { PluginCard } from './PluginCard'
+import { categoryIcon, categoryClass } from '../PluginCategoryIcon'
 import { useGridFlip } from './useGridFlip'
 import { matchesPlugin, sortPlugins } from './filters'
 import type { MatchOpts, SortKey, SortDir } from './filters'
@@ -113,8 +113,8 @@ function CategorySection({ catId, plugins, ctx, layout, density, onOpen }: {
 }) {
   const { t } = useI18n()
   if (plugins.length === 0) return null
-  const CatIcon: ComponentType<IconProps> = CAT_ICONS[catId] ?? IconChip
-  const iconClass = CAT_CLASS[catId] ?? 'mac'
+  const CatIcon = categoryIcon(catId)
+  const iconClass = categoryClass(catId)
 
   return (
     <section className="category">

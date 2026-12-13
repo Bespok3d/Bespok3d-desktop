@@ -1,27 +1,15 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { ComponentType } from 'react'
 import { compareSemanticVersions } from '@bespok3d/contract'
 import type { Plugin, ReleaseChannel, TrustTier } from '../../../data/types'
-import type { IconProps } from '../../../design-system/icons'
 import { useI18n } from '../../../i18n/context'
 import cx from '../../../utils/cx'
 import { updateStepLabel, versionLabel } from '../../../utils/version'
-import { IconCamera, IconSpool, IconScreen, IconChip, IconGlobe, IconSliders, IconBolt, IconSettings, IconLayers } from '../../../design-system/icons'
+import { PluginCategoryIcon, categoryClass } from '../PluginCategoryIcon'
 import { TrustPill } from '../../common/badges/TrustPill'
 import { StatusPill } from '../../common/badges/StatusPill'
 import { ChannelPill } from '../../common/badges/ChannelPill'
 import type { TFunction } from '../../../i18n'
-
-export const CAT_ICONS: Record<string, ComponentType<IconProps>> = {
-  camera: IconCamera, filament: IconSpool, screen: IconScreen, ui: IconGlobe,
-  tuning: IconSliders, sensors: IconBolt, system: IconSettings, printing: IconLayers,
-}
-export const CAT_CLASS: Record<string, string> = {
-  camera: 'cam', filament: 'fil', screen: 'scr', ui: 'ui',
-  tuning: 'tun', sensors: 'sen', system: 'sys', printing: 'prn',
-}
-
 
 interface PluginCardProps {
   plugin: Plugin
@@ -96,8 +84,7 @@ function CardFootAction({ hasUpdate, installed, onClick }: { hasUpdate: boolean;
 
 export function PluginCard({ plugin, installed, deactivated, hasUpdate, displayVersion, displaySwVersion, installedVersion, displaySource, installedSourceLabel, displayTrust, displayChannel, installedChannel, layout, showCategory, onOpen, selecting = false, selectable = false, selected = false, onToggleSelect }: PluginCardProps) {
   const { t } = useI18n()
-  const CatIcon = CAT_ICONS[plugin.category] ?? IconChip
-  var iconClass = CAT_CLASS[plugin.category] ?? 'mac'
+  var iconClass = categoryClass(plugin.category)
   const badge = cardChannelBadge(installed, installedChannel, displayChannel)
   const sourceBadge = cardSourceBadge(t, installed, displaySource, installedSourceLabel)
   const primaryAction = cardPrimaryAction(selecting, selectable, onToggleSelect, onOpen)
@@ -111,9 +98,7 @@ export function PluginCard({ plugin, installed, deactivated, hasUpdate, displayV
     <button data-flip-key={plugin.id} className={cx('card', installed && 'installed', hasUpdate && 'has-update', layout === 'list' && 'list', selecting && 'selecting', selected && 'selected', selecting && !selectable && 'inert')} onClick={primaryAction} type="button">
       <div className="card-top">
         {selecting && selectable && <span className={cx('card-select', selected && 'on')} aria-hidden>{selected ? '✓' : ''}</span>}
-        <div className={cx('card-icon', iconClass)}>
-          <CatIcon size={24} />
-        </div>
+        <PluginCategoryIcon category={plugin.category} size={24} />
         <div className="card-heading">
           <div className="card-title">{plugin.title}</div>
           <div className="card-publisher">

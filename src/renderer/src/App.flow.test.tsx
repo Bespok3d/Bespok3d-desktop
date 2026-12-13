@@ -431,6 +431,17 @@ describe('App: the tabs a released build shows', () => {
   })
 })
 
+// Leaving Settings by opening a plugin must run the same steps as its close button (re-reading the
+// workbench layout); the store reads the settings on its own too, so no rendered count can tell them apart.
+describe('App: opening a plugin from the Auto-update settings', () => {
+  it('closes Settings the same way its close button does', () => {
+    var wiring = readFileSync('src/renderer/src/App.tsx', 'utf8')
+
+    expect(wiring).toContain('onClose={closeSettings}')
+    expect(wiring).toContain('onOpenPlugin={(pluginId) => { closeSettings(); openPluginPage(pluginId) }}')
+  })
+})
+
 const U1_ICON = 'data:image/png;base64,iVBORw0KGgo='
 
 // The main side holds an adapter's icon only once the catalog read has fetched it.

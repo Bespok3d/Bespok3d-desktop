@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useCallback, useState } from 'react'
 import { useI18n } from '../i18n/context'
 import { Enrollment } from '../components/enrollment'
 import { RequestAccessModal } from '../components/access/RequestAccessModal'
@@ -8,6 +9,7 @@ import { BatchOpModal } from '../components/batch-ops'
 import { AddPrinter } from '../components/add-printer'
 import { UpdateModal } from '../components/app-update/UpdateModal'
 import { UsageReportingRequest } from '../components/settings/panes/usage-reporting/UsageReportingRequest'
+import { ChannelsIntro } from '../components/channels-intro/ChannelsIntro'
 import { InstallGateModals } from '../components/install-gate'
 import { UpdateConfirmGate } from '../components/update-confirm/UpdateConfirmGate'
 import { useAppUpdate } from '../components/app-update/useAppUpdate'
@@ -40,13 +42,16 @@ export function AppModals({ actions, discovered, existingPrinters, onOpenPlugin 
   const { t } = useI18n()
   const appUpdate = useAppUpdate()
   const enrollModal = actions.enrollModal
+  const [usageQuestionSettled, setUsageQuestionSettled] = useState(false)
+  const settleUsageQuestion = useCallback(function settleUsageQuestion() { setUsageQuestionSettled(true) }, [])
   // One batch runs at a time, so all four modals are handed the same refusal and each shows it only
   // when it is the one that was refused. Opening a plugin's page is the same everywhere too.
   const everyBatchModal = { failure: actions.batchFailure, onDismissFailure: actions.dismissBatchFailure, onRepairPrinter: actions.handleRepairPrinter, onOpenPlugin }
 
   return (
     <>
-      <UsageReportingRequest />
+      <UsageReportingRequest onSettled={settleUsageQuestion} />
+      <ChannelsIntro printerCount={existingPrinters.length} usageQuestionSettled={usageQuestionSettled} />
       {appUpdate.showModal && appUpdate.update && (
         <UpdateModal
           update={appUpdate.update}

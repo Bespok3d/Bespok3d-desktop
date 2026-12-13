@@ -17,6 +17,8 @@ export interface ConfirmActionDialogProps {
   // Extra controls rendered above the action buttons (e.g. an opt-in toggle that changes what the
   // confirm does). The caller owns the control's state and reads it in onConfirm.
   extra?: ReactNode
+  // The confirm is under way (a step it waits for is still running), so it cannot be pressed again.
+  busy?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -38,7 +40,7 @@ export function shouldSkipConfirm(suppressKey: string | undefined): boolean {
   return localStorage.getItem(suppressKey) === 'true'
 }
 
-export function ConfirmActionDialog({ title, summary, detail, confirmLabel, danger, suppressKey, extra, onConfirm, onCancel }: ConfirmActionDialogProps) {
+export function ConfirmActionDialog({ title, summary, detail, confirmLabel, danger, suppressKey, extra, busy, onConfirm, onCancel }: ConfirmActionDialogProps) {
   const { t } = useI18n()
   const [detailOpen, setDetailOpen] = useState(false)
   const [suppressed, setSuppressed] = useSuppress(suppressKey)
@@ -73,7 +75,7 @@ export function ConfirmActionDialog({ title, summary, detail, confirmLabel, dang
         )}
         <div className="dialog-actions">
           <Button variant="outline" size="sm" onClick={onCancel}>{t('btn.cancel')}</Button>
-          <Button variant={danger ? 'danger' : 'primary'} size="sm" onClick={onConfirm}>{confirmLabel}</Button>
+          <Button variant={danger ? 'danger' : 'primary'} size="sm" busy={busy} onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </div>
     </Modal>

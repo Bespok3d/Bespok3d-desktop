@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Category, Channel } from '../types'
+import type { Category, Channel, ReleaseChannel } from '../types'
 
 // Static UI config that is NOT registry-published plugin data: release channels and the catalog
 // category list. The plugin catalog itself now loads from the generated index.json via
@@ -15,6 +15,9 @@ export const CHANNELS: Channel[] = [
   { id: 'testing',    label: 'Testing',    short: 'Test',   description: 'Early access builds. May have known issues.',                 cadence: 'Daily',     tone: 'testing',    defaultOn: true  },
   { id: 'experiment', label: 'Experiment', short: 'Exp',    description: 'Proof-of-concept. Expect breakage; do not use on printers you need.', cadence: 'Ad-hoc', tone: 'experiment', defaultOn: true  },
 ]
+
+// Most stable first: the order every channel list, picker and filter shows the channels in.
+export const CHANNEL_ORDER: ReleaseChannel[] = CHANNELS.map((channel) => channel.id)
 
 export const BUNDLED_CATEGORIES: Category[] = [
   { id: 'camera',  title: 'Camera',  sub: 'Streaming, controls, timelapse', icon: '📷' },

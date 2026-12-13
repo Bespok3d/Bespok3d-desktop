@@ -13,6 +13,15 @@ describe('useAutoUpdatePlugins', () => {
 
     await waitFor(() => expect(result.current.isAutoUpdated('wled')).toBe(true))
     expect(result.current.isAutoUpdated('afc-lite')).toBe(false)
+    expect(result.current.pluginIds).toEqual(['wled'])
+  })
+
+  it('says the list is not known until the saved list has been read', async () => {
+    installB3d({ settings: { get: vi.fn().mockResolvedValue({ autoUpdatePlugins: [] }) } })
+    const { result } = renderHook(() => useAutoUpdatePlugins())
+
+    expect(result.current.loaded).toBe(false)
+    await waitFor(() => expect(result.current.loaded).toBe(true))
   })
 
   it('switching a plugin on saves it next to the ones already on', async () => {

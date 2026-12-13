@@ -52,6 +52,7 @@ declare global {
   type InstallLogPhase = import('@bespok3d/contract').InstallLogPhase
   type PluginUpdateSpec = import('../../main/store/update-batch').PluginUpdateSpec
   type PluginProgressEvent = import('../../main/store/progress').PluginProgressEvent
+  type LocalRemoveResult = import('../../main/store/local-remove').LocalRemoveResult
   type PatchSession = import('../../main/dev-tools/types').PatchSession
 }
 

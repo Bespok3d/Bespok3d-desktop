@@ -31,7 +31,6 @@ import { checkWriteLayer } from './ops/write-layer'
 import { registerStoreHandlers } from './store/handlers'
 import { reportRenderFailure } from './analytics/errors'
 import { setAnalyticsConsent, usageReportingConsent } from './analytics/consent'
-import { runStoreUninstall } from './store/uninstall'
 import { freshestListedVersion } from './store/listed-version'
 import { buildSession } from './dev-tools/patch-engine'
 import { applyPatch } from './dev-tools/patch-apply'
@@ -43,7 +42,8 @@ import { stampOfferedSystemVersions } from './registry/offered-versions'
 import { offerListingRefresh } from './registry/listing-freshness'
 import { refreshListing } from './registry/listing-refresh'
 import { readAssetStat, readReleaseDoc } from './registry/asset-read'
-import { addLocalPackages, readLocalDoc, removeLocalPackage, userLocalSourceUrl } from './registry/local'
+import { addLocalPackages, readLocalDoc, userLocalSourceUrl } from './registry/local'
+import { runLocalRemove } from './store/local-remove'
 import {
   installAppUpdate,
   openAppDownloadPage,
@@ -184,11 +184,6 @@ async function localRemoveContext(pluginId: string): Promise<{ printers: { id: s
   const hasOtherSource = !!entry && (entry.variants ?? [entry]).some((variant) => variant.registry_url !== localUrl)
 
   return { printers, hasOtherSource }
-}
-
-async function runLocalRemove(win: BrowserWindow, pluginId: string, uninstallFrom: string[]): Promise<void> {
-  await Promise.all(uninstallFrom.map((printerId) => runStoreUninstall(win, printerId, pluginId)))
-  removeLocalPackage(pluginId)
 }
 
 function registerLocalStoreHandlers(getMainWindow: () => BrowserWindow): void {

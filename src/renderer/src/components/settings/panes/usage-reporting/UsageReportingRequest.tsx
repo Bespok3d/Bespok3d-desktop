@@ -5,7 +5,7 @@
 //
 // Every way out of it that is not the yes button is a no, the backdrop and the escape key included.
 // There is no ask-me-later: an app that keeps asking is an app that wears the user down into a yes.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Modal } from '../../../common/overlay/Modal'
 import { Button } from '../../../common/Button'
 import { useAsyncResource } from '../../../common/hooks/useAsyncResource'
@@ -13,10 +13,16 @@ import { useI18n } from '../../../../i18n/context'
 import { WhatIsSent } from './what-is-sent'
 import './usage-reporting.css'
 
-export function UsageReportingRequest() {
+// onSettled fires once the question is out of the way (answered, or never to be asked), so a later
+// first-run question can wait its turn instead of stacking on this one.
+export function UsageReportingRequest({ onSettled }: { onSettled?: () => void }) {
   const { t } = useI18n()
   const request = useAsyncResource(() => window.b3d.analytics.consent(), [])
   const [answered, setAnswered] = useState(false)
+  const settled = answered || request.error !== null || (request.value !== null && !request.value.ask)
+  useEffect(function tellWhenSettled() {
+    if (settled) onSettled?.()
+  }, [settled, onSettled])
 
   async function answer(granted: boolean) {
     setAnswered(true)

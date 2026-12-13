@@ -21,7 +21,7 @@ export interface PanelActionInputs {
 export function usePanelActions(input: PanelActionInputs) {
   const { ops, printerId, pluginId, installVars, missingDeps, dependents, warnDaemonUnknown, selectedSource, selectedChannel, beforeInstall } = input
   const [showDaemonGate, setShowDaemonGate] = useState(false)
-  const [showCascadeGate, setShowCascadeGate] = useState(false)
+  const [showUninstallGate, setShowUninstallGate] = useState(false)
   // Moving the other web UI off the claimed port is a courtesy to that UI, not the thing the user
   // clicked. If the printer refuses the move, the install still goes out and its own trail reports
   // what went wrong, rather than the button silently doing nothing.
@@ -37,20 +37,24 @@ export function usePanelActions(input: PanelActionInputs) {
     startInstall()
   }
   function uninstall() {
-    if (!printerId) return
-    if (dependents.length > 0) { setShowCascadeGate(true);
-
- return }
-    ops.uninstall(printerId, pluginId)
+    if (printerId) setShowUninstallGate(true)
   }
-  function confirmCascade() {
-    setShowCascadeGate(false)
-    if (printerId) ops.uninstall(printerId, pluginId, true)
+  function confirmUninstall(eraseData: boolean) {
+    setShowUninstallGate(false)
+    if (!printerId) return
+    ops.uninstall(printerId, pluginId, dependents.length > 0, eraseData)
+  }
+  // Resolves whether the data reached a file: false when the user closed the save dialog.
+  async function backupData(): Promise<boolean> {
+    if (!printerId) return false
+    const savedPath = await window.b3d.store.backupData(printerId, pluginId)
+
+    return savedPath !== null
   }
   function confirmDaemonGate() {
     setShowDaemonGate(false)
     startInstall()
   }
 
-  return { showDaemonGate, setShowDaemonGate, showCascadeGate, setShowCascadeGate, requestInstall, uninstall, confirmCascade, confirmDaemonGate }
+  return { showDaemonGate, setShowDaemonGate, showUninstallGate, setShowUninstallGate, requestInstall, uninstall, confirmUninstall, backupData, confirmDaemonGate }
 }

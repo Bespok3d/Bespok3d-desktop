@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PluginSource, ReleaseChannel } from '../../../../data/types'
 import { compareSemanticVersions, sameVersion } from '@bespok3d/contract'
-import { CHANNELS } from '../../../../data/catalog/bundled'
+import { CHANNEL_ORDER } from '../../../../data/catalog/bundled'
 import { isInstalledVariant, sourceKey } from '../tabs/sources'
 
 // What is on the printer, as the printer record names it.
@@ -22,8 +22,6 @@ export interface RowVisibility {
   pickedKeys: (string | undefined)[]
   installed: InstalledState
 }
-
-const CHANNEL_ORDER: ReleaseChannel[] = CHANNELS.map((channel) => channel.id)
 
 function channelRank(channel: ReleaseChannel): number {
   return CHANNEL_ORDER.indexOf(channel)

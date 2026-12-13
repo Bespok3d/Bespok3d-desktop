@@ -78,6 +78,30 @@ describe('the question, asked once', () => {
   })
 })
 
+describe('telling the next first-run question its turn has come', () => {
+  it('waits while the question is on screen, then tells once it is answered', async () => {
+    var onSettled = vi.fn()
+    var { user } = setup(<UsageReportingRequest onSettled={onSettled} />, { b3d: askedInstall({ setConsent: vi.fn().mockResolvedValue(undefined) }) })
+    await screen.findByRole('dialog')
+    expect(onSettled).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'No thanks' }))
+    expect(onSettled).toHaveBeenCalled()
+  })
+
+  it('tells at once when the question is never going to be asked', async () => {
+    var onSettled = vi.fn()
+    setup(<UsageReportingRequest onSettled={onSettled} />, { b3d: { analytics: { consent: vi.fn().mockResolvedValue(SAID_YES) } } })
+    await waitFor(() => expect(onSettled).toHaveBeenCalled())
+  })
+
+  it('tells when the answer cannot be read, so nothing waits on it forever', async () => {
+    var onSettled = vi.fn()
+    setup(<UsageReportingRequest onSettled={onSettled} />, { b3d: { analytics: { consent: vi.fn().mockRejectedValue(new Error('main is gone')) } } })
+    await waitFor(() => expect(onSettled).toHaveBeenCalled())
+  })
+})
+
 describe('the pane you come back to', () => {
   it('shows the switch as the stored answer left it', async () => {
     setup(<UsageReportingGroup />, { b3d: { analytics: { consent: vi.fn().mockResolvedValue(SAID_YES) } } })

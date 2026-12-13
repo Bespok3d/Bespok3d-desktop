@@ -211,10 +211,21 @@ function panelLogs(ops: UsePluginOpsResult, history: PluginHistoryEntry[] | unde
   }
 }
 
+// Removing a sideloaded copy can reach several printers; only the selected one feeds this store view.
+function useSideloadedRemove(pluginId: string, printerId: string | undefined, onOperationDone: (ids: string[], pluginId: string, action: 'uninstall') => void, onClose: () => void) {
+  const { refresh } = useCatalog()
+  function refreshAfterLocalRemove(removedFrom: LocalRemoveResult['removedFrom']) {
+    refresh()
+    const selected = removedFrom.find((entry) => entry.printerId === printerId)
+    if (selected) onOperationDone(selected.installedIds, pluginId, 'uninstall')
+  }
+
+  return useLocalRemove(pluginId, { onSettled: refreshAfterLocalRemove, onDone: onClose })
+}
+
 export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate, printerId, printActive, blockedActions, daemonVersion, installedSource, installedVersion, installedChannel, primaryChannel, channelCeiling, disabledChannels, onChannelPref, channelOverride, onResetChannelPref, autoUpdate, onAutoUpdateChange, allInstalledIds, savedPluginVars, onSaveVars, scopeFor, appliedVars, appliedVarsAt, onClose, onOperationDone, history, installedLog, initialTab, initialVariantKey }: PluginPanelProps) {
   const { t } = useI18n()
-  const { plugins, refresh } = useCatalog()
-  const localRemove = useLocalRemove(plugin.id, () => { refresh(); onClose() })
+  const { plugins } = useCatalog()
   const ceiling = channelCeiling ?? primaryChannel ?? 'stable'
   const installedState = { installedSource, installedChannel, installedVersion }
   const { selectedKey, selectedVariant, selectKey, selectVariant } = useVariantSelection(plugin, ceiling, disabledChannels ?? [], installedSource, installedChannel, initialVariantKey)
@@ -240,6 +251,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
     if (action === 'install' && pluginId === plugin.id) configState.persistInstallVars()
     onOperationDone?.(ids, pluginId, action, log)
   }
+  const localRemove = useSideloadedRemove(plugin.id, printerId, handleOperationDone, onClose)
   const ops = usePluginOps(handleOperationDone)
   const [runOpen, setRunOpen] = useRunModalState(ops.phase)
   const actions = usePanelActions({ ops, printerId, pluginId: plugin.id, installVars, missingDeps, dependents, warnDaemonUnknown: daemonFloor.versionUnknown, selectedSource: selectedVariant?.registryUrl, selectedChannel: selectedVariant?.channel, beforeInstall: () => configState.claimFormPort(installVars ?? {}) })

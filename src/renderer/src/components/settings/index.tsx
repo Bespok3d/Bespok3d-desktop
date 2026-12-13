@@ -6,7 +6,7 @@ import cx from '../../utils/cx'
 import { showsUnreleasedFeatures } from '../../utils/unreleased-features'
 import { useI18n } from '../../i18n/context'
 import { Modal } from '../common/overlay/Modal'
-import { IconKey, IconSearch, IconPrinter, IconGitBranch, IconChip, IconSliders, IconGlobe, IconInfo, IconClose, IconLayers, IconShield, IconBox, IconDownload } from '../../design-system/icons'
+import { IconKey, IconSearch, IconPrinter, IconGitBranch, IconChip, IconSliders, IconGlobe, IconInfo, IconClose, IconLayers, IconShield, IconBox, IconDownload, IconBell, IconRefresh } from '../../design-system/icons'
 import type { KeyRecord, KeyAssignment } from '../../data/keyTypes'
 import type { Printer } from '../../data/types'
 import type { ScopedPluginVars } from '../../data/plugin-vars'
@@ -23,6 +23,8 @@ import { LanguagePane, makeDefaultLocaleSettings } from './panes/language'
 import { AboutPane } from './panes/AboutPane'
 import { UpdatePane } from './panes/update'
 import { LabsPane } from './panes/LabsPane'
+import { NotificationsPane } from './panes/NotificationsPane'
+import { AutoUpdatePane } from './panes/AutoUpdatePane'
 import { PanelSpinner } from '../common/feedback/PanelSpinner'
 import { useGitHostSettings, useKeysManager } from './state'
 import { useAdaptersList } from '../../hooks/adapters'
@@ -30,7 +32,9 @@ import type { LocaleSettings } from './panes/language'
 
 const NAV = [
   { id: 'general',  label: 'General',       tKey: 'set.general',  icon: IconSliders,   tint: 'tint-violet' },
+  { id: 'notifications', label: 'Notifications', tKey: 'set.notifications', icon: IconBell, tint: 'tint-rose' },
   { id: 'plugin-defaults', label: 'Plugin defaults', tKey: 'set.plugin_defaults', icon: IconBox, tint: 'tint-amber' },
+  { id: 'auto-update', label: 'Auto-update', tKey: 'set.auto_update', icon: IconRefresh, tint: 'tint-green' },
   { id: 'language', label: 'Language',      tKey: 'set.language', icon: IconGlobe,     tint: 'tint-pink' },
   { id: 'printers', label: 'Printers',      tKey: 'set.printers', icon: IconPrinter,   tint: 'tint-rose' },
   { id: 'keys',     label: 'Keys',          tKey: 'set.keys',     icon: IconKey,       tint: 'tint-blue' },
@@ -74,6 +78,7 @@ interface SettingsProps extends PrinterManagementProps {
   selectedPrinter: Printer | null
   scopedPluginVars: ScopedPluginVars
   onScopedPluginVarsChange: (next: ScopedPluginVars) => void
+  onOpenPlugin: (pluginId: string) => void
 }
 
 interface SettingsSidebarProps {
@@ -105,10 +110,11 @@ interface SettingsContentProps {
   selectedPrinter: Printer | null
   scopedPluginVars: ScopedPluginVars
   onScopedPluginVarsChange: (next: ScopedPluginVars) => void
+  onOpenPlugin: (pluginId: string) => void
   onNavigate: (section: Section) => void
 }
 
-function SettingsContent({ section, activeSection, printers, adapters, keys, keysLoaded, gitHostSettings, allUserRepos, gitHostLoaded, localeSettings, theme, onSetTheme, density, onSetDensity, storeGrouped, onSetStoreGrouped, onLocaleChange, onGenerate, onImported, onRemove, onSetDefault, onSetAssignments, onSetIcon, onSetPublishedAt, reloadGitHostSettings, selectedPrinter, scopedPluginVars, onScopedPluginVarsChange, onNavigate }: SettingsContentProps) {
+function SettingsContent({ section, activeSection, printers, adapters, keys, keysLoaded, gitHostSettings, allUserRepos, gitHostLoaded, localeSettings, theme, onSetTheme, density, onSetDensity, storeGrouped, onSetStoreGrouped, onLocaleChange, onGenerate, onImported, onRemove, onSetDefault, onSetAssignments, onSetIcon, onSetPublishedAt, reloadGitHostSettings, selectedPrinter, scopedPluginVars, onScopedPluginVarsChange, onOpenPlugin, onNavigate }: SettingsContentProps) {
   const { t } = useI18n()
 
   return (
@@ -118,7 +124,9 @@ function SettingsContent({ section, activeSection, printers, adapters, keys, key
       </div>
       <div className="settings-content-body">
         {section === 'general' && <AppearancePane theme={theme} onSetTheme={onSetTheme} density={density} onSetDensity={onSetDensity} storeGrouped={storeGrouped} onSetStoreGrouped={onSetStoreGrouped} localeSettings={localeSettings} onLocaleChange={onLocaleChange} />}
+        {section === 'notifications' && <NotificationsPane />}
         {section === 'plugin-defaults' && <ScopedPluginDefaultsPane printers={printers} selectedPrinter={selectedPrinter} scopedVars={scopedPluginVars} onScopedVarsChange={onScopedPluginVarsChange} />}
+        {section === 'auto-update' && <AutoUpdatePane selectedPrinter={selectedPrinter} onOpenPlugin={onOpenPlugin} />}
         {section === 'language' && <LanguagePane settings={localeSettings} onChange={onLocaleChange} />}
         {section === 'printers' && <PrintersPane printers={printers} adapters={adapters} />}
         {section === 'keys' && (
@@ -195,7 +203,7 @@ export function Settings({
   density, onSetDensity,
   storeGrouped, onSetStoreGrouped,
   localePref, onSetLocale,
-  selectedPrinter, scopedPluginVars, onScopedPluginVarsChange,
+  selectedPrinter, scopedPluginVars, onScopedPluginVarsChange, onOpenPlugin,
 }: SettingsProps) {
   const { t } = useI18n()
   const [section, setSection] = useState<Section>(initialPane ?? 'general')
@@ -257,7 +265,7 @@ export function Settings({
             onSetAssignments={handleSetAssignments} onSetIcon={handleSetIcon}
             onSetPublishedAt={handleSetPublishedAt} reloadGitHostSettings={reloadGitHostSettings}
             selectedPrinter={selectedPrinter} scopedPluginVars={scopedPluginVars} onScopedPluginVarsChange={onScopedPluginVarsChange}
-            onNavigate={setSection}
+            onOpenPlugin={onOpenPlugin} onNavigate={setSection}
           />
         </PrinterActionsContext.Provider>
       </div>

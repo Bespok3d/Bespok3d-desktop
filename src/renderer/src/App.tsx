@@ -39,6 +39,10 @@ function AppShell() {
     window.b3d.settings.get().then((settings) => setWorkbenchLayout(settings.workbenchLayout))
   }
   useEffect(loadWorkbenchLayout, [])
+  function closeSettings() {
+    setSettingsOpen(false)
+    loadWorkbenchLayout()
+  }
   const { printers, setPrinters, selectedId, setSelectedId, handleRemovePrinter, handleUpdatePrinterIcon, handleSetCustomSshCredentials } = usePrinterSync()
   const { discovered, setDiscovered } = useMdnsDiscovery(setPrinters)
   const { icons: adapterIcons, titles: adapterTitles, jinniOffers } = useAdapterViews()
@@ -81,7 +85,7 @@ function AppShell() {
         </div>
         {settingsOpen && (
           <Settings
-            onClose={() => { setSettingsOpen(false); loadWorkbenchLayout() }}
+            onClose={closeSettings}
             initialPane={settingsPane}
             printers={printers} onAddPrinter={actions.openAdd}
             onRemovePrinter={handleRemovePrinter} onUpdatePrinterIcon={handleUpdatePrinterIcon}
@@ -95,6 +99,7 @@ function AppShell() {
             storeGrouped={storeGrouped} onSetStoreGrouped={setStoreGrouped}
             localePref={localePref} onSetLocale={setLocalePref}
             selectedPrinter={selectedPrinter} scopedPluginVars={pluginVars.scopedVars} onScopedPluginVarsChange={pluginVars.setScopedVars}
+            onOpenPlugin={(pluginId) => { closeSettings(); openPluginPage(pluginId) }}
           />
         )}
         <AppModals actions={actions} discovered={discovered} existingPrinters={printers} onOpenPlugin={openPluginPage} />

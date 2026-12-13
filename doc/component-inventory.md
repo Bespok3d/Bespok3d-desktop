@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-329 exported components + hooks across 22 areas.
+338 exported components + hooks across 23 areas.
 
 ## Common primitives
 
@@ -143,6 +143,12 @@ as you touch the file.
 - `useRecoverOp` (hook) - [components/batch-ops/recover-op.ts](../src/renderer/src/components/batch-ops/recover-op.ts) - Recovery, the one batch operation that ends by restarting the printer: putting every plugin back
 - `useReportsHeldOverAQuit` (hook) - [components/batch-ops/reports-held-over-a-quit.ts](../src/renderer/src/components/batch-ops/reports-held-over-a-quit.ts) - The plugins a reactivate left off are reported once its window on the printer's reboot is gone. A
 
+## Feature: channels-intro
+
+- `ChannelChoiceRow` (component) - [components/channels-intro/ChannelChoiceRow.tsx](../src/renderer/src/components/channels-intro/ChannelChoiceRow.tsx)
+- `ChannelsFirstRun` (component) - [components/channels-intro/ChannelsFirstRun.tsx](../src/renderer/src/components/channels-intro/ChannelsFirstRun.tsx) - The channels, what each means and how often it ships: one switch each, and the one plain Install
+- `ChannelsIntro` (component) - [components/channels-intro/ChannelsIntro.tsx](../src/renderer/src/components/channels-intro/ChannelsIntro.tsx)
+
 ## Feature: create
 
 - `Create` (component) - [components/create/index.tsx](../src/renderer/src/components/create/index.tsx)
@@ -229,6 +235,7 @@ as you touch the file.
 - `CollectionCard` (component) - [components/plugin-store/browse/CollectionCard.tsx](../src/renderer/src/components/plugin-store/browse/CollectionCard.tsx) - A 2x-wide store tile for a collection (`.collection-card` spans two grid columns). It reuses the
 - `CollectionDetailPanel` (component) - [components/plugin-store/detail/CollectionDetailPanel.tsx](../src/renderer/src/components/plugin-store/detail/CollectionDetailPanel.tsx) - The collection detail modal: a brief readme, the member list with installed members marked, and one
 - `CollectionSection` (component) - [components/plugin-store/browse/CollectionSection.tsx](../src/renderer/src/components/plugin-store/browse/CollectionSection.tsx) - The leading "Collections" shelf at the top of the store (mirrors CategorySection). Each collection is
+- `EraseDataChoice` (component) - [components/plugin-store/panel/gates/EraseDataChoice.tsx](../src/renderer/src/components/plugin-store/panel/gates/EraseDataChoice.tsx) - The line under the box always says what happens to the data with the box as it stands.
 - `FailedLists` (component) - [components/plugin-store/browse/FailedLists.tsx](../src/renderer/src/components/plugin-store/browse/FailedLists.tsx) - A list that failed to load takes its plugins out of the store without a trace, and the other lists
 - `FieldInput` (component) - [components/plugin-store/config/field-input.tsx](../src/renderer/src/components/plugin-store/config/field-input.tsx) - `formValues` are the plugin's other settings as the form holds them, for a field whose check
 - `FilterShoulder` (component) - [components/plugin-store/browse/FilterShoulder.tsx](../src/renderer/src/components/plugin-store/browse/FilterShoulder.tsx) - The left filter shoulder, opened by the funnel. Channels here is the explicit override that surfaces
@@ -242,6 +249,7 @@ as you touch the file.
 - `InstallRunModal` (component) - [components/plugin-store/panel/install-log/run-modal.tsx](../src/renderer/src/components/plugin-store/panel/install-log/run-modal.tsx) - The install run modal: live phases while installing, then the structured result log. It stays open
 - `InstallZone` (component) - [components/plugin-store/panel/install-log/zone.tsx](../src/renderer/src/components/plugin-store/panel/install-log/zone.tsx)
 - `LocalRemoveDialog` (component) - [components/plugin-store/panel/gates/LocalRemoveDialog.tsx](../src/renderer/src/components/plugin-store/panel/gates/LocalRemoveDialog.tsx) - The explained, multi-action removal of a sideloaded package. When it is installed on printer(s) the
+- `LocalRemoveIncomplete` (component) - [components/plugin-store/panel/gates/LocalRemoveIncomplete.tsx](../src/renderer/src/components/plugin-store/panel/gates/LocalRemoveIncomplete.tsx) - Shown when removing a sideloaded plugin did not finish everywhere. Retry opens the removal dialog
 - `NeedsNewerAppLine` (component) - [components/plugin-store/browse/NeedsNewerAppLine.tsx](../src/renderer/src/components/plugin-store/browse/NeedsNewerAppLine.tsx)
 - `NeedsNewerAppNotice` (component) - [components/plugin-store/browse/NeedsNewerApp.tsx](../src/renderer/src/components/plugin-store/browse/NeedsNewerApp.tsx) - Items this app is too old for are left out of the store, so without this line they would just be
 - `NewSettingsNote` (component) - [components/plugin-store/config/new-settings-note.tsx](../src/renderer/src/components/plugin-store/config/new-settings-note.tsx) - The "good news" of an update: the settings its new version added that the user may leave as they
@@ -255,6 +263,7 @@ as you touch the file.
 - `PanelLicence` (component) - [components/plugin-store/panel/tabs/licence.tsx](../src/renderer/src/components/plugin-store/panel/tabs/licence.tsx) - The licence is a link, never the wall of text: a full GPL in the panel buries the one line the user
 - `PanelTabs` (component) - [components/plugin-store/panel/tabs/index.tsx](../src/renderer/src/components/plugin-store/panel/tabs/index.tsx)
 - `PluginCard` (component) - [components/plugin-store/browse/PluginCard.tsx](../src/renderer/src/components/plugin-store/browse/PluginCard.tsx)
+- `PluginCategoryIcon` (component) - [components/plugin-store/PluginCategoryIcon.tsx](../src/renderer/src/components/plugin-store/PluginCategoryIcon.tsx) - The tinted tile a plugin shows wherever it is listed: its category's icon on its category's colour.
 - `PluginConfigSection` (component) - [components/plugin-store/config/config-section.tsx](../src/renderer/src/components/plugin-store/config/config-section.tsx)
 - `PluginPanel` (component) - [components/plugin-store/panel/index.tsx](../src/renderer/src/components/plugin-store/panel/index.tsx)
 - `PluginStore` (component) - [components/plugin-store/index.tsx](../src/renderer/src/components/plugin-store/index.tsx) - gate-allow components_without_story: the store shell; its surfaces (browse cards, the detail/config/collection panels) each have their own catalog stories, and a full-store story needs live catalog+printer+install providers that just re-render the running app.
@@ -268,6 +277,7 @@ as you touch the file.
 - `StoreDetailPanel` (component) - [components/plugin-store/detail/StoreDetailPanel.tsx](../src/renderer/src/components/plugin-store/detail/StoreDetailPanel.tsx) - The open plugin's detail modal, driven by the panelPlugin/tabRequest state PluginStore owns. hasUpdate
 - `StoreMain` (component) - [components/plugin-store/browse/grid.tsx](../src/renderer/src/components/plugin-store/browse/grid.tsx) - The store body: a flat grid (search/category-filtered) or the grouped category sections plus a
 - `Toolbar` (component) - [components/plugin-store/browse/Toolbar.tsx](../src/renderer/src/components/plugin-store/browse/Toolbar.tsx)
+- `UninstallConfirm` (component) - [components/plugin-store/panel/gates/UninstallConfirm.tsx](../src/renderer/src/components/plugin-store/panel/gates/UninstallConfirm.tsx) - Every uninstall from the detail window passes here. Keeping the data is the default, because a
 - `UrlField` (component) - [components/plugin-store/config/url-field.tsx](../src/renderer/src/components/plugin-store/config/url-field.tsx) - The whole address of a service, protocol and all, kept exactly as it is typed: some of these live
 - `useAddressCheckPrinter` (hook) - [components/plugin-store/config/address-check-printer.ts](../src/renderer/src/components/plugin-store/config/address-check-printer.ts)
 - `useAssetInfo` (hook) - [components/plugin-store/panel/tabs/sources.ts](../src/renderer/src/components/plugin-store/panel/tabs/sources.ts) - Real, fetched-from-GitHub stats for a source's release asset (download count + actual upload
@@ -279,7 +289,7 @@ as you touch the file.
 - `useFreshestVersion` (hook) - [components/plugin-store/panel/freshest-version.ts](../src/renderer/src/components/plugin-store/panel/freshest-version.ts)
 - `useGridFlip` (hook) - [components/plugin-store/browse/useGridFlip.ts](../src/renderer/src/components/plugin-store/browse/useGridFlip.ts) - `signature` changes whenever the grid's membership or order does; that drives the FLIP pass.
 - `useInstallState` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts)
-- `useLocalRemove` (hook) - [components/plugin-store/panel/gates/index.tsx](../src/renderer/src/components/plugin-store/panel/gates/index.tsx) - Drives the explained removal of a sideloaded package. onDone refreshes the catalog and closes the
+- `useLocalRemove` (hook) - [components/plugin-store/panel/gates/index.tsx](../src/renderer/src/components/plugin-store/panel/gates/index.tsx) - Drives the explained removal of a sideloaded package. Main answers printer by printer, so a printer
 - `useNewerAppOffer` (hook) - [components/plugin-store/browse/useNewerAppOffer.ts](../src/renderer/src/components/plugin-store/browse/useNewerAppOffer.ts)
 - `usePanelActions` (hook) - [components/plugin-store/panel/actions.tsx](../src/renderer/src/components/plugin-store/panel/actions.tsx)
 - `usePanelConfigState` (hook) - [components/plugin-store/panel/tabs/config-tab.ts](../src/renderer/src/components/plugin-store/panel/tabs/config-tab.ts) - The Config tab's state, bundled for the panel: the install-form values, the per-field scope
@@ -304,6 +314,7 @@ as you touch the file.
 - `ActiveWatchPref` (component) - [components/settings/panes/printers/active-watch-pref.tsx](../src/renderer/src/components/settings/panes/printers/active-watch-pref.tsx) - A daemon whose version is not known yet is asked; one too old for the watch answers nothing.
 - `AdaptersPane` (component) - [components/settings/panes/AdaptersPane.tsx](../src/renderer/src/components/settings/panes/AdaptersPane.tsx)
 - `AppearancePane` (component) - [components/settings/panes/AppearancePane.tsx](../src/renderer/src/components/settings/panes/AppearancePane.tsx)
+- `AutoUpdatePane` (component) - [components/settings/panes/AutoUpdatePane.tsx](../src/renderer/src/components/settings/panes/AutoUpdatePane.tsx)
 - `ConnectEmpty` (component) - [components/settings/panes/git-host/connect-views.tsx](../src/renderer/src/components/settings/panes/git-host/connect-views.tsx)
 - `DownloadFlyout` (component) - [components/settings/panes/keys/DownloadFlyout.tsx](../src/renderer/src/components/settings/panes/keys/DownloadFlyout.tsx)
 - `GenerateKeyForm` (component) - [components/settings/panes/keys/GenerateKeyForm.tsx](../src/renderer/src/components/settings/panes/keys/GenerateKeyForm.tsx)
@@ -314,6 +325,7 @@ as you touch the file.
 - `KeysPane` (component) - [components/settings/panes/keys/index.tsx](../src/renderer/src/components/settings/panes/keys/index.tsx)
 - `LabsPane` (component) - [components/settings/panes/LabsPane.tsx](../src/renderer/src/components/settings/panes/LabsPane.tsx)
 - `LanguagePane` (component) - [components/settings/panes/language/index.tsx](../src/renderer/src/components/settings/panes/language/index.tsx)
+- `NotificationsPane` (component) - [components/settings/panes/NotificationsPane.tsx](../src/renderer/src/components/settings/panes/NotificationsPane.tsx)
 - `PopoverMenu` (component) - [components/settings/panes/printers/PopoverMenu.tsx](../src/renderer/src/components/settings/panes/printers/PopoverMenu.tsx) - A small click-to-open menu: a button trigger plus a popup list of `menu-action` items. Shared by the
 - `PrinterDefaultRow` (component) - [components/settings/panes/defaults-printer-row.tsx](../src/renderer/src/components/settings/panes/defaults-printer-row.tsx) - Pick-edit-clear for one field on the chosen printer: without an override the row shows the shared
 - `PrinterDeployMenu` (component) - [components/settings/panes/printers/PrinterDeployMenu.tsx](../src/renderer/src/components/settings/panes/printers/PrinterDeployMenu.tsx) - The row's redeploy menu: one "Update" button that opens a choice of deploying the daemon or the
@@ -337,7 +349,7 @@ as you touch the file.
 - `UpdateRollbackGroup` (component) - [components/settings/panes/update/rollback.tsx](../src/renderer/src/components/settings/panes/update/rollback.tsx) - The rollback/version list: feedback line, then every published release as a pick-able row.
 - `UpdateStatusGroup` (component) - [components/settings/panes/update/status-group.tsx](../src/renderer/src/components/settings/panes/update/status-group.tsx) - The current-version + check-for-updates + download-progress status block.
 - `UsageReportingGroup` (component) - [components/settings/panes/usage-reporting/index.tsx](../src/renderer/src/components/settings/panes/usage-reporting/index.tsx)
-- `UsageReportingRequest` (component) - [components/settings/panes/usage-reporting/UsageReportingRequest.tsx](../src/renderer/src/components/settings/panes/usage-reporting/UsageReportingRequest.tsx)
+- `UsageReportingRequest` (component) - [components/settings/panes/usage-reporting/UsageReportingRequest.tsx](../src/renderer/src/components/settings/panes/usage-reporting/UsageReportingRequest.tsx) - onSettled fires once the question is out of the way (answered, or never to be asked), so a later
 - `useGitHostConnection` (hook) - [components/settings/panes/git-host/connection.ts](../src/renderer/src/components/settings/panes/git-host/connection.ts)
 - `useGitHostSettings` (hook) - [components/settings/state.ts](../src/renderer/src/components/settings/state.ts)
 - `useKeysManager` (hook) - [components/settings/state.ts](../src/renderer/src/components/settings/state.ts)

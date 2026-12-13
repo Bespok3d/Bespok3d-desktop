@@ -5,6 +5,9 @@ import { useAsyncEffect } from './useAsyncEffect'
 
 // The plugins whose updates on their own channel install without asking, as the settings keep them.
 export interface AutoUpdatePlugins {
+  pluginIds: string[]
+  // The saved list has been read; until then an empty list means "not known yet", not "none".
+  loaded: boolean
   isAutoUpdated: (pluginId: string) => boolean
   setAutoUpdate: (pluginId: string, on: boolean) => void
 }
@@ -27,10 +30,12 @@ async function saveAutoUpdate(pluginId: string, on: boolean): Promise<string[]> 
 
 export function useAutoUpdatePlugins(): AutoUpdatePlugins {
   const [pluginIds, setPluginIds] = useState<string[]>([])
+  const [loaded, setLoaded] = useState(false)
   useAsyncEffect(async (stale) => {
     const settings = await window.b3d.settings.get()
     if (stale()) return
     setPluginIds(settings.autoUpdatePlugins ?? [])
+    setLoaded(true)
   }, [])
   function setAutoUpdate(pluginId: string, on: boolean) {
     setPluginIds((current) => withAutoUpdate(current, pluginId, on))
@@ -38,5 +43,5 @@ export function useAutoUpdatePlugins(): AutoUpdatePlugins {
     void saveAutoUpdate(pluginId, on).then(setPluginIds)
   }
 
-  return { isAutoUpdated: (pluginId) => pluginIds.includes(pluginId), setAutoUpdate }
+  return { pluginIds, loaded, isAutoUpdated: (pluginId) => pluginIds.includes(pluginId), setAutoUpdate }
 }

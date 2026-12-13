@@ -2,21 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Plugin } from '../../../data/types'
 import { useI18n } from '../../../i18n/context'
-import cx from '../../../utils/cx'
 import { sameVersion } from '@bespok3d/contract'
 import { versionLabel } from '../../../utils/version'
-import { IconChip, IconUsers, IconDownload } from '../../../design-system/icons'
+import { IconUsers, IconDownload } from '../../../design-system/icons'
 import { TrustPill } from '../../common/badges/TrustPill'
 import { StatusPill } from '../../common/badges/StatusPill'
-import { CAT_ICONS, CAT_CLASS } from '../browse/PluginCard'
+import { PluginCategoryIcon } from '../PluginCategoryIcon'
 import { useAssetInfo } from './tabs/sources'
 import { useFreshestVersion } from './freshest-version'
 import type { PackageTrust } from '../../../../../main/registry/model'
 
 export function PanelHead({ plugin, declaresRoot, installed, deactivated, hasUpdate, installedVersion, packageTrust }: { plugin: Plugin; declaresRoot?: boolean; installed: boolean; deactivated?: boolean; hasUpdate: boolean; installedVersion?: string; packageTrust?: PackageTrust | null }) {
   const { t } = useI18n()
-  const CatIcon = CAT_ICONS[plugin.category] ?? IconChip
-  const iconClass = CAT_CLASS[plugin.category] ?? 'mac'
   const trustLabel = t(`trust.${plugin.trust}.full`)
   const packageTrustLabel = packageTrust ? t(`store.package_trust_${packageTrust}`) : t('store.package_trust_missing')
   // Installed version is read live from the printer. Browsing shows what the plugin's own repo last
@@ -33,9 +30,7 @@ export function PanelHead({ plugin, declaresRoot, installed, deactivated, hasUpd
   return (
     <div className="panel-head">
       <div className="panel-hero">
-        <div className={cx('card-icon', iconClass)}>
-          <CatIcon size={30} />
-        </div>
+        <PluginCategoryIcon category={plugin.category} size={30} />
         <div className="panel-titles">
           <h1>{plugin.title}</h1>
           <div className="sub">
