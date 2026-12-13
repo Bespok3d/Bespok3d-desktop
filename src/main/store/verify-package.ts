@@ -8,9 +8,10 @@
 //
 // Two refusal classes, per the NO-DOWNGRADE policy. An ABSENT signature is not a failure: it is missing
 // proof, so the package installs at tier 'unknown'. A signature that is present and does not check out,
-// a signed package that does not enumerate its own payload, a manifest naming a different plugin, or a
-// version below what the index carries are all hard refusals in every mode, with no override.
-import { compareSemanticVersions } from '@bespok3d/contract'
+// a signed package that does not enumerate its own payload, a manifest naming a different plugin, a
+// version below what the index carries, or a package that runs as root behind a listing that says it
+// does not are all hard refusals in every mode, with no override.
+import { compareSemanticVersions, rootRunsPluginFiles } from '@bespok3d/contract'
 import type { MergedEntry, PackageTrust } from '../registry/model'
 import { B3ValidationError, parseManifest } from '../registry/local/b3-manifest'
 import type { StoredManifest } from '../registry/local/b3-manifest'
@@ -73,6 +74,15 @@ function refuseUnlessManifestMatchesEntry(manifest: StoredManifest, entry: Merge
   }
 }
 
+// The store showed this plugin as not running as root because its listing said so, and the user chose
+// it on that word. Anyone who hosts a list can write that word, so the package itself is held to it. A
+// listing that says nothing is already shown as "may run as root", so only a plain no binds.
+function refuseRootHiddenByListing(manifest: StoredManifest, entry: MergedEntry): void {
+  if (entry.declares_root !== false || !rootRunsPluginFiles(manifest)) return
+
+  throw new PackageRefusedError(appRefusalText('hidden_root', { plugin: entry.name }))
+}
+
 // A signed manifest that enumerates no files signs nothing of substance: the payload would ride along
 // uncovered by the signature that makes the package look trustworthy. Presence and non-emptiness only;
 // matching the list against the archive's actual members is a separate, stricter enforcement.
@@ -118,14 +128,23 @@ export async function verifiedPackageTrust(
   const { manifestBytes, armoredSignature } = readSignedManifest(archiveBytes, entry.name)
   const manifest = manifestOrRefusal(manifestBytes, entry.name)
   refuseUnlessManifestMatchesEntry(manifest, entry)
-  if (!armoredSignature) return 'unknown'
+  if (!armoredSignature) return unsignedPackageTrust(manifest, entry)
   const tier = await signedManifestTier(manifestBytes, armoredSignature, manifest, entry, anchors, publisherKeyOf)
   if (tier === null) {
     throw new PackageRefusedError(appRefusalText('untrusted_signature', { plugin: entry.name }))
   }
   refuseUnlessPayloadIsEnumerated(manifest, entry.name)
+  refuseRootHiddenByListing(manifest, entry)
 
   return tier
+}
+
+// A signed package is held to its root listing only after its signature checks out, so a forged
+// signature is reported as forged and not as a listing mismatch.
+function unsignedPackageTrust(manifest: StoredManifest, entry: MergedEntry): PackageTrust {
+  refuseRootHiddenByListing(manifest, entry)
+
+  return 'unknown'
 }
 
 // What the packed manifest's signature proved, or null when it proved nothing. The pinned anchor set

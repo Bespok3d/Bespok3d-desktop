@@ -486,6 +486,7 @@
   "refusal.app.older_version": "Das für „{plugin}“ gelieferte Paket hat Version {version}, älter als die angegebene {listed}, und wurde deshalb nicht installiert.",
   "refusal.app.no_signed_files": "Das signierte Paket für „{plugin}“ nennt keine Dateien, seine Signatur schützt also nichts. Es wurde nicht installiert.",
   "refusal.app.unreadable_package": "Das Paket für „{plugin}“ konnte nicht gelesen werden ({problem}) und wurde deshalb nicht installiert.",
+  "refusal.app.hidden_root": "Das Paket für „{plugin}“ führt etwas als root aus, obwohl sein Eintrag in der Liste etwas anderes sagt, und wurde deshalb nicht installiert.",
   "refusal.app.untrusted_signature": "Das Paket für „{plugin}“ ist mit keinem Schlüssel signiert, dem diese App vertraut, und wurde deshalb nicht installiert.",
   "refusal.app.adapter_no_version": "Der Adapter „{adapter}“ nennt keine Version und wurde deshalb nicht geladen.",
   "refusal.app.adapter_unreadable_archive": "Der Adapter „{adapter}“ ist kein lesbares Bespok3d-Paket und wurde deshalb nicht geladen.",

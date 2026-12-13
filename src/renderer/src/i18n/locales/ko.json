@@ -486,6 +486,7 @@
   "refusal.app.older_version": "\"{plugin}\"(으)로 받은 패키지는 버전 {version}(으)로, 목록의 {listed}보다 오래되어 설치하지 않았습니다.",
   "refusal.app.no_signed_files": "\"{plugin}\"의 서명된 패키지에 파일이 하나도 나열되어 있지 않아 서명이 아무것도 보호하지 않으므로 설치하지 않았습니다.",
   "refusal.app.unreadable_package": "\"{plugin}\" 패키지를 읽을 수 없어 ({problem}) 설치하지 않았습니다.",
+  "refusal.app.hidden_root": "\"{plugin}\" 패키지는 root로 무언가를 실행하지만 목록에는 그렇지 않다고 되어 있어 설치하지 않았습니다.",
   "refusal.app.untrusted_signature": "\"{plugin}\" 패키지가 이 앱이 신뢰하는 어떤 키로도 서명되지 않아 설치하지 않았습니다.",
   "refusal.app.adapter_no_version": "어댑터 \"{adapter}\"에 버전이 없어 불러오지 않았습니다.",
   "refusal.app.adapter_unreadable_archive": "어댑터 \"{adapter}\"은(는) 읽을 수 있는 Bespok3d 패키지가 아니어서 불러오지 않았습니다.",

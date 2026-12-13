@@ -486,6 +486,7 @@
   "refusal.app.older_version": "\"{plugin}\" için gönderilen paket {version} sürümü, listelenen {listed} sürümünden eski, bu yüzden kurulmadı.",
   "refusal.app.no_signed_files": "\"{plugin}\" için imzalı paket hiçbir dosya listelemiyor, yani imzası hiçbir şeyi korumuyor. Kurulmadı.",
   "refusal.app.unreadable_package": "\"{plugin}\" paketi okunamadı ({problem}), bu yüzden kurulmadı.",
+  "refusal.app.hidden_root": "\"{plugin}\" paketi bir şeyi root olarak çalıştırıyor, ancak listedeki kaydı çalıştırmadığını söylüyor, bu yüzden kurulmadı.",
   "refusal.app.untrusted_signature": "\"{plugin}\" paketi bu uygulamanın güvendiği hiçbir anahtarla imzalanmamış, bu yüzden kurulmadı.",
   "refusal.app.adapter_no_version": "\"{adapter}\" adaptörü bir sürüm belirtmiyor, bu yüzden yüklenmedi.",
   "refusal.app.adapter_unreadable_archive": "\"{adapter}\" adaptörü okunabilir bir Bespok3d paketi değil, bu yüzden yüklenmedi.",
