@@ -9,7 +9,7 @@ import { withLeavingPluginSettings } from '../batch-ops/migrate-op'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { editedCapturedValues, initialBatchValues } from '../plugin-store/select/batch-install'
 import type { PrinterVars } from '../../../../main/store/vars-to-send'
-import { batchPlugins, knownPluginValues, newOptionalByPlugin, shownSettings, pluginsToAskThePrinter, planWithCapturedValues, planWithDependencySpecs } from './missing-values'
+import { batchPlugins, knownPluginValues, newOptionalByPlugin, sentPluginValues, shownSettings, pluginsToAskThePrinter, planWithCapturedValues, planWithDependencySpecs } from './missing-values'
 import type { HeldPluginValues, KnownPluginValues, PrinterPluginValues, ShownSettings } from './missing-values'
 
 // An Update all the user confirmed, held while they give the values some of its plugins still need
@@ -73,7 +73,7 @@ export async function valuesCaptureFor(pending: PendingUpdate, offeredPlan: Upda
   const printerValues: PrinterPluginValues = Object.fromEntries(Object.entries(answers).map(([pluginId, answer]) => [pluginId, asPrinterVars(answer)]))
   const known = knownPluginValues(specs, plugins, printerValues)
   const heldValues = heldValuesOf(answers)
-  const shown = shownSettings(plugins, known, heldValues)
+  const shown = shownSettings(plugins, sentPluginValues(specs, plugins, printerValues), heldValues)
 
   return { pending, plan, plugins: plugins.filter((plugin) => plugin.id in shown), known, shown, newOptional: newOptionalByPlugin(plugins, heldValues) }
 }

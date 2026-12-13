@@ -61,6 +61,21 @@ describe('settingFields', () => {
   })
 })
 
+describe('settingFields defaults, as main sends them', () => {
+  it('starts a config field from its variable default, which main and the daemon apply over the config one', () => {
+    const [field] = settingFields([{ ...HOST_FIELD, default: 'box.local' }], [{ name: 'PANDA_HOST', default: '' }]) ?? []
+
+    expect(field.default).toBe('')
+  })
+
+  it('writes a null variable default as an empty value, not the word null', () => {
+    const nullDefault = [{ name: 'PANDA_HOST', default: null }] as unknown as { name: string }[]
+
+    expect(settingFields(undefined, nullDefault)?.[0].default).toBe('')
+    expect(settingFields([HOST_FIELD], nullDefault)?.[0].default).toBe('')
+  })
+})
+
 describe('settingFields with a malformed variable', () => {
   it('drops a variable with no name, so no nameless field reaches the form', () => {
     const unnamed = [{ description: 'no name' }, { name: '  ' }] as unknown as { name: string }[]

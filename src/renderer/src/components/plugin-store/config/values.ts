@@ -65,6 +65,8 @@ export function requiredSettings(fields: PluginConfigField[] | undefined): Plugi
 }
 
 // The settings a new version added that the user may leave as they come: the "good news" of an update.
+// A required one stays out even with a default: the note calls these options, and the form marks a
+// required field as one the plugin needs, already filled in when it has a default.
 export function newOptionalSettings(newSettings: PluginConfigField[]): PluginConfigField[] {
   return newSettings.filter((field) => field.required !== true)
 }

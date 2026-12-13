@@ -13,6 +13,11 @@ told to update first, so its data is never kept by mistake.
 
 ### Install fixes and refusals in your language
 
+- A plugin setting you must fill but that comes with a default now takes that default when the plugin
+  is installed without a form, as the form itself shows it, and Update all no longer stops to ask for
+  it. Before, that install was refused.
+- Adding a printer when the app has no printer adapters now says "No adapters loaded." Before, it showed an
+  empty list.
 - Retrying after a plugin it needs failed now sends that plugin its own settings, so the retry can work.
 - Removing a plugin you added from a file now shows an error window when it fails. Before, nothing happened.
 - The install log names the package check in words, in every language.

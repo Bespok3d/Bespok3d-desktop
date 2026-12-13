@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Bespok3d Official",
   "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
-  "updated": "2026-12-12",
+  "updated": "2026-12-13",
   "plugins": [
     {
       "name": "afc-lite",
@@ -398,15 +398,15 @@
     {
       "name": "moonraker-notify",
       "title": "Print Notifications",
-      "version": "0.1.0",
-      "description": "Sends a push notification when a print finishes, fails, or errors, using Moonraker's [notifier] and the Apprise library. Apprise speaks to about a hundred services from one address: Telegram, Discord, Slack, ntfy, Pushover, email, Matrix, Home Assistant, and more. Paste the Apprise URL for your service (e.g. ntfy://ntfy.sh/your-topic or tgram://bottoken/chatid) and pick which events to be told about. The Apprise library is baked into the package and linked into Moonraker's interpreter at install; no pip ever runs on the printer.",
+      "version": "0.1.1-dev.1",
+      "description": "Sends a push notification when a print finishes, fails, or errors, using Moonraker's [notifier] and the Apprise library. Apprise speaks to about a hundred services from one address: Telegram, Discord, Slack, ntfy, Pushover, email, Matrix, Home Assistant, and more. Paste the Apprise URL for your service (e.g. tgram://{bot_token}/{chat_id}, or ntfy://ntfy.sh/ followed by a topic name only you know) and pick which events to be told about. The Apprise library is baked into the package and linked into Moonraker's interpreter at install; no pip ever runs on the printer.",
       "tagline": "Get a ping on your phone or chat when a print finishes or fails.",
       "category": "system",
       "channel": "stable",
       "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
       "printer_specific": false,
       "published_at": "2026-06-09",
-      "updated_at": "2026-06-09",
+      "updated_at": "2026-12-13",
       "requires": {
         "capabilities": [
           "klipper-generic"
@@ -414,7 +414,7 @@
         "variables": [
           {
             "name": "APPRISE_URL",
-            "description": "Apprise URL for your notification service (e.g. ntfy://ntfy.sh/your-topic)",
+            "description": "Apprise URL for your notification service (e.g. tgram://{bot_token}/{chat_id})",
             "required": true
           }
         ]
@@ -425,7 +425,7 @@
       "deps": [],
       "conflicts": [],
       "doc_url": "moonraker-notify/doc/README.md",
-      "download_url": "moonraker-notify-0.1.0.b3",
+      "download_url": "moonraker-notify-0.1.1-dev.1.b3",
       "min_daemon_version": "0.10.33",
       "config": [
         {
@@ -440,8 +440,10 @@
           "key": "APPRISE_URL",
           "label": "Apprise URL",
           "type": "text",
-          "default": "ntfy://ntfy.sh/your-topic",
-          "hint": "Your service's Apprise URL. See github.com/caronc/apprise for the format per service.",
+          "required": true,
+          "placeholder": "tgram://{bot_token}/{chat_id}",
+          "secret": true,
+          "hint": "Your service's Apprise URL. See github.com/caronc/apprise for the format per service. Anyone who knows an ntfy topic name can read it, so pick one nobody can guess.",
           "userEditable": true
         },
         {
@@ -824,7 +826,7 @@
       "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
       "printer_specific": true,
       "published_at": "2026-06-30",
-      "updated_at": "2026-11-10",
+      "updated_at": "2026-12-12",
       "requires": {
         "capabilities": [
           "rfid-spi"
@@ -1402,7 +1404,7 @@
       "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
       "printer_specific": true,
       "published_at": "2026-06-30",
-      "updated_at": "2026-11-10",
+      "updated_at": "2026-12-12",
       "members": [
         {
           "id": "rfid-ntag",

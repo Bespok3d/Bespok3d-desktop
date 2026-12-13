@@ -7,6 +7,7 @@ import type { SettingsToCarry } from '../plugin-store/leaving-settings'
 import { configComplete, newOptionalSettings, unseenSettings } from '../plugin-store/config/values'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { varsToSend } from '../../../../main/store/vars-to-send'
+import { settingAsText } from '../../../../main/store/setting-as-text'
 import type { PrinterVars } from '../../../../main/store/vars-to-send'
 
 type PluginValues = Record<string, string>
@@ -64,10 +65,21 @@ export function pluginsToAskThePrinter(specs: PluginUpdateSpec[], plugins: Plugi
   return plugins.filter((plugin) => hasSettings(plugin) || lacksRequiredValue(plugin, lastSpecOf(specs, plugin.id)?.vars ?? {})).map((plugin) => plugin.id)
 }
 
-// The batch fills each spec the way main does before it goes out (withPrinterVars). No default is
-// counted: main drops a required setting's default by the manifest's requires list, which the catalog
-// does not carry here, so a required field with only a default is asked for rather than guessed. A
-// plugin the printer was not asked about is read as holding nothing, so its own values stand.
+// The defaults main sends with the build the batch installs (declaredDefaults): a required setting's
+// default counts too, so a setting that comes with one is not asked for. The fields already carry the
+// variable's default over the config entry's, as main sends them. The printer's name reaches only the
+// plugin's own build (pluginsWithPrinterName), so a build picked from another source that starts from
+// it is still asked for, where main would send the name.
+function configDefaults(plugin: Plugin): PluginValues {
+  const fieldsWithDefault = (plugin.config ?? []).filter((field) => field.default !== undefined)
+
+  return Object.fromEntries(fieldsWithDefault.map((field) => [field.key, settingAsText(field.default)]))
+}
+
+// The values the batch carries for each plugin, filled the way main fills a spec (withPrinterVars)
+// but without defaults: the values step starts each field from these, and a field none of them sets
+// starts from its own default or the printer's name. A plugin the printer was not asked about is read
+// as holding nothing, so its own values stand.
 export function knownPluginValues(specs: PluginUpdateSpec[], plugins: Plugin[], printerValues: PrinterPluginValues): KnownPluginValues {
   return Object.fromEntries(plugins.map((plugin) => [
     plugin.id,
@@ -75,18 +87,27 @@ export function knownPluginValues(specs: PluginUpdateSpec[], plugins: Plugin[], 
   ]))
 }
 
+// What main sends for each plugin of the batch, defaults included: only a required setting these leave
+// blank makes the printer refuse the install. A printer that did not answer gets no default from main.
+export function sentPluginValues(specs: PluginUpdateSpec[], plugins: Plugin[], printerValues: PrinterPluginValues): KnownPluginValues {
+  return Object.fromEntries(plugins.map((plugin) => [
+    plugin.id,
+    varsToSend(lastSpecOf(specs, plugin.id)?.vars, printerValues[plugin.id] ?? {}, configDefaults(plugin)),
+  ]))
+}
+
 // What the user is shown for one plugin: every required setting when one has no value, which the
 // printer would refuse, and every setting the printer has never held, which a newer version added.
-function settingsToShow(plugin: Plugin, known: PluginValues, heldValues: PluginValues | undefined): PluginConfigField[] {
-  const lacksRequired = lacksRequiredValue(plugin, known)
+function settingsToShow(plugin: Plugin, sent: PluginValues, heldValues: PluginValues | undefined): PluginConfigField[] {
+  const lacksRequired = lacksRequiredValue(plugin, sent)
   const newKeys = unseenSettings(plugin.config, true, heldValues).map((field) => field.key)
 
   return (plugin.config ?? []).filter((field) => (lacksRequired && field.required) || newKeys.includes(field.key))
 }
 
 // Only the batch plugins with something to show appear in the values step.
-export function shownSettings(plugins: Plugin[], known: KnownPluginValues, heldValues: HeldPluginValues): ShownSettings {
-  const shown = plugins.map((plugin) => [plugin.id, settingsToShow(plugin, known[plugin.id] ?? {}, heldValues[plugin.id])] as const)
+export function shownSettings(plugins: Plugin[], sent: KnownPluginValues, heldValues: HeldPluginValues): ShownSettings {
+  const shown = plugins.map((plugin) => [plugin.id, settingsToShow(plugin, sent[plugin.id] ?? {}, heldValues[plugin.id])] as const)
 
   return Object.fromEntries(shown.filter(([, fields]) => fields.length > 0))
 }

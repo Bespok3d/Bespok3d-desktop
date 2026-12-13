@@ -15,10 +15,19 @@ describe('declaredDefaults', () => {
     expect(declaredDefaults(entry, '')).toEqual({ CAMERA_FREEZE_RECOVERY: 'true' })
   })
 
-  it('leaves out a required setting, whose default is only a placeholder', () => {
+  it('fills a required setting from its default, as the store form starts it', () => {
     const entry = entryWith({
-      config: [{ key: 'SPOOLMAN_SERVER', type: 'text', default: 'http://spoolman.example' }],
-      requires: { variables: [{ name: 'SPOOLMAN_SERVER', required: true }] },
+      config: [{ key: 'IDLE_TIMEOUT_SECONDS', type: 'number', default: '7200' }],
+      requires: { variables: [{ name: 'IDLE_TIMEOUT_SECONDS', required: true }] },
+    } as Partial<MergedEntry>)
+
+    expect(declaredDefaults(entry, '')).toEqual({ IDLE_TIMEOUT_SECONDS: '7200' })
+  })
+
+  it('leaves a required setting with no default for the user to give', () => {
+    const entry = entryWith({
+      config: [{ key: 'APPRISE_URL', type: 'text' }],
+      requires: { variables: [{ name: 'APPRISE_URL', required: true }] },
     } as Partial<MergedEntry>)
 
     expect(declaredDefaults(entry, '')).toEqual({})
@@ -28,15 +37,6 @@ describe('declaredDefaults', () => {
     const entry = entryWith({ config: [{ key: 'CAMERA_FREEZE_RECOVERY', type: 'toggle', onValue: '1', offValue: '0', default: '1' }] } as Partial<MergedEntry>)
 
     expect(declaredDefaults(entry, '')).toEqual({ CAMERA_FREEZE_RECOVERY: '1' })
-  })
-
-  it('counts any truthy required flag as required, the way the daemon does', () => {
-    const entry = entryWith({
-      config: [{ key: 'MQTT_TOPIC', type: 'text', default: 'your-topic' }],
-      requires: { variables: [{ name: 'MQTT_TOPIC', required: 1 }] },
-    } as Partial<MergedEntry>)
-
-    expect(declaredDefaults(entry, '')).toEqual({})
   })
 
   it('lets a declared variable default win over the config field default', () => {

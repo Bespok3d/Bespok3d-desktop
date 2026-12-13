@@ -5,8 +5,11 @@ import { makePlugin, makeSource } from '../../test/fixtures'
 import type { PluginConfigField } from '../../data/types'
 import type { UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
-import { batchPlugins, knownPluginValues, newOptionalByPlugin, planWithCapturedValues, planWithDependencySpecs, shownSettings, pluginsToAskThePrinter } from './missing-values'
+import { batchPlugins, knownPluginValues, newOptionalByPlugin, planWithCapturedValues, planWithDependencySpecs, sentPluginValues, shownSettings, pluginsToAskThePrinter } from './missing-values'
 import type { HeldPluginValues, PrinterPluginValues } from './missing-values'
+import { settingFields } from '../../data/setting-fields'
+import { declaredDefaults } from '../../../../main/store/declared-defaults'
+import type { MergedEntry } from '../../../../main/registry/model'
 
 const FREEZE_RECOVERY: PluginConfigField = { key: 'CAMERA_FREEZE_RECOVERY', label: 'Freeze recovery', type: 'text', scope: 'printer', required: true }
 const CAMERA = makePlugin({ id: 'camera', config: [FREEZE_RECOVERY] })
@@ -31,12 +34,12 @@ function heldOf(printerValues: PrinterPluginValues): HeldPluginValues {
 function missingFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof makePlugin>[], printerValues: PrinterPluginValues) {
   const plugins = batchPlugins(specs, catalogPlugins)
 
-  return Object.keys(shownSettings(plugins, knownPluginValues(specs, plugins, printerValues), heldOf(printerValues)))
+  return Object.keys(shownSettings(plugins, sentPluginValues(specs, plugins, printerValues), heldOf(printerValues)))
 }
 
 function shownKeysFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof makePlugin>[], printerValues: PrinterPluginValues): Record<string, string[]> {
   const plugins = batchPlugins(specs, catalogPlugins)
-  const shown = shownSettings(plugins, knownPluginValues(specs, plugins, printerValues), heldOf(printerValues))
+  const shown = shownSettings(plugins, sentPluginValues(specs, plugins, printerValues), heldOf(printerValues))
 
   return Object.fromEntries(Object.entries(shown).map(([pluginId, fields]) => [pluginId, fields.map((field) => field.key)]))
 }
@@ -48,10 +51,6 @@ describe('the values an Update all still needs', () => {
 
   it('takes the value the printer already runs', () => {
     expect(missingFor([{ pluginId: 'camera', vars: {} }], [CAMERA], { camera: { CAMERA_FREEZE_RECOVERY: '1' } })).toEqual([])
-  })
-
-  it('asks for a required setting that has only a default, because main never sends that placeholder', () => {
-    expect(missingFor([{ pluginId: 'camera' }], [CAMERA_WITH_DEFAULT], { camera: {} })).toEqual(['camera'])
   })
 
   it('asks when the printer did not answer, because the batch then sends no default', () => {
@@ -89,6 +88,36 @@ describe('the values an Update all still needs', () => {
       { pluginId: 'camera', vars: { OTHER: 'kept', CAMERA_FREEZE_RECOVERY: '1' } },
       { pluginId: 'camera', vars: { CAMERA_FREEZE_RECOVERY: '1' } },
     ])
+  })
+})
+
+describe('a required setting that comes with a default', () => {
+  it('takes the default of a required setting, as main sends it, from a printer that gave no values', () => {
+    const plugins = batchPlugins([{ pluginId: 'camera' }], [CAMERA_WITH_DEFAULT])
+    expect(shownSettings(plugins, sentPluginValues([{ pluginId: 'camera' }], plugins, { camera: {} }), {})).toEqual({})
+  })
+
+  it('asks for a required setting whose default is null, which main sends as an empty value', () => {
+    const plugins = batchPlugins([{ pluginId: 'camera' }], [makePlugin({ id: 'camera', config: [{ ...FREEZE_RECOVERY, default: null as unknown as string }] })])
+    expect(Object.keys(shownSettings(plugins, sentPluginValues([{ pluginId: 'camera' }], plugins, { camera: {} }), {}))).toEqual(['camera'])
+  })
+})
+
+// The values step reads the defaults from the form's fields, and main from the catalog entry; both must
+// come to the same values, or the step skips a setting main does not fill.
+describe('the defaults the values step counts on', () => {
+  it('are the ones main sends for the same catalog entry', () => {
+    const config = [
+      { key: 'IDLE_TIMEOUT_SECONDS', label: 'Idle timeout', type: 'number' as const, default: 7200 as unknown as string },
+      { key: 'PORT', label: 'Port', type: 'text' as const, default: '80' },
+      { key: 'BEEP', label: 'Beep', type: 'toggle' as const, default: true as unknown as string },
+      { key: 'TOPIC', label: 'Topic', type: 'text' as const },
+    ]
+    const variables = [{ name: 'IDLE_TIMEOUT_SECONDS', required: true }, { name: 'PORT', default: 8080 }]
+    const entry = { name: 'camera', version: '0.1.0', trust: 'project', signer: null, registry_url: '/registry/index.json', config, requires: { variables } } as unknown as MergedEntry
+    const plugins = batchPlugins([{ pluginId: 'camera' }], [makePlugin({ id: 'camera', config: settingFields(config, variables) })])
+
+    expect(sentPluginValues([{ pluginId: 'camera' }], plugins, { camera: {} }).camera).toEqual(declaredDefaults(entry, ''))
   })
 })
 

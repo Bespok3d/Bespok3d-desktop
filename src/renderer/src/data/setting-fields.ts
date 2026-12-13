@@ -5,6 +5,7 @@
 // they are folded into one list of fields here, at the wire boundary, and every form reads that list.
 import type { IndexConfigField, IndexVariable, PluginConfigField } from './plugin-config'
 import { domainConfig, withExplicitScope } from './plugin-config'
+import { settingAsText } from '../../../main/store/setting-as-text'
 
 // The variables arrive unchecked from a package or a list; one with no name cannot be asked or saved.
 function isNamedVariable(variable: IndexVariable): boolean {
@@ -19,6 +20,12 @@ function variablesByName(variables: IndexVariable[]): Map<string, IndexVariable>
   return new Map(variables.map((variable) => [variable.name, variable]))
 }
 
+// The default the variable declares wins over the config entry's, as main and the daemon apply it
+// (declaredDefaults), so the form starts from the value an install with no form would get.
+function variableDefault(variable: IndexVariable): Pick<PluginConfigField, 'default'> {
+  return variable.default !== undefined ? { default: settingAsText(variable.default) } : {}
+}
+
 // The printer refuses an install without a required variable, so its field is required on the form
 // even when the config entry forgot to say so; a secret on either side masks the field. A config entry
 // with no help line of its own takes the manifest's description, so every setting shown is explained.
@@ -28,7 +35,7 @@ function withVariableDemands(field: PluginConfigField, variable: IndexVariable |
   const secret = field.secret === true || variable.secret === true
   const hint = field.hint ?? variable.description
 
-  return { ...field, ...(required ? { required } : {}), ...(secret ? { secret } : {}), ...(hint ? { hint } : {}) }
+  return { ...field, ...variableDefault(variable), ...(required ? { required } : {}), ...(secret ? { secret } : {}), ...(hint ? { hint } : {}) }
 }
 
 // A variable with no config entry still has to be asked: a plain text field named after it, with the
@@ -38,7 +45,7 @@ function variableAsField(variable: IndexVariable): PluginConfigField {
     key: variable.name,
     label: variable.name,
     type: 'text',
-    ...(variable.default !== undefined ? { default: String(variable.default) } : {}),
+    ...variableDefault(variable),
     ...(variable.description ? { hint: variable.description } : {}),
     ...(variable.required ? { required: true } : {}),
     ...(variable.secret ? { secret: true } : {}),

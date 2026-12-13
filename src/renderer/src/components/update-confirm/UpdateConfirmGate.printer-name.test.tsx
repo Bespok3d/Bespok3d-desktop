@@ -23,12 +23,23 @@ describe('UpdateConfirmGate with a setting that starts from the printer name', (
     const onConfirm = vi.fn()
     const { user } = setup(
       <UpdateConfirmGate pending={PENDING} printers={[PRINTER]} onConfirm={onConfirm} onCancel={vi.fn()} />,
-      { withCatalog: true, catalog: [SPOOLS_ENTRY], b3d: { store: { pluginConfig: vi.fn().mockResolvedValue(null) } } },
+      { withCatalog: true, catalog: [SPOOLS_ENTRY], b3d: { store: { pluginConfig: vi.fn().mockResolvedValue({}) } } },
     )
     await user.click(await screen.findByRole('button', { name: english('store.update_confirm.confirm') }))
     expect(await screen.findByDisplayValue('unU1')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: english('batch_config.update', { count: 1 }) }))
 
     expect(onConfirm).toHaveBeenCalledWith({ updates: [{ pluginId: 'spools', vars: { LOCATION: 'unU1' } }], migrations: [] })
+  })
+
+  it('asks nothing of a printer that gave no values, because main sends the printer name itself', async () => {
+    const onConfirm = vi.fn()
+    const { user } = setup(
+      <UpdateConfirmGate pending={PENDING} printers={[PRINTER]} onConfirm={onConfirm} onCancel={vi.fn()} />,
+      { withCatalog: true, catalog: [SPOOLS_ENTRY], b3d: { store: { pluginConfig: vi.fn().mockResolvedValue(null) } } },
+    )
+    await user.click(await screen.findByRole('button', { name: english('store.update_confirm.confirm') }))
+
+    await vi.waitFor(() => expect(onConfirm).toHaveBeenCalledWith({ updates: [{ pluginId: 'spools', vars: {} }], migrations: [] }))
   })
 })
