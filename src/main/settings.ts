@@ -82,6 +82,22 @@ export interface AppSettings {
   // Where the git host sign-in is kept. Unset or 'keychain': the system keychain of this Bespok3d
   // version alone. 'shared-file': one encrypted file every Bespok3d version on this computer reads.
   secretStorage?: 'keychain' | 'shared-file'
+  // Whether the user has been through the first-run channels explanation. Unset means not yet.
+  channelsIntroSeen?: boolean
+  // Which events raise a notification. Each one can be switched off on its own.
+  notifications?: NotificationPrefs
+  // Plugin ids whose updates on their own channel install without asking.
+  autoUpdatePlugins?: string[]
+  // Every plugin id the lists offered when the user last looked, so a plugin new since then can be
+  // named. Unset means the list was never taken, which is different from an empty list.
+  knownPluginIds?: string[]
+}
+
+export interface NotificationPrefs {
+  channelUpdates: boolean
+  newPlugins: boolean
+  updateAvailable: boolean
+  autoUpdateDone: boolean
 }
 
 // executableStamp is the modification time of the executable that ran the build when it was recorded.
@@ -107,6 +123,9 @@ const DEFAULTS: AppSettings = {
   appUpdateInstallOnQuit: true,
   workbenchLayout: 'A',
   primaryReleaseChannel: 'stable',
+  // Testing and Experiment builds are for people who chose them: a new install offers RC, Stable and LTS.
+  disabledChannels: ['testing', 'experiment'],
+  notifications: { channelUpdates: true, newPlugins: true, updateAvailable: true, autoUpdateDone: true },
   theme: 'system',
   density: 'comfortable',
   storeGrouped: false,

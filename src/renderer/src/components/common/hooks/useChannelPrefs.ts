@@ -8,13 +8,15 @@ import { useLocalStorageState } from './useLocalStorageState'
 
 // The user's channel choices: a global primary (stability ceiling) from settings, plus per-plugin
 // overrides kept in localStorage (mirroring savedPluginVars). ceilingFor resolves the effective
-// ceiling for one plugin; setPref records an override. disabledChannels are global opt-outs.
+// ceiling for one plugin; setPref records an override and clearPref drops it, so the plugin follows the
+// global primary again. disabledChannels are global opt-outs.
 export interface ChannelPrefs {
   primary: ReleaseChannel
   disabledChannels: ReleaseChannel[]
   prefs: Record<string, ReleaseChannel>
   ceilingFor: CeilingResolver
   setPref: (pluginId: string, channel: ReleaseChannel) => void
+  clearPref: (pluginId: string) => void
 }
 
 // The channel prefs are read by both the plugin store and the header's update badges, so the hook lives
@@ -33,6 +35,9 @@ export function useChannelPrefs(): ChannelPrefs {
   function setPref(pluginId: string, channel: ReleaseChannel) {
     setPrefs({ ...prefs, [pluginId]: channel })
   }
+  function clearPref(pluginId: string) {
+    setPrefs(Object.fromEntries(Object.entries(prefs).filter(([id]) => id !== pluginId)))
+  }
 
-  return { primary, disabledChannels, prefs, ceilingFor: (pluginId) => prefs[pluginId] ?? primary, setPref }
+  return { primary, disabledChannels, prefs, ceilingFor: (pluginId) => prefs[pluginId] ?? primary, setPref, clearPref }
 }

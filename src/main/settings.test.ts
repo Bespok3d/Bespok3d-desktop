@@ -61,24 +61,38 @@ describe('setSourceEnabled', () => {
 })
 
 describe('setChannelEnabled', () => {
-  it('switches a channel off then back on, returning disabledChannels to the baseline', () => {
-    setChannelEnabled('experiment', false)
+  it('starts with Testing and Experiment switched off, so RC, Stable and LTS are on', () => {
+    expect(loadSettings().disabledChannels).toEqual(['testing', 'experiment'])
+  })
+
+  it('switches a default-off channel on then back off', () => {
+    setChannelEnabled('testing', true)
     expect(loadSettings().disabledChannels).toEqual(['experiment'])
-    setChannelEnabled('experiment', true)
-    expect(loadSettings().disabledChannels ?? []).toEqual([])
+    setChannelEnabled('testing', false)
+    expect(loadSettings().disabledChannels).toEqual(['experiment', 'testing'])
   })
 
   it('accumulates independent channel opt-outs without dropping the other', () => {
-    setChannelEnabled('experiment', false)
-    setChannelEnabled('testing', false)
-    expect(loadSettings().disabledChannels).toEqual(['experiment', 'testing'])
+    setChannelEnabled('rc', false)
+    expect(loadSettings().disabledChannels).toEqual(['testing', 'experiment', 'rc'])
     setChannelEnabled('experiment', true)
-    expect(loadSettings().disabledChannels).toEqual(['testing'])
+    expect(loadSettings().disabledChannels).toEqual(['testing', 'rc'])
   })
 
   it('leaves the primary channel scalar untouched when a channel is toggled', () => {
     saveSettings({ primaryReleaseChannel: 'lts' })
     setChannelEnabled('experiment', false)
     expect(loadSettings().primaryReleaseChannel).toBe('lts')
+  })
+})
+
+describe('notification defaults', () => {
+  it('turns every notification on until the user switches one off', () => {
+    expect(loadSettings().notifications).toEqual({ channelUpdates: true, newPlugins: true, updateAvailable: true, autoUpdateDone: true })
+  })
+
+  it('leaves the auto-update list and the known plugin list unset on a fresh install', () => {
+    expect(loadSettings().autoUpdatePlugins).toBeUndefined()
+    expect(loadSettings().knownPluginIds).toBeUndefined()
   })
 })
