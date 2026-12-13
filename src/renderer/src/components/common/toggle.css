@@ -3,20 +3,26 @@
 /* The Toggle primitive owns its styles so any component using <Toggle> is styled wherever it renders
    (the app, the catalog, in isolation) without depending on a pane stylesheet being loaded first. */
 .toggle {
-  width: 32px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--ink-4);
-  border: none;
   position: relative;
-  cursor: pointer;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: var(--r-pill);
+  border: 0;
   padding: 0;
-  transition: background var(--dur-1);
+  cursor: pointer;
+  background: var(--line-strong);
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+.toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 .toggle.on {
-  background: oklch(56% 0.15 145);
+  background: var(--accent);
 }
-.toggle.disabled {
+.toggle.disabled,
+.toggle:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -24,13 +30,13 @@
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: white;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: transform var(--dur-1) var(--ease-out);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-2) var(--ease-out);
 }
 .toggle.on .toggle-thumb {
-  transform: translateX(14px);
+  transform: translateX(16px);
 }
