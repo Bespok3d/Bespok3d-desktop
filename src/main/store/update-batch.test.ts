@@ -217,6 +217,33 @@ describe('store batch weighs the daemon an update needs against the daemon the p
   })
 })
 
+// A new version can run a service as a kind of user the printer has none for. The printer refused it,
+// but only after the batch had downloaded and posted it.
+describe('store batch weighs the kinds of user an update runs as against the printer', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('does not send an update this printer has no user for, and says which kind', async () => {
+    stubTheBatchAround(packageWith(HONEST_MANIFEST))
+    vi.mocked(findCatalogVariant).mockReturnValue({ ...LISTED_ENTRY, runas_classes: ['guest'] } as MergedEntry)
+    vi.mocked(fetchCapabilities).mockResolvedValue({ capability_flags: ['runas:klipper'] } as never)
+    vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.16.0' } as never)
+    const result = await updateBatch()
+    expect(resolveArchiveBytes).not.toHaveBeenCalled()
+    expect(updateBatchPackages).not.toHaveBeenCalled()
+    expect(reasonFor(result, 'idle-timeout')).toMatch(/kind of user this printer.s support package does not offer \(guest\)/)
+  })
+
+  it('weighs the kinds of user the downloaded build declares when the list names none', async () => {
+    const service = [{ name: 'feeder', runas: 'guest' }]
+    stubTheBatchAround(packageWith({ ...HONEST_MANIFEST, install: { ...HONEST_MANIFEST.install, service } }))
+    vi.mocked(fetchCapabilities).mockResolvedValue({ capability_flags: ['runas:klipper'] } as never)
+    vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.16.0' } as never)
+    const result = await updateBatch()
+    expect(updateBatchPackages).not.toHaveBeenCalled()
+    expect(reasonFor(result, 'idle-timeout')).toMatch(/\(guest\)/)
+  })
+})
+
 // The update the user was offered and the package the printer is sent have to be the same build. A
 // copy running from the dev bundle is updated from the dev bundle, whatever the published list holds.
 describe('store batch resolves each package from the source its update was offered from', () => {
@@ -653,7 +680,7 @@ describe('a batch whose printer will not say the settings it keeps', () => {
     const result = await runStoreUpdateBatch({} as BrowserWindow, 'printer-1', [{ pluginId: 'camera', depIds: ['spoolman'] }])
     expect(updateBatchPackages).not.toHaveBeenCalled()
     expect(reasonFor(result, 'spoolman')).toBe(printerSettingsUnreadMessage('spoolman', READ_REFUSED.message))
-    expect(reasonFor(result, 'camera')).toMatch(/because "spoolman", which it needs, was not installed/)
+    expect(missingDependencyNamed(result, 'camera')).toBe('spoolman')
   })
 })
 

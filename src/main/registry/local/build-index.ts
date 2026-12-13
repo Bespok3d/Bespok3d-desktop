@@ -4,6 +4,7 @@
 // SAME entry shape as scripts/app-bundle.mjs buildIndexEntry (a drift test pins this), so a local
 // package renders in the store exactly like a published one; trust + registry_url are injected by the
 // resolver, not stored here.
+import { declaredRunasClasses, rootRunsPluginFiles } from '@bespok3d/contract'
 import type { StoredManifest } from './b3-manifest'
 
 const INDEX_SCHEMA_VERSION = 1
@@ -68,6 +69,14 @@ function entryRequires(manifest: StoredManifest): Record<string, unknown> {
   return variables.length > 0 ? { ...declared, variables } : declared
 }
 
+// What b3-builder stamps on a published entry, computed here the same way from the manifest, so a
+// sideloaded plugin shows the same root label and is weighed for the same kinds of user before it goes.
+function runasEntryFields(manifest: StoredManifest): Record<string, unknown> {
+  const services = Array.isArray(manifest.install.service) ? (manifest.install.service as unknown[]) : []
+
+  return { declares_root: rootRunsPluginFiles(manifest), runas_classes: declaredRunasClasses(services) }
+}
+
 function buildLocalEntry(manifest: StoredManifest, providers: Record<string, string>): Record<string, unknown> {
   const entry: Record<string, unknown> = {
     name: manifest.name,
@@ -87,6 +96,7 @@ function buildLocalEntry(manifest: StoredManifest, providers: Record<string, str
     conflicts: (manifest.conflicts as string[] | undefined) ?? [],
     doc_url: `${manifest.name}/doc/README.md`,
     download_url: `${manifest.name}-${manifest.version}.b3`,
+    ...runasEntryFields(manifest),
   }
   copyIfPresent(entry, manifest, ['icon', 'min_daemon_version', 'min_jinni_version', 'min_app_version', 'homepage', 'macros', 'config', 'author', 'sw_version'])
   if (manifest.changelog) entry.changelog_url = `${manifest.name}/${manifest.changelog as string}`

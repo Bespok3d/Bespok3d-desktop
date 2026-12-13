@@ -29,10 +29,12 @@ export interface PrinterCompatFacts {
   // The floor the daemon itself declares. The jinni's own floor is not here: it comes from the package
   // being installed or from the resolved catalog entry, not from the printer.
   daemonDeclaredFloors: DeclaredFloors
+  // The jinni's capability flags, which name the kinds of user it can run a service as.
+  capabilityFlags: readonly string[] | null
 }
 
-// Both halves of the pair and the floor the daemon declares, read in one pass so the two numbers being
-// compared are the two the printer reported in the same breath.
+// Both halves of the pair, the floor the daemon declares and the capability flags, read in one pass so
+// the two numbers being compared are the two the printer reported in the same breath.
 export async function askPrinterCompat(record: PrinterRecord): Promise<PrinterCompatFacts> {
   const [status, caps] = await Promise.all([
     fetchDaemonStatus(record, COMPAT_READ_TIMEOUT_MS).catch(() => undefined),
@@ -48,5 +50,6 @@ export async function askPrinterCompat(record: PrinterRecord): Promise<PrinterCo
       minDaemonVersion: null,
       minJinniVersion: reportedVersionOrNull(caps?.min_jinni_version),
     },
+    capabilityFlags: caps?.capability_flags ?? null,
   }
 }
