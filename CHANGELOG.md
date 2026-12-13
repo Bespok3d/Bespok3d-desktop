@@ -178,6 +178,12 @@ app could not start in development. The install now fetches it every time. A par
 run a setup step while it installs must now be allowed or refused by name, or the install stops and
 says which one, instead of running it with only a note.
 
+### The development app builds its printer adapters again
+
+Building the app stopped at the printer adapters it carries. A release build failed, and the app
+started in development kept old copies of its adapters, daemon and plugins, without a word. It now
+builds every adapter again. Nothing changes on screen.
+
 ### Printer passwords and tokens are kept private on your computer
 
 The files that hold each printer's access token, certificate and access key, and the git host

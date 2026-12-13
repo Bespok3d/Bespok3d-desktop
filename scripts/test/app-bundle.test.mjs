@@ -35,7 +35,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
@@ -617,4 +617,25 @@ test('pack-plugins.sh ships only the adapter version it just packed', () => {
   )
 
   assert.deepEqual(left, ['snapmaker-u1-0.1.0.b3'])
+})
+
+// The adapters repo stages only the adapter folders it is named, and refuses a call naming none. The
+// pack once called it with no names, so predev's pack failed, `|| true` hid it, and the dev app kept a
+// stale bundle. A fake adapters repo stands in: its stage script records the folders it was named.
+function adapterFoldersStaged(adapterFolders) {
+  const script = readFileSync(join(APP_REPO_DIR, 'scripts', 'pack-plugins.sh'), 'utf8')
+  const staging = ['install_adapter_toolchain', 'stage_adapters'].map((functionName) => shellFunction(script, functionName))
+  const adaptersRepoDir = makeScratchOutputDir('b3d-fake-adapters-')
+  const stagedPath = join(adaptersRepoDir, 'staged.txt')
+  mkdirSync(join(adaptersRepoDir, 'scripts'))
+  adapterFolders.forEach((adapterFolder) => mkdirSync(join(adaptersRepoDir, adapterFolder, 'node_modules'), { recursive: true }))
+  writeFileSync(join(adaptersRepoDir, 'scripts', 'adapter-dirs.mjs'), `console.log(${JSON.stringify(adapterFolders.join('\n'))})\n`)
+  writeFileSync(join(adaptersRepoDir, 'scripts', 'stage-package.sh'), `[ "$#" -gt 0 ] || exit 1\nprintf '%s\\n' "$@" > "$STAGED_PATH"\n`)
+  execFileSync('sh', ['-c', `ADAPTERS_REPO_DIR="$1"\nADAPTER_DIRS_SCRIPT="$1/scripts/adapter-dirs.mjs"\nADAPTERS_STAGE_SCRIPT="$1/scripts/stage-package.sh"\n${staging.join('\n')}\nstage_adapters`, 'sh', adaptersRepoDir], { env: { ...process.env, STAGED_PATH: stagedPath } })
+
+  return readFileSync(stagedPath, 'utf8').split('\n').filter(Boolean)
+}
+
+test('pack-plugins.sh names every adapter folder to the adapters stage script', () => {
+  assert.deepEqual(adapterFoldersStaged(['other-printer', 'snapmaker-u1']), ['other-printer', 'snapmaker-u1'])
 })
