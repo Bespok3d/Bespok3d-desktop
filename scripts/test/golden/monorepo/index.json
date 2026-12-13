@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Bespok3d Official",
   "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
-  "updated": "2026-12-10",
+  "updated": "2026-12-13",
   "plugins": [
     {
       "name": "afc-lite",
@@ -118,7 +118,7 @@
     {
       "name": "camera-hw-accel",
       "title": "Camera HW Accel",
-      "version": "0.1.13",
+      "version": "0.1.14-dev.1",
       "description": "Tap into the SoC's video pipeline instead of CPU-encoding every frame. MJPEG over HTTP at /webcam, WebRTC at /webrtc; works on any browser, smooth 30fps even with two cameras attached.\n\nTo have these auto-registered as cameras in Fluidd and Mainsail (so you don't have to add them by hand under Settings → Cameras), also install [webcam-builtin](b3d://bespok3d/webcam-builtin) for the built-in MIPI camera and [webcam-usb](b3d://bespok3d/webcam-usb) for the external USB camera.",
       "tagline": "HW-accelerated MJPEG and WebRTC streaming for MIPI & USB cameras.",
       "category": "camera",
@@ -126,7 +126,7 @@
       "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
       "printer_specific": true,
       "published_at": "2025-08-14",
-      "updated_at": "2026-11-16",
+      "updated_at": "2026-12-12",
       "requires": {
         "capabilities": [
           "rockchip-mpp"
@@ -138,7 +138,7 @@
       "deps": [],
       "conflicts": [],
       "doc_url": "camera-hw-accel/doc/README.md",
-      "download_url": "camera-hw-accel-0.1.13.b3",
+      "download_url": "camera-hw-accel-0.1.14-dev.1.b3",
       "declares_root": true,
       "runas_classes": [],
       "config": [
@@ -210,7 +210,7 @@
       "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
       "printer_specific": true,
       "published_at": "2025-10-12",
-      "updated_at": "2026-12-01",
+      "updated_at": "2026-12-12",
       "requires": {
         "capabilities": [
           "klipper-generic"
@@ -238,7 +238,7 @@
       "conflicts": [],
       "doc_url": "fluidd/doc/README.md",
       "download_url": "fluidd-0.3.0-dev.1.b3",
-      "declares_root": false,
+      "declares_root": true,
       "runas_classes": [],
       "min_daemon_version": "0.16.0",
       "homepage": "https://github.com/Bespok3d/fluidd-plugin",
@@ -340,7 +340,7 @@
       "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
       "printer_specific": true,
       "published_at": "2026-01-10",
-      "updated_at": "2026-12-01",
+      "updated_at": "2026-12-12",
       "requires": {
         "capabilities": [
           "klipper-generic"
@@ -410,15 +410,15 @@
     {
       "name": "moonraker-notify",
       "title": "Print Notifications",
-      "version": "0.1.0",
-      "description": "Sends a push notification when a print finishes, fails, or errors, using Moonraker's [notifier] and the Apprise library. Apprise speaks to about a hundred services from one address: Telegram, Discord, Slack, ntfy, Pushover, email, Matrix, Home Assistant, and more. Paste the Apprise URL for your service (e.g. ntfy://ntfy.sh/your-topic or tgram://bottoken/chatid) and pick which events to be told about. The Apprise library is baked into the package and linked into Moonraker's interpreter at install; no pip ever runs on the printer.",
+      "version": "0.1.1-dev.1",
+      "description": "Sends a push notification when a print finishes, fails, or errors, using Moonraker's [notifier] and the Apprise library. Apprise speaks to about a hundred services from one address: Telegram, Discord, Slack, ntfy, Pushover, email, Matrix, Home Assistant, and more. Paste the Apprise URL for your service (e.g. tgram://{bot_token}/{chat_id}, or ntfy://ntfy.sh/ followed by a topic name only you know) and pick which events to be told about. The Apprise library is baked into the package and linked into Moonraker's interpreter at install; no pip ever runs on the printer.",
       "tagline": "Get a ping on your phone or chat when a print finishes or fails.",
       "category": "system",
       "channel": "stable",
       "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
       "printer_specific": false,
       "published_at": "2026-06-09",
-      "updated_at": "2026-06-09",
+      "updated_at": "2026-12-13",
       "requires": {
         "capabilities": [
           "klipper-generic"
@@ -426,7 +426,7 @@
         "variables": [
           {
             "name": "APPRISE_URL",
-            "description": "Apprise URL for your notification service (e.g. ntfy://ntfy.sh/your-topic)",
+            "description": "Apprise URL for your notification service (e.g. tgram://{bot_token}/{chat_id})",
             "required": true
           }
         ]
@@ -437,7 +437,7 @@
       "deps": [],
       "conflicts": [],
       "doc_url": "moonraker-notify/doc/README.md",
-      "download_url": "moonraker-notify-0.1.0.b3",
+      "download_url": "moonraker-notify-0.1.1-dev.1.b3",
       "declares_root": false,
       "runas_classes": [],
       "min_daemon_version": "0.10.33",
@@ -454,8 +454,10 @@
           "key": "APPRISE_URL",
           "label": "Apprise URL",
           "type": "text",
-          "default": "ntfy://ntfy.sh/your-topic",
-          "hint": "Your service's Apprise URL. See github.com/caronc/apprise for the format per service.",
+          "required": true,
+          "placeholder": "tgram://{bot_token}/{chat_id}",
+          "secret": true,
+          "hint": "Your service's Apprise URL. See github.com/caronc/apprise for the format per service. Anyone who knows an ntfy topic name can read it, so pick one nobody can guess.",
           "userEditable": true
         },
         {
@@ -858,7 +860,7 @@
       "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
       "printer_specific": true,
       "published_at": "2026-06-30",
-      "updated_at": "2026-11-10",
+      "updated_at": "2026-12-12",
       "requires": {
         "capabilities": [
           "rfid-spi"
@@ -1247,6 +1249,7 @@
           "key": "TS_AUTHKEY",
           "label": "Tailscale auth key",
           "type": "text",
+          "secret": true,
           "placeholder": "tskey-auth-...",
           "hint": "From your tailnet's admin console (login.tailscale.com/admin/settings/keys, then Generate auth key; a brand-new account lands on an 'add a device' wizard first, open the keys page directly). Turn on Reusable: a reusable key lets you reinstall without generating a new one, and one reusable key can join several printers (each appears as its own device). Bring your own account; Bespok3d hosts nothing.",
           "required": true,
@@ -1456,7 +1459,7 @@
       "publisher": "679939555819fb5f6423dc68c4388e76bfa9b4e0",
       "printer_specific": true,
       "published_at": "2026-06-30",
-      "updated_at": "2026-11-10",
+      "updated_at": "2026-12-12",
       "members": [
         {
           "id": "rfid-ntag",
