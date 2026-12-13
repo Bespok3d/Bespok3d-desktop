@@ -217,7 +217,7 @@ describe('ScopedPluginDefaultsPane per-variable scope switch', () => {
 
   it('disables the per-printer flip and says why when no printer is selected', async () => {
     var { onScopedVarsChange } = setupPane({}, { selectedPrinter: null, initialFilter: 'all' })
-    const serverRow = (await screen.findByText('Server URL')).closest('.set-row') as HTMLElement
+    const serverRow = (await screen.findByText('Server URL')).closest('.settings-row') as HTMLElement
     expect(within(serverRow).getByRole('button', { name: 'This printer' })).toBeDisabled()
     expect(within(serverRow).getByText(/Select a printer to set a per-printer value\./)).toBeInTheDocument()
     expect(onScopedVarsChange).not.toHaveBeenCalled()
@@ -228,14 +228,14 @@ describe('ScopedPluginDefaultsPane per-variable scope switch', () => {
       { FLUIDD_PORT: { global: '80', [LOCAL_KEY]: '81', [OFFICE_LOCAL_KEY]: '82' } },
       { initialView: 'printer', initialFilter: 'all' },
     )
-    const portRow = (await screen.findByText('Web UI port')).closest('.set-row') as HTMLElement
+    const portRow = (await screen.findByText('Web UI port')).closest('.settings-row') as HTMLElement
     await user.click(within(portRow).getByRole('button', { name: 'All printers' }))
     expect(onScopedVarsChange).toHaveBeenCalledWith({ FLUIDD_PORT: { global: '80' } })
   })
 
   it('locks a manifest-hinted field per-printer and explains the lock', async () => {
     setupPane({}, { initialView: 'printer' })
-    const locationRow = (await screen.findByText('Location')).closest('.set-row') as HTMLElement
+    const locationRow = (await screen.findByText('Location')).closest('.settings-row') as HTMLElement
     expect(within(locationRow).getByRole('button', { name: 'All printers' })).toBeDisabled()
     expect(within(locationRow).getByText(/This plugin sets this field per printer\./)).toBeInTheDocument()
   })
