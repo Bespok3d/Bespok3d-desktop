@@ -3,7 +3,7 @@
 .modal.firstrun-modal {
   max-width: 600px;
 }
-.chan-list {
+.modal-scroll.chan-list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;

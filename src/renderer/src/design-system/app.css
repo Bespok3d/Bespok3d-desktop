@@ -2565,7 +2565,42 @@ textarea {
   font-weight: var(--weight-semi);
 }
 
+.switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: var(--r-pill);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: var(--line-strong);
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+.switch.on {
+  background: var(--accent);
+}
+.switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.switch.on .switch-knob {
+  transform: translateX(16px);
+}
+.switch:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .icon-btn:focus-visible,
+.switch:focus-visible,
 .seg-btn:focus-visible,
 .filter-chip:focus-visible,
 .panel-tab:focus-visible,

@@ -475,7 +475,7 @@
   gap: 18px;
 }
 
-/* Controls (the Toggle primitive owns its own styles now; see common/toggle.css) */
+/* Controls */
 .segmented {
   display: inline-flex;
   background: var(--bg-sunken);
@@ -1405,4 +1405,13 @@
 .empty-title {
   font-weight: var(--weight-bold);
   color: var(--ink);
+}
+.auto-row {
+  gap: var(--space-3);
+}
+.auto-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
 }
