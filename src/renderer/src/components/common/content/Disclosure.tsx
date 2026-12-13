@@ -9,7 +9,7 @@ export function Disclosure({ label, children }: { label: string; children: React
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="disclosure">
+    <div>
       <button type="button" className="disclosure-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
         <IconChevron size={13} />
         {label}

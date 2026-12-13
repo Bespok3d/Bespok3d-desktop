@@ -46,7 +46,7 @@ export function ChannelFollow({ ceiling, disabledChannels, overridden, onFollow,
           ))}
         </div>
       )}
-      {overridden && onReset && <Button variant="ghost" size="sm" className="btn-link" onClick={onReset}>{t('panel.follow.reset')}</Button>}
+      {overridden && onReset && <Button variant="link" size="sm" onClick={onReset}>{t('panel.follow.reset')}</Button>}
     </div>
   )
 }

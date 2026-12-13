@@ -5,6 +5,7 @@ import { useCatalog } from '../../../data/catalog'
 import { useI18n } from '../../../i18n/context'
 import { versionLabel } from '../../../utils/version'
 import { IconRefresh } from '../../../design-system/icons'
+import { Button } from '../../common/Button'
 import { Toggle } from '../../common/Toggle'
 import { ChannelMark } from '../../common/badges/ChannelMark'
 import { useAutoUpdatePlugins } from '../../common/hooks/useAutoUpdatePlugins'
@@ -41,7 +42,7 @@ function AutoUpdateRow({ pluginId, plugin, channel, installedVersion, onTurnOff,
           {installedVersion && <span className="mono small">{versionLabel(t, installedVersion)}</span>}
         </span>
       </div>
-      {plugin && <button type="button" className="btn btn-link btn-sm" onClick={onOpen}>{t('btn.open')}</button>}
+      {plugin && <Button variant="link" size="sm" onClick={onOpen}>{t('btn.open')}</Button>}
       <Toggle on ariaLabel={t('settings.auto.turn_off', { name })} onChange={onTurnOff} />
     </li>
   )

@@ -54,7 +54,7 @@ export function UpdateConfirmList() {
 
 export function FollowPicker() {
   return (
-    <div className="panel-versions">
+    <div>
       <ChannelFollow ceiling="stable" disabledChannels={['experiment']} overridden={false} onFollow={noop} onReset={noop} />
       <ChannelFollow ceiling="rc" disabledChannels={[]} overridden onFollow={noop} onReset={noop} />
     </div>
@@ -63,7 +63,7 @@ export function FollowPicker() {
 
 export function Parts() {
   return (
-    <div className="panel-versions">
+    <div>
       <InstallPick pick={STABLE} />
       <OnPrinterRow version="1.2.0" channel="stable" sourceLabel="Bespok3d Official" />
       <OnPrinterRow version="0.9.0" />

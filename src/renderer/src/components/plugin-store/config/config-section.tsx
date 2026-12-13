@@ -20,7 +20,8 @@ import { Explainer } from '../../common/content/Explainer'
 import { useAsyncAction } from '../../common/hooks/useAsyncAction'
 import { FieldInput } from './field-input'
 import { ConfigNote } from './config-note'
-import { ScopeNotes, ScopeSwitch } from './scope-control'
+import { ScopeNotes } from './scope-notes'
+import { ScopeSwitch } from './scope-switch'
 import { useReportedDraft } from './use-reported-draft'
 import { settingLocked } from './values'
 import type { ConfiguredField } from './values'
@@ -234,7 +235,7 @@ export function PluginConfigSection({ fields, current, tier, appliedAt, installe
       {installed && editing && dirty && (
         <div className="cfg-actions">
           <Button variant="outline" size="sm" onClick={cancel} disabled={applying}>{t('btn.cancel')}</Button>
-          <Button variant="primary" size="sm" className="btn-primary btn-sm" onClick={apply} disabled={applying || !!portError || !!addressError || !printerId}>{t('store.update_config')}</Button>
+          <Button variant="primary" size="sm" onClick={apply} disabled={applying || !!portError || !!addressError || !printerId}>{t('store.update_config')}</Button>
         </div>
       )}
     </div>

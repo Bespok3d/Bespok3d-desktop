@@ -67,7 +67,7 @@ function ShowAllToggle({ rows }: { rows: VersionRows }) {
   if (rows.hiddenCount === 0) return null
 
   return (
-    <Button variant="ghost" size="sm" className="btn-link" aria-pressed={rows.showAll} onClick={rows.toggleShowAll}>
+    <Button variant="link" size="sm" aria-pressed={rows.showAll} onClick={rows.toggleShowAll}>
       {rows.showAll ? t('panel.versions.hide_off') : t('panel.versions.show_all', { count: rows.hiddenCount })}
     </Button>
   )

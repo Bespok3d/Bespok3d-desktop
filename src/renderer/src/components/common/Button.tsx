@@ -3,7 +3,7 @@
 import type { ButtonHTMLAttributes } from 'react'
 import cx from '../../utils/cx'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'danger-outline'
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'link' | 'danger' | 'danger-outline'
 export type ButtonSize = 'sm' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
