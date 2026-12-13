@@ -9,6 +9,22 @@ export interface AutoUpdatePlugins {
   setAutoUpdate: (pluginId: string, on: boolean) => void
 }
 
+function withAutoUpdate(pluginIds: string[], pluginId: string, on: boolean): string[] {
+  const without = pluginIds.filter((id) => id !== pluginId)
+
+  return on ? [...without, pluginId] : without
+}
+
+// Re-reads the saved list before writing it back: the toggle can be flipped before this hook's own read
+// lands, or after another screen changed the list, and writing a stale copy would drop other plugins.
+async function saveAutoUpdate(pluginId: string, on: boolean): Promise<string[]> {
+  const settings = await window.b3d.settings.get()
+  const saved = withAutoUpdate(settings.autoUpdatePlugins ?? [], pluginId, on)
+  await window.b3d.settings.set({ autoUpdatePlugins: saved })
+
+  return saved
+}
+
 export function useAutoUpdatePlugins(): AutoUpdatePlugins {
   const [pluginIds, setPluginIds] = useState<string[]>([])
   useAsyncEffect(async (stale) => {
@@ -17,10 +33,9 @@ export function useAutoUpdatePlugins(): AutoUpdatePlugins {
     setPluginIds(settings.autoUpdatePlugins ?? [])
   }, [])
   function setAutoUpdate(pluginId: string, on: boolean) {
-    const without = pluginIds.filter((id) => id !== pluginId)
-    const next = on ? [...without, pluginId] : without
-    setPluginIds(next)
-    void window.b3d.settings.set({ autoUpdatePlugins: next })
+    setPluginIds((current) => withAutoUpdate(current, pluginId, on))
+    // The first read can land after this flip and show the old list; the written list replaces it.
+    void saveAutoUpdate(pluginId, on).then(setPluginIds)
   }
 
   return { isAutoUpdated: (pluginId) => pluginIds.includes(pluginId), setAutoUpdate }

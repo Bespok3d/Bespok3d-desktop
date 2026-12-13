@@ -22,7 +22,7 @@ describe('useAutoUpdatePlugins', () => {
 
     act(() => { result.current.setAutoUpdate('afc-lite', true) })
 
-    expect(b3d.settings.set).toHaveBeenCalledWith({ autoUpdatePlugins: ['wled', 'afc-lite'] })
+    await waitFor(() => expect(b3d.settings.set).toHaveBeenCalledWith({ autoUpdatePlugins: ['wled', 'afc-lite'] }))
     expect(result.current.isAutoUpdated('afc-lite')).toBe(true)
   })
 
@@ -33,7 +33,33 @@ describe('useAutoUpdatePlugins', () => {
 
     act(() => { result.current.setAutoUpdate('wled', false) })
 
-    expect(b3d.settings.set).toHaveBeenCalledWith({ autoUpdatePlugins: ['afc-lite'] })
+    await waitFor(() => expect(b3d.settings.set).toHaveBeenCalledWith({ autoUpdatePlugins: ['afc-lite'] }))
     expect(result.current.isAutoUpdated('wled')).toBe(false)
+  })
+})
+
+describe('useAutoUpdatePlugins with a saved list that changes under it', () => {
+  it('a switch flipped before the saved list loads keeps the plugins already on', async () => {
+    const { b3d } = installB3d({ settings: { get: vi.fn().mockResolvedValue({ autoUpdatePlugins: ['wled'] }) } })
+    const { result } = renderHook(() => useAutoUpdatePlugins())
+
+    act(() => { result.current.setAutoUpdate('afc-lite', true) })
+
+    await waitFor(() => expect(b3d.settings.set).toHaveBeenCalledWith({ autoUpdatePlugins: ['wled', 'afc-lite'] }))
+    await waitFor(() => expect(result.current.isAutoUpdated('afc-lite')).toBe(true))
+    expect(result.current.isAutoUpdated('wled')).toBe(true)
+  })
+
+  it('keeps a plugin another screen switched on after this one loaded', async () => {
+    const get = vi.fn()
+      .mockResolvedValueOnce({ autoUpdatePlugins: ['wled'] })
+      .mockResolvedValueOnce({ autoUpdatePlugins: ['wled', 'spoolman'] })
+    const { b3d } = installB3d({ settings: { get } })
+    const { result } = renderHook(() => useAutoUpdatePlugins())
+    await waitFor(() => expect(result.current.isAutoUpdated('wled')).toBe(true))
+
+    act(() => { result.current.setAutoUpdate('afc-lite', true) })
+
+    await waitFor(() => expect(b3d.settings.set).toHaveBeenCalledWith({ autoUpdatePlugins: ['wled', 'spoolman', 'afc-lite'] }))
   })
 })
