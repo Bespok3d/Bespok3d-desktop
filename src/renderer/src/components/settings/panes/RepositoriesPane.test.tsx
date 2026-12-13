@@ -5,7 +5,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import { setup } from '../../../test/harness'
 import { makeCatalogPayload } from '../../../test/fixtures'
-import type { SourceRow } from '../../../data/types'
+import type { ReleaseChannel, SourceRow } from '../../../data/types'
 import { RepositoriesPane } from './RepositoriesPane'
 
 function source(overrides: Partial<SourceRow>): SourceRow {
@@ -48,20 +48,6 @@ describe('RepositoriesPane', () => {
     expect(screen.getByRole('button', { name: /add/i })).toBeDisabled()
   })
 
-  it('persists the chosen primary channel through settings.set', async () => {
-    var { user, b3d } = renderPane()
-    var ltsRow = (await screen.findByText('LTS')).closest('.repo-chan-row') as HTMLElement
-    await user.click(within(ltsRow).getByRole('button', { name: /set primary/i }))
-    expect(b3d.settings.set).toHaveBeenCalledWith({ primaryReleaseChannel: 'lts' })
-  })
-
-  it('opts a within-ceiling channel out through setChannelEnabled', async () => {
-    var { user, b3d } = renderPane()
-    var ltsRow = (await screen.findByText('LTS')).closest('.repo-chan-row') as HTMLElement
-    await user.click(within(ltsRow).getByRole('switch'))
-    expect(b3d.registry.setChannelEnabled).toHaveBeenCalledWith('lts', false)
-  })
-
   it('offers a GitHub sign-in on a source that failed for lack of access', async () => {
     var onConnectGitHub = vi.fn()
     var payload = makeCatalogPayload([], {
@@ -101,6 +87,35 @@ describe('RepositoriesPane', () => {
     const row = (await screen.findByText(disabledSource.name)).closest('.repo-row') as HTMLElement
 
     expect(within(row).queryByText(/project|unsigned|community/i)).toBeNull()
+  })
+})
+
+describe('RepositoriesPane release channels', () => {
+  it('persists the chosen primary channel through settings.set', async () => {
+    var { user, b3d } = renderPane()
+    var ltsRow = (await screen.findByText('LTS')).closest('.repo-chan-row') as HTMLElement
+    await user.click(within(ltsRow).getByRole('button', { name: /set primary/i }))
+    expect(b3d.settings.set).toHaveBeenCalledWith({ primaryReleaseChannel: 'lts', disabledChannels: [] })
+  })
+
+  it('switches a channel on when it is made primary, so the primary is never left switched off', async () => {
+    var newInstall = { primaryReleaseChannel: 'rc' as const, disabledChannels: ['testing', 'experiment'] as ReleaseChannel[] }
+    var { user, b3d } = setup(<RepositoriesPane />, {
+      withCatalog: true,
+      b3d: { settings: { get: vi.fn().mockResolvedValue(newInstall) } },
+    })
+    var testingRow = (await screen.findByText('Testing')).closest('.repo-chan-row') as HTMLElement
+    expect(within(testingRow).getByRole('switch')).toHaveAttribute('aria-checked', 'false')
+    await user.click(within(testingRow).getByRole('button', { name: /set primary/i }))
+    expect(b3d.settings.set).toHaveBeenCalledWith({ primaryReleaseChannel: 'testing', disabledChannels: ['experiment'] })
+    expect(await within(testingRow).findByRole('switch', { checked: true })).toBeInTheDocument()
+  })
+
+  it('opts a within-ceiling channel out through setChannelEnabled', async () => {
+    var { user, b3d } = renderPane()
+    var ltsRow = (await screen.findByText('LTS')).closest('.repo-chan-row') as HTMLElement
+    await user.click(within(ltsRow).getByRole('switch'))
+    expect(b3d.registry.setChannelEnabled).toHaveBeenCalledWith('lts', false)
   })
 })
 

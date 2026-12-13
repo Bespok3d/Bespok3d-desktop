@@ -10,6 +10,7 @@ import { anyModalOpen } from '../common/overlay/modal-stack'
 import { useAnyModalOpen } from '../common/overlay/useAnyModalOpen'
 import { disabledFrom, enabledFrom } from './channel-choice'
 import { introDue } from './intro-due'
+import { DEFAULT_PRIMARY_CHANNEL } from '../../data/channels'
 import { ChannelsFirstRun } from './ChannelsFirstRun'
 
 interface ChannelsIntroProps {
@@ -57,7 +58,7 @@ export function ChannelsIntro({ printerCount, usageQuestionSettled }: ChannelsIn
   return (
     <ChannelsFirstRun
       enabledChannels={enabledFrom(shownSettings.disabledChannels ?? [])}
-      defaultChannel={shownSettings.primaryReleaseChannel ?? 'stable'}
+      defaultChannel={shownSettings.primaryReleaseChannel ?? DEFAULT_PRIMARY_CHANNEL}
       onSave={save}
       onDismiss={dismiss}
     />

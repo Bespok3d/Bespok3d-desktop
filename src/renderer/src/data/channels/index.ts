@@ -14,6 +14,10 @@ const STABILITY_RANK: Record<ReleaseChannel, number> = {
   experiment: 4,
 }
 
+// The ceiling used before the settings have loaded. Main's DEFAULT_PRIMARY_CHANNEL is the one a new
+// install saves; default-channel-parity.test.ts fails if the two drift apart.
+export const DEFAULT_PRIMARY_CHANNEL: ReleaseChannel = 'rc'
+
 // Exported for the drift guard beside it (trust-rank-parity.test.ts): this table and the registry's
 // own TRUST_RANK must order the tiers identically, or the store and the source picker would disagree
 // about which list wins the same plugin.

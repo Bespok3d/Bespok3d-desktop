@@ -66,6 +66,7 @@ describe('setSourceEnabled', () => {
 
 describe('setChannelEnabled', () => {
   it('starts with Testing and Experiment switched off, so RC, Stable and LTS are on', () => {
+    expect(loadSettings().primaryReleaseChannel).toBe('rc')
     expect(loadSettings().disabledChannels).toEqual(['testing', 'experiment'])
   })
 

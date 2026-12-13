@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react'
 import type { ReleaseChannel } from '../../../data/types'
-import type { CeilingResolver } from '../../../data/channels'
+import { DEFAULT_PRIMARY_CHANNEL, type CeilingResolver } from '../../../data/channels'
 import { useAsyncEffect } from './useAsyncEffect'
 import { useLocalStorageState } from './useLocalStorageState'
 
@@ -23,13 +23,13 @@ export interface ChannelPrefs {
 // in the shared hooks home rather than inside the plugin-store module. Every update surface resolves the
 // user's ceiling through this, so a newer build on a riskier channel is never offered as an update.
 export function useChannelPrefs(): ChannelPrefs {
-  const [primary, setPrimary] = useState<ReleaseChannel>('stable')
+  const [primary, setPrimary] = useState<ReleaseChannel>(DEFAULT_PRIMARY_CHANNEL)
   const [disabledChannels, setDisabledChannels] = useState<ReleaseChannel[]>([])
   const [prefs, setPrefs] = useLocalStorageState<Record<string, ReleaseChannel>>('b3d.pluginChannelPrefs', {})
   useAsyncEffect(async (stale) => {
     const settings = await window.b3d.settings.get()
     if (stale()) return
-    setPrimary(settings.primaryReleaseChannel ?? 'stable')
+    setPrimary(settings.primaryReleaseChannel ?? DEFAULT_PRIMARY_CHANNEL)
     setDisabledChannels(settings.disabledChannels ?? [])
   }, [])
   function setPref(pluginId: string, channel: ReleaseChannel) {

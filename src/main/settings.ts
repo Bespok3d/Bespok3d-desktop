@@ -115,6 +115,10 @@ export interface PendingBuild extends InstalledBuild {
   executableStamp: number
 }
 
+// A new install follows every channel up to RC: LTS, Stable and RC are on, Testing and Experiment
+// wait until the user turns them on.
+export const DEFAULT_PRIMARY_CHANNEL: ReleaseChannel = 'rc'
+
 const DEFAULTS: AppSettings = {
   pgpEnabled: false,
   clientId: '',
@@ -122,7 +126,7 @@ const DEFAULTS: AppSettings = {
   appUpdateAutoDownload: false,
   appUpdateInstallOnQuit: true,
   workbenchLayout: 'A',
-  primaryReleaseChannel: 'stable',
+  primaryReleaseChannel: DEFAULT_PRIMARY_CHANNEL,
   notifications: { channelUpdates: true, newPlugins: true, updateAvailable: true, autoUpdateDone: true },
   theme: 'system',
   density: 'comfortable',
@@ -154,7 +158,7 @@ function defaultDisabledChannels(primaryChannel: ReleaseChannel): ReleaseChannel
 
 function storedSettings(): AppSettings {
   const stored = readJsonFile<Partial<AppSettings>>(settingsPath(), {})
-  const primaryChannel = stored.primaryReleaseChannel ?? DEFAULTS.primaryReleaseChannel ?? 'stable'
+  const primaryChannel = stored.primaryReleaseChannel ?? DEFAULT_PRIMARY_CHANNEL
 
   return { ...DEFAULTS, disabledChannels: defaultDisabledChannels(primaryChannel), ...stored }
 }

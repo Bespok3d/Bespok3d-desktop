@@ -31,6 +31,7 @@ import { PanelLicence } from './tabs/licence'
 import { PanelFoot } from './foot'
 import { useReleasedDoc } from './released-doc'
 import { PanelGates, useLocalRemove } from './gates'
+import { DEFAULT_PRIMARY_CHANNEL } from '../../../data/channels'
 import { isOrphan, isSideloaded, isSwitchingVariant, isSameChannelUpdate, installGate, daemonFloorVerdict, hasReleaseNotes, pluginAsPickedVersion, headRootFlag } from './derive'
 
 interface PluginPanelProps {
@@ -226,7 +227,7 @@ function useSideloadedRemove(pluginId: string, printerId: string | undefined, on
 export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate, printerId, printActive, blockedActions, daemonVersion, installedSource, installedVersion, installedChannel, primaryChannel, channelCeiling, disabledChannels, onChannelPref, channelOverride, onResetChannelPref, autoUpdate, onAutoUpdateChange, allInstalledIds, savedPluginVars, onSaveVars, scopeFor, appliedVars, appliedVarsAt, onClose, onOperationDone, history, installedLog, initialTab, initialVariantKey }: PluginPanelProps) {
   const { t } = useI18n()
   const { plugins } = useCatalog()
-  const ceiling = channelCeiling ?? primaryChannel ?? 'stable'
+  const ceiling = channelCeiling ?? primaryChannel ?? DEFAULT_PRIMARY_CHANNEL
   const installedState = { installedSource, installedChannel, installedVersion }
   const { selectedKey, selectedVariant, selectKey, selectVariant } = useVariantSelection(plugin, ceiling, disabledChannels ?? [], installedSource, installedChannel, initialVariantKey)
   // Everything about settings reads the picked version, not the merged listing: the fields shown, the
@@ -279,7 +280,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
         <div className="panel-scroll">
           {activeTab === 'overview' && <PanelBody plugin={picked} missingDeps={missingDeps} installed={installed} autoUpdate={autoUpdate} onAutoUpdateChange={onAutoUpdateChange} />}
           {activeTab === 'versions' && (
-            <VersionsTab plugin={plugin} selectedKey={selectedKey} installed={installedState} ceiling={ceiling} primaryChannel={primaryChannel ?? 'stable'} disabledChannels={disabledChannels ?? []} channelOverride={channelOverride}
+            <VersionsTab plugin={plugin} selectedKey={selectedKey} installed={installedState} ceiling={ceiling} primaryChannel={primaryChannel ?? DEFAULT_PRIMARY_CHANNEL} disabledChannels={disabledChannels ?? []} channelOverride={channelOverride}
               onSelect={selectKey} onSelectVariant={selectVariant} onChannelPref={onChannelPref} onResetChannelPref={onResetChannelPref} onRemoveLocal={isSideloaded(plugin) ? localRemove.request : undefined} />
           )}
           {activeTab === 'doc' && <PanelDoc plugin={picked} />}

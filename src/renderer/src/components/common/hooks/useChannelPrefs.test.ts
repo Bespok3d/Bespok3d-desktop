@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { installB3d } from '../../../test/b3d-mock'
+import { DEFAULT_PRIMARY_CHANNEL } from '../../../data/channels'
 import { useChannelPrefs } from './useChannelPrefs'
 
 describe('useChannelPrefs per-plugin override', () => {
@@ -19,7 +20,7 @@ describe('useChannelPrefs per-plugin override', () => {
     expect(result.current.ceilingFor('wled')).toBe('testing')
 
     act(() => { result.current.clearPref('wled') })
-    expect(result.current.ceilingFor('wled')).toBe('stable')
+    expect(result.current.ceilingFor('wled')).toBe(DEFAULT_PRIMARY_CHANNEL)
     expect(result.current.prefs).toEqual({})
   })
 

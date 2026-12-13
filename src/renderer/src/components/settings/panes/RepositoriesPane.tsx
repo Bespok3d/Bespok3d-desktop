@@ -9,7 +9,7 @@ import { IconPlus } from '../../../design-system/icons'
 import { Toggle } from '../../common/Toggle'
 import { CHANNELS } from '../../../data/catalog/bundled'
 import { useCatalog } from '../../../data/catalog'
-import { allowsChannel } from '../../../data/channels'
+import { allowsChannel, DEFAULT_PRIMARY_CHANNEL } from '../../../data/channels'
 import type { Channel, ReleaseChannel } from '../../../data/types'
 import cx from '../../../utils/cx'
 import { RepositorySourceRow } from './source-row'
@@ -18,18 +18,21 @@ import { ChannelMark } from '../../common/badges/ChannelMark'
 
 function useRepoSettings() {
   // primaryChannel is the stability CEILING; disabledChannels are explicit opt-outs within it.
-  const [primaryChannel, setPrimaryChannel] = useState<ReleaseChannel>('stable')
+  const [primaryChannel, setPrimaryChannel] = useState<ReleaseChannel>(DEFAULT_PRIMARY_CHANNEL)
   const [disabledChannels, setDisabledChannels] = useState<ReleaseChannel[]>([])
   useEffect(() => {
     window.b3d.settings.get().then((settings) => {
-      setPrimaryChannel(settings.primaryReleaseChannel ?? 'stable')
+      setPrimaryChannel(settings.primaryReleaseChannel ?? DEFAULT_PRIMARY_CHANNEL)
       setDisabledChannels(settings.disabledChannels ?? [])
     })
   }, [])
 
+  // The primary is always on: choosing a switched-off channel as primary also switches it on, or the
+  // user would be left on a channel they can neither use nor switch on (the primary's toggle is locked).
   function selectPrimary(id: ReleaseChannel) {
     setPrimaryChannel(id)
-    window.b3d.settings.set({ primaryReleaseChannel: id })
+    window.b3d.settings.set({ primaryReleaseChannel: id, disabledChannels: disabledChannels.filter((channel) => channel !== id) })
+      .then((settings) => setDisabledChannels(settings.disabledChannels ?? []))
   }
 
   function toggleChannel(id: ReleaseChannel, enabled: boolean) {
