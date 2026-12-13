@@ -296,5 +296,4 @@ export interface Channel {
   description: string
   cadence: string
   tone: string
-  defaultOn: boolean
 }

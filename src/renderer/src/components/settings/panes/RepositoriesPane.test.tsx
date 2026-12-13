@@ -6,7 +6,10 @@ import { screen, within } from '@testing-library/react'
 import { setup } from '../../../test/harness'
 import { makeCatalogPayload } from '../../../test/fixtures'
 import type { ReleaseChannel, SourceRow } from '../../../data/types'
+import { makeT } from '../../../i18n'
 import { RepositoriesPane } from './RepositoriesPane'
+
+const en = makeT('en')
 
 function source(overrides: Partial<SourceRow>): SourceRow {
   return { url: 'github:Bespok3d/main-index', label: 'official', name: 'Official', trust: 'project', locked: true, enabled: true, status: 'ok', pluginCount: 5, error: null, reason: null, ...overrides }
@@ -65,17 +68,17 @@ describe('RepositoriesPane', () => {
     const tierUrl = 'github:Bespok3d/main-index/index.json?ref=dev'
     const payload = makeCatalogPayload([], {
       sources: [source({
-        url: tierUrl, label: tierUrl, name: 'Bespok3d Official prerelease', status: 'failed',
+        url: tierUrl, label: tierUrl, name: 'Bespok3d Official Staging', status: 'failed',
         reason: 'notfound', error: 'HTTP 404: dev index not found',
       })],
     })
     setup(<RepositoriesPane />, { withCatalog: true, b3d: {
       registry: { catalog: vi.fn().mockResolvedValue(payload) }, gitHost: { isConnected: vi.fn().mockResolvedValue(true) },
     } })
-    const row = (await screen.findByText('Bespok3d Official prerelease')).closest('.repo-row') as HTMLElement
+    const row = (await screen.findByText('Bespok3d Official Staging')).closest('.repo-row') as HTMLElement
 
     expect(within(row).queryByText(tierUrl)).toBeNull()
-    expect(within(row).getByText('The development index has not been published yet.')).toBeInTheDocument()
+    expect(within(row).getByText('The Staging list has not been published yet.')).toBeInTheDocument()
     expect(within(row).queryByRole('button', { name: /sign in to github/i })).toBeNull()
     expect(within(row).queryByText(/unsigned|project/i)).toBeNull()
   })
@@ -87,6 +90,25 @@ describe('RepositoriesPane', () => {
     const row = (await screen.findByText(disabledSource.name)).closest('.repo-row') as HTMLElement
 
     expect(within(row).queryByText(/project|unsigned|community/i)).toBeNull()
+  })
+})
+
+describe('RepositoriesPane Live and Staging explanation', () => {
+  const stagingUrl = 'github:Bespok3d/main-index/index.json?ref=dev'
+
+  it('explains Live and Staging and points the Live app to the Staging app', async () => {
+    renderPane()
+    await screen.findByText('Official')
+    expect(screen.getByText(en('repos.sources_hint'))).toBeInTheDocument()
+    expect(screen.getByText(en('repos.staging_pointer'))).toBeInTheDocument()
+  })
+
+  it('explains Live and Staging without the pointer in the app that reads the Staging list', async () => {
+    const payload = makeCatalogPayload([], { sources: [source({}), source({ url: stagingUrl, label: stagingUrl, name: 'Bespok3d Official Staging' })] })
+    setup(<RepositoriesPane />, { withCatalog: true, b3d: { registry: { catalog: vi.fn().mockResolvedValue(payload) } } })
+    await screen.findByText('Bespok3d Official Staging')
+    expect(screen.getByText(en('repos.sources_hint'))).toBeInTheDocument()
+    expect(screen.queryByText(en('repos.staging_pointer'))).toBeNull()
   })
 })
 

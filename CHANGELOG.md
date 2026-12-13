@@ -28,6 +28,10 @@ Stable, RC, Testing and Experiment) and lets you turn each one on or off. RC, St
 Testing or Experiment, that channel stays on after the update. The window has a new design, and each
 channel says how often it gets new versions.
 
+### Live and Staging
+
+Bespok3d has two plugin lists, Live and Staging, and both carry all five release channels. Live is for plugins that need only their author and their users, experiments included. Staging is for plugins that need something Bespok3d does not support on Live yet, such as running as root or patching a binary, and they go to Live when the Staging release goes live. Settings explains this under Plugin sources.
+
 ### A plugin's versions in one place
 
 A plugin's Versions tab lists every version, newest first. You can pick which channel the plugin

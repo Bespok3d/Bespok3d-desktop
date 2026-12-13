@@ -16,7 +16,7 @@ function noop(): void {}
 
 const STABLE = makeSource({ version: '1.4.0', channel: 'stable' })
 const OLD_STABLE = makeSource({ version: '1.3.2', channel: 'stable', registryUrl: 'github:Bespok3d/main-index/index.json?ref=lts', label: 'Bespok3d Official LTS' })
-const TESTING = makeSource({ version: '1.5.0-beta.2', channel: 'testing', registryUrl: 'github:Bespok3d/main-index/index.json?ref=dev', label: 'Bespok3d Official prerelease' })
+const TESTING = makeSource({ version: '1.5.0-beta.2', channel: 'testing', registryUrl: 'github:Bespok3d/main-index/index.json?ref=dev', label: 'Bespok3d Official Staging' })
 const EXPERIMENT = makeSource({ version: '1.6.0-exp.1', channel: 'experiment', registryUrl: 'github:someone/index/index.json', label: 'Community list', trust: 'community' })
 const SIDELOADED = makeSource({ version: '1.6.0-dev.4', channel: 'experiment', local: true, trust: 'any', registryUrl: 'local' })
 

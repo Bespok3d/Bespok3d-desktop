@@ -6,6 +6,10 @@
 
 **As a** plugin author, **I want** to publish a new version of my plugin through the app, **so that** users can discover and install it without me manually managing GitHub releases.
 
+## Live or Staging
+
+Bespok3d has two plugin lists, Live and Staging. Both carry all five release channels: LTS, Stable, RC, Testing and Experiment. The channel says how stable a plugin is. The list says what it needs to run. Live is for plugins that need only their author and their users, experiments included. Staging is for plugins that need something Bespok3d does not support on Live yet, such as running as root or patching a binary. They are built and checked on Staging and go to Live when the Staging release goes live. Pick Live unless the plugin needs something Live does not support yet. A version ending in `-pre` or `-pre.N` goes to Staging, a plain version goes to Live.
+
 ## Acceptance criteria
 
 - [ ] A "Publish" flow accepts a `.b3p` bundle (the package-format decision format)
