@@ -4,6 +4,13 @@
 
 ## 0.7.8-beta - unreleased
 
+### Erase a plugin's data when you remove it
+
+Removing a plugin can now also erase its own data and secrets from the printer, such as an
+account link. Before you erase, you can save that data to a file on your computer. The file
+holds those secrets, so only you can read it. A printer whose daemon is older than 0.16.0 is
+told to update first, so its data is never kept by mistake.
+
 ### Install fixes and refusals in your language
 
 - Retrying after a plugin it needs failed now sends that plugin its own settings, so the retry can work.

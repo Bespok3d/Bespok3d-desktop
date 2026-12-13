@@ -14,6 +14,7 @@ import { sendProgress } from './progress'
 import { installGuarded } from './install'
 import { reconfigureGuarded } from './reconfigure'
 import { runStoreUninstall, runStoreUninstallBatch } from './uninstall'
+import { savePluginDataBackup } from './plugin-data-backup'
 import { runStoreUpdateBatch, runStoreInstallBatch, type PluginUpdateSpec } from './update-batch'
 import { streamRecoverProgress } from './batch-progress'
 import { repairWithRestoredFiles } from './restore-changed-files'
@@ -48,9 +49,20 @@ function registerBatchHandlers(getMainWindow: () => BrowserWindow): void {
   )
 }
 
+function registerRemovalHandlers(getMainWindow: () => BrowserWindow): void {
+  handleFromApp('store:uninstall', (_ev, printerId: string, pluginId: string, cascade?: boolean, eraseData?: boolean) =>
+    runStoreUninstall(getMainWindow(), printerId, pluginId, cascade, eraseData),
+  )
+
+  handleFromApp('store:backup-data', (_ev, printerId: string, pluginId: string) =>
+    savePluginDataBackup(getMainWindow(), printerId, pluginId),
+  )
+}
+
 export function registerStoreHandlers(getMainWindow: () => BrowserWindow): void {
   registerPluginLogHandlers(getMainWindow)
   registerBatchHandlers(getMainWindow)
+  registerRemovalHandlers(getMainWindow)
   handleFromApp('store:capabilities', async (_ev, printerId: string) => {
     const record = getManagedRecord(printerId)
     const caps = await fetchCapabilities(record)
@@ -64,10 +76,6 @@ export function registerStoreHandlers(getMainWindow: () => BrowserWindow): void 
     'store:install',
     (_ev, printerId: string, pluginId: string, vars?: Record<string, string>, depIds?: string[], sourceUrl?: string, channel?: ReleaseChannel) =>
       installGuarded(getMainWindow(), printerId, pluginId, vars, depIds, sourceUrl, channel),
-  )
-
-  handleFromApp('store:uninstall', (_ev, printerId: string, pluginId: string, cascade?: boolean) =>
-    runStoreUninstall(getMainWindow(), printerId, pluginId, cascade),
   )
 
   handleFromApp('store:reconfigure', async (_ev, printerId: string, pluginId: string, vars: Record<string, string>) => {

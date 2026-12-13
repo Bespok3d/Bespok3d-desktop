@@ -24,7 +24,13 @@ vi.mock('./record-sync', async (importOriginal) => ({
 vi.mock('../daemon-client/client', () => ({ fetchCapabilities: vi.fn(), installPlugin: vi.fn(), fetchDaemonStatus: vi.fn(), fetchPluginConfig: vi.fn(), fetchFileHashesOrNone: vi.fn(async () => null) }))
 vi.mock('../daemon-client/status', () => ({ getManagedRecord: vi.fn(), parseCaps: () => ({ installedIds: [] }), DAEMON_QUERY_TIMEOUT_MS: 8000 }))
 vi.mock('../daemon-client/feeds/install-progress', () => ({ watchInstallProgress: vi.fn(), installPhaseMessage: (phase: string) => phase }))
-vi.mock('../daemon-client/guard', () => ({ daemonGuardMessage: vi.fn() }))
+// The real readableDaemonFailure calls the real daemonGuardMessage, so the stand-in calls the mocked one.
+function readableFromMockedGuard(error: unknown): unknown {
+  const message = vi.mocked(daemonGuardMessage)(error)
+
+  return message ? new Error(message) : error
+}
+vi.mock('../daemon-client/guard', () => ({ daemonGuardMessage: vi.fn(), readableDaemonFailure: readableFromMockedGuard }))
 vi.mock('../registry/resolve/latest-release', () => ({ fetchLatestRelease: vi.fn() }))
 
 import { installGuarded } from './install'

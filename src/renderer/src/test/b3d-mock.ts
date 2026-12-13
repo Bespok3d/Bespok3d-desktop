@@ -90,6 +90,7 @@ function mockStore(channels: Channels, override: Partial<B3d['store']> = {}): B3
     capabilities: resolved(makeCapabilities({})),
     install: resolved({ installedIds: [], log: makeInstallLog('plugin') }),
     uninstall: resolved([]),
+    backupData: resolved(null),
     reconfigure: resolved({ installedIds: [], log: makeInstallLog('plugin') }),
     pluginConfig: resolved(null),
     recover: resolved({ ok: true, results: [] }), recoverAfterReboot: resolved({ ok: true, results: [] }), updateBatch: resolved({ ok: true, results: [] }),

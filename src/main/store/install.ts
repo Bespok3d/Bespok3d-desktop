@@ -19,7 +19,7 @@ import { assertManifestFitsPrinter, assertSentBuildFitsPrinter, sentManifestOrDi
 import { withoutFilesThePrinterHolds } from './partial-package'
 import { DependencyDidNotInstall, failedLogsAfter, ownFailure, refusedAttempt, whyItDidNotInstall } from './failed-installs'
 import { watchInstallProgress, installPhaseMessage } from '../daemon-client/feeds/install-progress'
-import { daemonGuardMessage } from '../daemon-client/guard'
+import { daemonGuardMessage, readableDaemonFailure } from '../daemon-client/guard'
 import { sendProgress, sendUpload } from './progress'
 import { capsAfterInstall, capsOrFallback, recordAppliedVars } from './record-sync'
 import { withPrinterVars } from './printer-vars'
@@ -56,7 +56,7 @@ async function checkedDependency(record: PrinterRecord, depEntry: MergedEntry): 
 // The dependency is the plugin that did not install, so it keeps its own failed attempt, the way it
 // would if the user had installed it first by hand; the plugin waiting on it fails right after.
 function dependencyDidNotInstall(printerId: string, depId: string, error: unknown): never {
-  const failure = namedRefusal(error)
+  const failure = readableDaemonFailure(error)
   recordFailedInstall(printerId, depId, failure)
   throw new DependencyDidNotInstall(depId, failure, error)
 }
@@ -258,20 +258,13 @@ function recordFailedInstall(printerId: string, pluginId: string, failure: unkno
   updatePrinter(printerId, (current) => ({ failedInstallLogs: failedLogsAfter(current, [attempt], [], Date.now()) }))
 }
 
-// A daemon 4xx carries its reason as JSON; the readable sentence replaces it. Any other error is kept.
-function namedRefusal(error: unknown): unknown {
-  const message = daemonGuardMessage(error)
-
-  return message ? new Error(message) : error
-}
-
 export function installGuarded(
   ...args: Parameters<typeof runStoreInstall>
 ): Promise<{ installedIds: string[]; log: InstallLog }> {
   const [, printerId, pluginId] = args
 
   return runStoreInstall(...args).catch((error) => {
-    const failure = namedRefusal(error)
+    const failure = readableDaemonFailure(error)
 
     recordFailedInstall(printerId, pluginId, failure)
     // An install the user asked for did not land. The kind of failure only: the message names the

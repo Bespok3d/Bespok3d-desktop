@@ -83,3 +83,10 @@ export function daemonGuardMessage(error: unknown): string | null {
 
   return null
 }
+
+// The error to rethrow: the readable sentence when the daemon named its reason, else the error as it came.
+export function readableDaemonFailure(error: unknown): unknown {
+  const message = daemonGuardMessage(error)
+
+  return message ? new Error(message) : error
+}

@@ -5,23 +5,25 @@ import { updatePrinter } from '../printers'
 import type { BatchResult } from '../daemon-client/batch-result'
 import { fetchCapabilities, uninstallPlugin, uninstallBatch } from '../daemon-client/client'
 import { getManagedRecord, parseCaps, DAEMON_QUERY_TIMEOUT_MS } from '../daemon-client/status'
-import { daemonGuardMessage } from '../daemon-client/guard'
+import { readableDaemonFailure } from '../daemon-client/guard'
 import { sendProgress } from './progress'
 import { retainRemovalProvenance } from './record-sync'
+import { ERASE_NEEDS_NEWER_DAEMON, daemonHandlesPluginData } from './plugin-data-floor'
 
 export async function runStoreUninstall(
   win: BrowserWindow,
   printerId: string,
   pluginId: string,
   cascade?: boolean,
+  eraseData?: boolean,
 ): Promise<string[]> {
   const record = getManagedRecord(printerId)
+  if (eraseData && !daemonHandlesPluginData(record.daemonVersion)) throw new Error(ERASE_NEEDS_NEWER_DAEMON)
   sendProgress(win, printerId, pluginId, 'Removing plugin…')
   try {
-    await uninstallPlugin(record, pluginId, cascade)
+    await uninstallPlugin(record, pluginId, cascade, eraseData)
   } catch (error) {
-    const message = daemonGuardMessage(error)
-    throw message ? new Error(message) : error
+    throw readableDaemonFailure(error)
   }
   sendProgress(win, printerId, pluginId, 'Refreshing installed list…')
   const parsed = parseCaps(await fetchCapabilities(record, DAEMON_QUERY_TIMEOUT_MS), record)
@@ -35,9 +37,8 @@ export async function runStoreUninstall(
 // locally and passes cascade=true; the daemon's dependents 409 is the backstop, surfaced readably.
 export async function runStoreUninstallBatch(printerId: string, pluginIds: string[], cascade: boolean): Promise<BatchResult> {
   const record = getManagedRecord(printerId)
-  const result = await uninstallBatch(record, pluginIds, cascade).catch((error) => {
-    const message = daemonGuardMessage(error)
-    throw message ? new Error(message) : error
+  const result = await uninstallBatch(record, pluginIds, cascade).catch((error: unknown) => {
+    throw readableDaemonFailure(error)
   })
   const parsed = parseCaps(await fetchCapabilities(record, DAEMON_QUERY_TIMEOUT_MS), record)
   updatePrinter(printerId, (current) => ({ ...parsed, ...retainRemovalProvenance(current, parsed.installedIds) }))

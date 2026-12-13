@@ -14,8 +14,10 @@ export const storeApi = {
     ipcRenderer.invoke('store:capabilities', printerId),
   install: (printerId: string, pluginId: string, vars?: Record<string, string>, depIds?: string[], sourceUrl?: string, channel?: ReleaseChannel): Promise<{ installedIds: string[]; log: InstallLog }> =>
     ipcRenderer.invoke('store:install', printerId, pluginId, vars, depIds, sourceUrl, channel),
-  uninstall: (printerId: string, pluginId: string, cascade?: boolean): Promise<string[]> =>
-    ipcRenderer.invoke('store:uninstall', printerId, pluginId, cascade),
+  uninstall: (printerId: string, pluginId: string, cascade?: boolean, eraseData?: boolean): Promise<string[]> =>
+    ipcRenderer.invoke('store:uninstall', printerId, pluginId, cascade, eraseData),
+  backupData: (printerId: string, pluginId: string): Promise<string | null> =>
+    ipcRenderer.invoke('store:backup-data', printerId, pluginId),
   reconfigure: (printerId: string, pluginId: string, vars: Record<string, string>): Promise<{ installedIds: string[]; log: InstallLog }> =>
     ipcRenderer.invoke('store:reconfigure', printerId, pluginId, vars),
   pluginConfig: (printerId: string, pluginId: string): Promise<Record<string, string> | null> =>

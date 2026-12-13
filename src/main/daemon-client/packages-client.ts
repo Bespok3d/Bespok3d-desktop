@@ -60,9 +60,19 @@ export async function installPlugin(
   return toInstallLog(text)
 }
 
-export async function uninstallPlugin(record: PrinterRecord, pluginId: string, cascade = false): Promise<string[]> {
-  const query = cascade ? '?cascade=true' : ''
-  const text = await doRequest(record, 'DELETE', `/plugins/${pluginId}${query}`, undefined, undefined, LONG_OP_TIMEOUT_MS)
+// Only the choices made are sent, so a plain removal reads to the daemon exactly as it always did.
+function uninstallQuery(cascade: boolean, eraseData: boolean): string {
+  const choices = new URLSearchParams()
+  if (cascade) choices.set('cascade', 'true')
+  if (eraseData) choices.set('erase_data', 'true')
+  const query = choices.toString()
+
+  return query ? `?${query}` : ''
+}
+
+export async function uninstallPlugin(record: PrinterRecord, pluginId: string, cascade = false, eraseData = false): Promise<string[]> {
+  const query = uninstallQuery(cascade, eraseData)
+  const text = await doRequest(record, 'DELETE', `/plugins/${encodeURIComponent(pluginId)}${query}`, undefined, undefined, LONG_OP_TIMEOUT_MS)
 
   return (JSON.parse(text) as { ok: boolean; removed?: string[] }).removed ?? []
 }

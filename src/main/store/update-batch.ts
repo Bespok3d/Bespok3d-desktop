@@ -11,7 +11,7 @@ import type { BatchUpdatePackage, UploadProgressFn } from '../daemon-client/clie
 import { updateBatchPackages, installBatchPackages } from '../daemon-client/client'
 import { loadCatalog } from '../registry'
 import { getManagedRecord } from '../daemon-client/status'
-import { daemonGuardMessage } from '../daemon-client/guard'
+import { readableDaemonFailure } from '../daemon-client/guard'
 import type { ReportedPair } from '../compat'
 import { askPrinterCompat } from '../compat'
 import { findCatalogVariant, resolveArchiveBytes } from './catalog-archive'
@@ -220,9 +220,7 @@ function keptIfTheCallFails(printerId: string, sentPluginIds: string[], posting:
 function guardedPoster(post: BatchPoster): BatchPoster {
   return function postAndNameTheRefusal(record, packages, onUploadProgress) {
     return post(record, packages, onUploadProgress).catch((error: unknown) => {
-      const message = daemonGuardMessage(error)
-
-      throw message ? new Error(message) : error
+      throw readableDaemonFailure(error)
     })
   }
 }

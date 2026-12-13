@@ -11,7 +11,7 @@ vi.mock('./transport', async (importOriginal) => ({
 }))
 
 import { DaemonHttpError, doRequest } from './transport'
-import { installBatchPackages, recoverAfterReboot, recoverPackages, repairOrRecover, repairSetupOnly, updateBatchPackages, wireSetupAfterDaemonMove } from './packages-client'
+import { installBatchPackages, recoverAfterReboot, recoverPackages, repairOrRecover, repairSetupOnly, uninstallPlugin, updateBatchPackages, wireSetupAfterDaemonMove } from './packages-client'
 import type { PrinterRecord } from '../printers'
 
 const record = { ip: '127.0.0.1', daemonCert: 'C', daemonToken: 'T' } as unknown as PrinterRecord
@@ -213,5 +213,20 @@ describe('the check after the reboot', () => {
 
     await expect(recoverAfterReboot(record)).rejects.toThrow('not found')
     expect(postedPaths()).toHaveLength(1)
+  })
+})
+
+describe('removing a plugin', () => {
+  beforeEach(() => vi.mocked(doRequest).mockReset().mockResolvedValue(JSON.stringify({ ok: true, removed: ['camera'] })))
+
+  it.each([
+    { cascade: false, eraseData: false, path: '/plugins/camera' },
+    { cascade: true, eraseData: false, path: '/plugins/camera?cascade=true' },
+    { cascade: false, eraseData: true, path: '/plugins/camera?erase_data=true' },
+    { cascade: true, eraseData: true, path: '/plugins/camera?cascade=true&erase_data=true' },
+  ])('asks the daemon for $path', async ({ cascade, eraseData, path }) => {
+    await uninstallPlugin(record, 'camera', cascade, eraseData)
+
+    expect(vi.mocked(doRequest).mock.calls[0].slice(1, 3)).toEqual(['DELETE', path])
   })
 })

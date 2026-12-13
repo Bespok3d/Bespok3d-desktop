@@ -65,20 +65,26 @@ function parseDaemonDetail(text: string): unknown {
 }
 
 // Collect a daemon HTTP response body, reject on a >=400 (as DaemonHttpError carrying the parsed
-// detail), else hand the raw text to onText. Shared by the pinned-agent doRequest and the
-// unauthenticated requestAccess so both classify failures the same way.
-export function collectResponse(res: IncomingMessage, onText: (text: string) => void, reject: (error: Error) => void): void {
+// detail), else hand the raw bytes to onBody. A body that is a file, not text, is never decoded.
+function collectResponseBytes(res: IncomingMessage, onBody: (body: Buffer) => void, reject: (error: Error) => void): void {
   const chunks: Buffer[] = []
   res.on('data', (chunk: Buffer) => chunks.push(chunk))
   res.on('end', () => {
-    const text = Buffer.concat(chunks).toString('utf-8')
+    const body = Buffer.concat(chunks)
     if (res.statusCode && res.statusCode >= 400) {
+      const text = body.toString('utf-8')
       reject(new DaemonHttpError(res.statusCode, parseDaemonDetail(text), `daemon ${res.statusCode}: ${text}`))
 
       return
     }
-    onText(text)
+    onBody(body)
   })
+}
+
+// The same, with the body as text. Shared by the pinned-agent doRequest and the unauthenticated
+// requestAccess so both classify failures the same way.
+export function collectResponse(res: IncomingMessage, onText: (text: string) => void, reject: (error: Error) => void): void {
+  collectResponseBytes(res, (body) => onText(body.toString('utf-8')), reject)
 }
 
 interface DaemonRequestOptions {
@@ -108,7 +114,7 @@ function giveUpAfterSilence(req: ClientRequest, printerId: string, timeoutMs: nu
   })
 }
 
-function doRequestAt(record: PrinterRecord, requestOptions: DaemonRequestOptions): Promise<string> {
+function doRequestAt(record: PrinterRecord, requestOptions: DaemonRequestOptions): Promise<Buffer> {
   const { method, path, body, contentType, onUploadProgress, port } = requestOptions
   const timeoutMs = requestOptions.timeoutMs ?? DEFAULT_DAEMON_TIMEOUT_MS
 
@@ -123,7 +129,7 @@ function doRequestAt(record: PrinterRecord, requestOptions: DaemonRequestOptions
     }
     const req = httpsRequest(
       { hostname: record.ip, port, path, method, agent, headers },
-      (res) => collectResponse(res, resolve, reject),
+      (res) => collectResponseBytes(res, resolve, reject),
     )
     req.on('error', reject)
     giveUpAfterSilence(req, record.id, timeoutMs)
@@ -144,6 +150,18 @@ function isUnreachable(error: unknown): boolean {
 // the printer answers on right now (probing its recorded IP plus every fresh discovery sighting),
 // persists it, and retries there once. A basic user never has to know the IP changed: the op just
 // works. A real HTTP error is passed straight through; a retry is skipped when no better address exists.
+async function requestFollowingTheAddress(record: PrinterRecord, requestOptions: DaemonRequestOptions): Promise<Buffer> {
+  try {
+    return await doRequestAt(record, requestOptions)
+  } catch (error) {
+    if (!isUnreachable(error)) throw error
+    const liveIp = await addressResolver.resolve(record.id)
+    if (!liveIp || liveIp === record.ip) throw error
+
+    return doRequestAt({ ...record, ip: liveIp }, requestOptions)
+  }
+}
+
 export async function doRequest(
   record: PrinterRecord,
   method: string,
@@ -154,14 +172,12 @@ export async function doRequest(
   onUploadProgress?: UploadProgressFn,
   port = DAEMON_PORT,
 ): Promise<string> {
-  const requestOptions = { method, path, body, contentType, timeoutMs, onUploadProgress, port }
-  try {
-    return await doRequestAt(record, requestOptions)
-  } catch (error) {
-    if (!isUnreachable(error)) throw error
-    const liveIp = await addressResolver.resolve(record.id)
-    if (!liveIp || liveIp === record.ip) throw error
+  const responseBody = await requestFollowingTheAddress(record, { method, path, body, contentType, timeoutMs, onUploadProgress, port })
 
-    return doRequestAt({ ...record, ip: liveIp }, requestOptions)
-  }
+  return responseBody.toString('utf-8')
+}
+
+// A GET whose answer is a file (an archive), handed over as the bytes the daemon sent.
+export function doRequestBytes(record: PrinterRecord, path: string, timeoutMs: number): Promise<Buffer> {
+  return requestFollowingTheAddress(record, { method: 'GET', path, timeoutMs, port: DAEMON_PORT })
 }

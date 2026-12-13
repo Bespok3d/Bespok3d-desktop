@@ -3,7 +3,7 @@
 import type { InstallLog } from '@bespok3d/contract'
 import type { PrinterRecord } from '../printers'
 import { reconfigurePlugin } from '../daemon-client/client'
-import { daemonGuardMessage } from '../daemon-client/guard'
+import { readableDaemonFailure } from '../daemon-client/guard'
 
 // A refusal (a setting with no value, a print running) reaches the Config tab in the words an install
 // refusal uses, never as the raw "daemon 409: {json}".
@@ -15,7 +15,6 @@ export async function reconfigureGuarded(
   try {
     return await reconfigurePlugin(record, pluginId, vars)
   } catch (error) {
-    const message = daemonGuardMessage(error)
-    throw message ? new Error(message) : error
+    throw readableDaemonFailure(error)
   }
 }

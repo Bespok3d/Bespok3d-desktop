@@ -8,20 +8,20 @@ vi.mock('https', () => ({
 }))
 
 import { request as httpsRequest } from 'https'
-import { doRequest, setAddressResolver, DaemonHttpError } from './transport'
+import { doRequest, doRequestBytes, setAddressResolver, DaemonHttpError } from './transport'
 import type { PrinterRecord } from '../printers'
 
 // A fake request that either errors (transport failure) or returns a 200 body, captured per host so we
 // can assert which address each attempt hit.
-function fakeRequest(outcomes: Record<string, { error?: Error; body?: string; status?: number }>): void {
+function fakeRequest(outcomes: Record<string, { error?: Error; body?: string; bytes?: Buffer; status?: number }>): void {
   vi.mocked(httpsRequest).mockImplementation((options: unknown, onResponse?: unknown) => {
     const host = (options as { hostname: string }).hostname
     const handlers: Record<string, (arg?: unknown) => void> = {}
-    function emitResponse(outcome: { error?: Error; body?: string; status?: number }): void {
+    function emitResponse(outcome: { error?: Error; body?: string; bytes?: Buffer; status?: number }): void {
       const resHandlers: Record<string, (chunk?: unknown) => void> = {}
       const res = { statusCode: outcome.status ?? 200, on: (event: string, cb: (chunk?: unknown) => void) => { resHandlers[event] = cb } }
       ;(onResponse as (response: unknown) => void)(res)
-      queueMicrotask(() => { resHandlers.data?.(Buffer.from(outcome.body ?? '')); resHandlers.end?.() })
+      queueMicrotask(() => { resHandlers.data?.(outcome.bytes ?? Buffer.from(outcome.body ?? '')); resHandlers.end?.() })
     }
     const req = {
       on: (event: string, cb: (arg?: unknown) => void) => { handlers[event] = cb },
@@ -62,5 +62,28 @@ describe('doRequest re-resolves and retries a moved printer', () => {
     fakeRequest({ '192.0.2.109': { error: new Error('host is down') } })
     setAddressResolver(async () => '192.0.2.109') // same address: nothing better to try
     await expect(doRequest(record, 'GET', '/status')).rejects.toThrow(/host is down/)
+  })
+})
+
+// A backup archive is gzip: bytes that are not valid UTF-8 and must reach the file exactly as sent.
+describe('doRequestBytes hands over a file the daemon sent', () => {
+  const gzipHeader = Buffer.from([0x1f, 0x8b, 0x08, 0x00, 0xff, 0xfe])
+
+  beforeEach(() => { vi.mocked(httpsRequest).mockReset(); setAddressResolver(async () => '') })
+
+  it('returns the bytes undecoded', async () => {
+    fakeRequest({ '192.0.2.109': { bytes: gzipHeader } })
+    await expect(doRequestBytes(record, '/plugins/camera/data-archive', 1000)).resolves.toEqual(gzipHeader)
+  })
+
+  it('follows a moved printer like every other request', async () => {
+    fakeRequest({ '192.0.2.109': { error: new Error('connect ECONNREFUSED') }, '192.0.2.66': { bytes: gzipHeader } })
+    setAddressResolver(async () => '192.0.2.66')
+    await expect(doRequestBytes(record, '/plugins/camera/data-archive', 1000)).resolves.toEqual(gzipHeader)
+  })
+
+  it('still raises the daemon refusal with its detail', async () => {
+    fakeRequest({ '192.0.2.109': { status: 404, body: '{"detail":{"error":"no-data","plugin_id":"camera"}}' } })
+    await expect(doRequestBytes(record, '/plugins/camera/data-archive', 1000)).rejects.toMatchObject({ statusCode: 404, detail: { error: 'no-data' } })
   })
 })
