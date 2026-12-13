@@ -36,22 +36,32 @@ function jinniOffers(adapters: AdapterInfo[]): Record<string, JinniOffer> {
 }
 
 // The adapters as the last catalog read left them, read again after every read, since a read brings
-// in an adapter newly listed, an update or a pulled version.
-export function useAdapterSet(): AdapterInfo[] {
+// in an adapter newly listed, an update or a pulled version. Null until the first read comes back, so
+// a screen can tell "no adapters" from "not read yet". A first read that fails loaded none; a later one
+// keeps the adapters the last good read brought.
+function useAdapterRead(): AdapterInfo[] | null {
   const { revision } = useCatalog()
-  const { value } = useAsyncResource(() => window.b3d.printers.adaptersList(), [revision])
+  const { value, error } = useAsyncResource(() => window.b3d.printers.adaptersList(), [revision])
 
-  return value ?? []
+  return value ?? (error ? [] : null)
+}
+
+export function useAdapterSet(): AdapterInfo[] {
+  return useAdapterRead() ?? []
 }
 
 // A screen that lists adapters asks the lists again when it opens, so what was published, updated or
 // pulled since shows without a trip to the store.
-export function useAdaptersList(): AdapterInfo[] {
+export function useListedAdapters(): AdapterInfo[] | null {
   const { refresh } = useCatalog()
   function askTheListsAgain() { refresh() }
   useEffect(askTheListsAgain, [])
 
-  return useAdapterSet()
+  return useAdapterRead()
+}
+
+export function useAdaptersList(): AdapterInfo[] {
+  return useListedAdapters() ?? []
 }
 
 export function useAdapterViews(): AdapterViews {

@@ -10,7 +10,8 @@ import { PickedDeviceView } from './PickedDeviceView'
 import '../add-printer.css'
 
 export interface ScanBodyProps {
-  adapters: AdapterInfo[]
+  // Null until the app has read them.
+  adapters: AdapterInfo[] | null
   scanning: boolean
   discovered: DiscoveredPrinterRecord[]
   picked: DiscoveredPrinterRecord | null

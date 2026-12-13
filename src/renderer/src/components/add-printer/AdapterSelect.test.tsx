@@ -5,7 +5,10 @@ import { describe, it, expect, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { setup } from '../../test/harness'
 import { makeAdapterInfo } from '../../test/fixtures'
+import { makeT } from '../../i18n'
 import { AdapterSelect } from './AdapterSelect'
+
+const english = makeT('en')
 
 // Every adapter id this build registers, the two klipper-linux ids included: one code base can
 // register more than one id, and the picker has to offer each of them by its own title.
@@ -25,11 +28,18 @@ describe('AdapterSelect', () => {
     })
   })
 
-  // The picker is the list of adapters the build registered and nothing else; an adapter that is not
-  // in the list cannot be picked, which is the whole point of reading it over IPC.
-  it('offers nothing when the build registered no adapters', () => {
+  // The picker is the list of adapters the build registered and nothing else, so with none it says so
+  // instead of showing an empty picker.
+  it('says no adapters are loaded when the build registered none', () => {
     setup(<AdapterSelect adapters={[]} adapterId="" onChange={vi.fn()} />)
-    expect(screen.queryAllByRole('option')).toHaveLength(0)
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.getByText(english('adapters.none'))).toBeInTheDocument()
+  })
+
+  it('says nothing about adapters before the app has read them', () => {
+    setup(<AdapterSelect adapters={null} adapterId="" onChange={vi.fn()} />)
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByText(english('adapters.none'))).not.toBeInTheDocument()
   })
 
   it('shows the description of the selected adapter', () => {

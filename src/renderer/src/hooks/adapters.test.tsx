@@ -6,7 +6,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { setup } from '../test/harness'
 import { makeAdapterInfo } from '../test/fixtures'
 import { useCatalog } from '../data/catalog'
-import { useAdaptersList, useAdapterViews } from './adapters'
+import { useAdaptersList, useAdapterViews, useListedAdapters } from './adapters'
 
 const U1_LISTED = makeAdapterInfo({ version: '1.2.0' })
 const U1_UPDATED = makeAdapterInfo({ version: '1.3.0' })
@@ -57,5 +57,20 @@ describe('the adapter screens follow the lists', () => {
     await user.click(screen.getByRole('button', { name: 'refresh' }))
 
     await waitFor(() => expect(screen.getByText('Simulated Klipper printer')).toBeInTheDocument())
+  })
+})
+
+function ListedAdapterCount() {
+  const adapters = useListedAdapters()
+
+  return <p>{adapters === null ? 'not read' : `${adapters.length} adapters`}</p>
+}
+
+describe('an adapter list that could not be read', () => {
+  it('reads as no adapters loaded, so the screen says so instead of waiting forever', async () => {
+    var adaptersList = vi.fn().mockRejectedValue(new Error('adapters unreadable'))
+    setup(<ListedAdapterCount />, { withCatalog: true, b3d: { printers: { adaptersList } } })
+
+    expect(await screen.findByText('0 adapters')).toBeInTheDocument()
   })
 })

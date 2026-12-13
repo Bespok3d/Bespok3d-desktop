@@ -9,7 +9,8 @@ import { useI18n } from '../../../i18n/context'
 import '../add-printer.css'
 
 interface PickedDeviceViewProps {
-  adapters: AdapterInfo[]
+  // Null until the app has read them.
+  adapters: AdapterInfo[] | null
   picked: DiscoveredPrinterRecord
   nick: string
   adapterId: string

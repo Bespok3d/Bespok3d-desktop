@@ -7,7 +7,7 @@ import { Modal } from '../common/overlay/Modal'
 import { Button } from '../common/Button'
 import { TabBar } from './TabBar'
 import type { Tab } from './TabBar'
-import { useAdaptersList } from '../../hooks/adapters'
+import { useListedAdapters } from '../../hooks/adapters'
 import { ScanBody } from './discovery/ScanBody'
 import { ManualBody } from './ManualBody'
 import { useAddPrinterForm } from './useAddPrinterForm'
@@ -60,8 +60,8 @@ export function AddPrinter({
   const { t } = useI18n()
   // The adapters this build registered, straight from the main process: the picker can then never
   // offer one that is not there to enroll with.
-  const adapters = useAdaptersList()
-  const form = useAddPrinterForm(initialTab, initialPickedId, discovered, adapters)
+  const listedAdapters = useListedAdapters()
+  const form = useAddPrinterForm(initialTab, initialPickedId, discovered, listedAdapters ?? [])
 
   function isAlreadyAdded(device: DiscoveredPrinterRecord) {
     return existingPrinters.some((existing) => existing.ip === device.ip)
@@ -86,7 +86,7 @@ export function AddPrinter({
 
       {form.tab === 'scan' && (
         <ScanBody
-          adapters={adapters}
+          adapters={listedAdapters}
           scanning={form.scanning}
           discovered={discovered}
           picked={form.picked}
@@ -102,7 +102,7 @@ export function AddPrinter({
 
       {form.tab === 'manual' && (
         <ManualBody
-          adapters={adapters}
+          adapters={listedAdapters}
           manualIp={form.manualIp}
           nick={form.nick}
           adapterId={form.adapterId}
