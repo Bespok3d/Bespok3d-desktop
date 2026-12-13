@@ -1,5 +1,6 @@
 {
   "header.rescan": "Rescan",
+  "status.queued": "Queued",
   "header.settings": "Settings",
   "header.add_printer": "Add a printer",
   "header.scan_network": "Scan network (mDNS)",

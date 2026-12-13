@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState, useRef, type Dispatch, type SetStateAction } from 'react'
+import { useState, useRef } from 'react'
 import { useGatedInstall } from './installGate'
 import { useI18n } from '../i18n/context'
 import { liveStepLine, liveStepText, type LiveStepLine } from '../utils/live-step'
+import type { TFunction } from '../i18n'
 import type { ReleaseChannel } from '../data/types'
 import type { LiveStep } from '../../../main/store/live-steps'
 
-type Phase = 'idle' | 'working' | 'error'
+export type Phase = 'idle' | 'working' | 'error'
 
-interface LastCall {
+export interface LastCall {
   op: 'install' | 'uninstall'
   printerId: string
   pluginId: string
@@ -51,74 +52,85 @@ async function verifyOpCompleted(call: LastCall): Promise<string[] | null> {
   }
 }
 
-// The reactive surface a running op drives, bundled so the op machinery can live outside the hook body.
-interface OpHandlers {
-  setPhase: Dispatch<SetStateAction<Phase>>
-  setErrorKind: Dispatch<SetStateAction<LastCall['op']>>
-  setCurrentStep: Dispatch<SetStateAction<LiveStep | null>>
-  setSteps: Dispatch<SetStateAction<LiveStep[]>>
-  setErrorMsg: Dispatch<SetStateAction<string>>
-  setLog: Dispatch<SetStateAction<InstallLog | null>>
+// Everything one plugin's op shows while it runs: the same shape the panel, the card and the queue read.
+export interface OpSlot {
+  phase: Phase
+  errorKind: LastCall['op']
+  currentStep: LiveStep | null
+  steps: LiveStep[]
+  errorMsg: string
+  log: InstallLog | null
+}
+
+export const IDLE_OP_SLOT: OpSlot = { phase: 'idle', errorKind: 'install', currentStep: null, steps: [], errorMsg: '', log: null }
+
+// The reactive surface a running op drives: one patch function over the op's slot, so the op machinery
+// can live outside any hook and one slot per plugin can sit in a store-level registry.
+export interface OpHandlers {
+  patch: (change: (slot: OpSlot) => Partial<OpSlot>) => void
   onDone: (ids: string[], pluginId: string, action: LastCall['op'], log?: InstallLog) => void
+  // Called once when the op ends either way, so a caller that chains ops can start the next one.
+  onSettled?: () => void
 }
 
 function subscribeOpProgress(call: LastCall, handlers: OpHandlers): () => void {
   return window.b3d.store.onPluginProgress((progressEvent) => {
     if (progressEvent.printerId !== call.printerId || progressEvent.pluginId !== call.pluginId) return
-    handlers.setCurrentStep(progressEvent.step)
-    handlers.setSteps((prev) => [...prev, progressEvent.step])
+    handlers.patch((slot) => ({ currentStep: progressEvent.step, steps: [...slot.steps, progressEvent.step] }))
   })
 }
 
 async function handleOpFailure(call: LastCall, err: Error, handlers: OpHandlers): Promise<void> {
   const verifiedIds = await verifyOpCompleted(call)
   if (verifiedIds) {
-    handlers.setPhase('idle')
+    handlers.patch(() => ({ phase: 'idle' }))
     handlers.onDone(verifiedIds, call.pluginId, call.op)
+    handlers.onSettled?.()
 
     return
   }
-  handlers.setErrorKind(call.op)
-  handlers.setPhase('error')
-  handlers.setErrorMsg(err.message)
+  handlers.patch(() => ({ errorKind: call.op, phase: 'error', errorMsg: err.message }))
+  handlers.onSettled?.()
 }
 
-function executeOp(call: LastCall, handlers: OpHandlers): void {
-  handlers.setPhase('working'); handlers.setCurrentStep(null); handlers.setSteps([]); handlers.setErrorMsg('')
+export function executeOp(call: LastCall, handlers: OpHandlers): void {
+  handlers.patch(() => ({ phase: 'working', currentStep: null, steps: [], errorMsg: '' }))
   const unsub = subscribeOpProgress(call, handlers)
   function onFail(err: Error) { unsub(); void handleOpFailure(call, err, handlers) }
   if (call.op === 'install') {
     window.b3d.store.install(call.printerId, call.pluginId, call.vars, call.depIds, call.sourceUrl, call.channel)
-      .then(({ installedIds, log }) => { unsub(); handlers.setLog(log); handlers.setPhase('idle'); handlers.onDone(installedIds, call.pluginId, 'install', log) })
+      .then(({ installedIds, log }) => { unsub(); handlers.patch(() => ({ log, phase: 'idle' })); handlers.onDone(installedIds, call.pluginId, 'install', log); handlers.onSettled?.() })
       .catch(onFail)
 
     return
   }
   window.b3d.store.uninstall(call.printerId, call.pluginId, call.cascade, call.eraseData)
-    .then((ids) => { unsub(); handlers.setPhase('idle'); handlers.onDone(ids, call.pluginId, 'uninstall') })
+    .then((ids) => { unsub(); handlers.patch(() => ({ phase: 'idle' })); handlers.onDone(ids, call.pluginId, 'uninstall'); handlers.onSettled?.() })
     .catch(onFail)
+}
+
+// The op's slot as the hook result the panel's zones read; worded on every render, so a language change
+// rewords the steps already shown.
+export function opsFromSlot(t: TFunction, slot: OpSlot): Pick<UsePluginOpsResult, 'phase' | 'errorKind' | 'errorMsg' | 'log' | 'stepLabel' | 'steps'> {
+  return {
+    phase: slot.phase, errorKind: slot.errorKind, errorMsg: slot.errorMsg, log: slot.log,
+    stepLabel: slot.currentStep ? liveStepText(t, slot.currentStep) : '',
+    steps: slot.steps.map((step) => liveStepLine(t, step)),
+  }
 }
 
 export function usePluginOps(
   onDone: (ids: string[], pluginId: string, action: 'install' | 'uninstall', log?: InstallLog) => void,
 ): UsePluginOpsResult {
-  const [phase, setPhase] = useState<Phase>('idle')
-  const [errorKind, setErrorKind] = useState<LastCall['op']>('install')
-  const [currentStep, setCurrentStep] = useState<LiveStep | null>(null)
-  const [steps, setSteps] = useState<LiveStep[]>([])
-  const [errorMsg, setErrorMsg] = useState('')
-  const [log, setLog] = useState<InstallLog | null>(null)
+  const [slot, setSlot] = useState<OpSlot>(IDLE_OP_SLOT)
   const lastCall = useRef<LastCall | null>(null)
   const gatedInstall = useGatedInstall()
   const { t } = useI18n()
-  const handlers: OpHandlers = { setPhase, setErrorKind, setCurrentStep, setSteps, setErrorMsg, setLog, onDone }
+  const handlers: OpHandlers = { patch: (change) => setSlot((prev) => ({ ...prev, ...change(prev) })), onDone }
   function runOp(call: LastCall) { lastCall.current = call; executeOp(call, handlers) }
 
   return {
-    phase, errorKind, errorMsg, log,
-    // Worded on every render, so a language change rewords the steps already shown.
-    stepLabel: currentStep ? liveStepText(t, currentStep) : '',
-    steps: steps.map((step) => liveStepLine(t, step)),
+    ...opsFromSlot(t, slot),
     // Every single-plugin install goes through the install gate here, at the one seam it has, so no
     // caller can start one without the listing being offered first. A retry does not: it repeats a
     // call that already passed the gate.

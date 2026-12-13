@@ -1,5 +1,6 @@
 {
   "header.rescan": "Volver a escanear",
+  "status.queued": "En cola",
   "header.settings": "Ajustes",
   "header.add_printer": "Añadir impresora",
   "header.scan_network": "Escanear la red (mDNS)",

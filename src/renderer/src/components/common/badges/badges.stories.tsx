@@ -4,12 +4,14 @@ import type { ReleaseChannel, TrustTier } from '../../../data/types'
 import { ChannelMark } from './ChannelMark'
 import { ChannelPill } from './ChannelPill'
 import { LocalBadge } from './LocalBadge'
+import { StatusPill, type StatusKind } from './StatusPill'
 import { TrustPill } from './TrustPill'
 import '../../../design-system/app.css'
 
 export default { title: 'Common / Badges' }
 
 const CHANNELS: ReleaseChannel[] = ['lts', 'stable', 'rc', 'testing', 'experiment']
+const STATUSES: StatusKind[] = ['installed', 'update', 'disabled', 'failed', 'local', 'queued']
 const TRUST_TIERS: TrustTier[] = ['any', 'community', 'project', 'manufacturer', 'failed']
 
 // Every channel's mark at the three sizes: the only place colour means "channel".
@@ -40,4 +42,13 @@ export function TrustPills() {
 // A version built from a .b3 file on this machine.
 export function LocalSource() {
   return <LocalBadge />
+}
+
+// The status pill in every state a card or panel can show.
+export function StatusPills() {
+  return (
+    <div>
+      {STATUSES.map((status) => <StatusPill key={status} status={status} />)}
+    </div>
+  )
 }

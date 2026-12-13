@@ -1,5 +1,6 @@
 {
   "header.rescan": "다시 검색",
+  "status.queued": "대기 중",
   "header.settings": "설정",
   "header.add_printer": "프린터 추가",
   "header.scan_network": "네트워크 검색 (mDNS)",

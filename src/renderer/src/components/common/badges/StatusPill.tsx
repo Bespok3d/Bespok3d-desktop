@@ -1,12 +1,26 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useI18n } from '../../../i18n/context'
-import cx from '../../../utils/cx'
 
-export type PluginStatus = 'installed' | 'disabled' | 'update'
+export type StatusKind = 'installed' | 'update' | 'disabled' | 'failed' | 'local' | 'queued'
+export type PluginStatus = StatusKind
 
-export function StatusPill({ status }: { status: PluginStatus }) {
+const STATUS_TONE: Record<StatusKind, string> = {
+  installed: 'ok',
+  update: 'info',
+  disabled: 'neutral',
+  failed: 'err',
+  local: 'neutral',
+  queued: 'info',
+}
+
+export function StatusPill({ status }: { status: StatusKind }) {
   const { t } = useI18n()
 
-  return <span className={cx('status-pill', status)}>{t(`status.${status}`)}</span>
+  return (
+    <span className="status-pill" data-tone={STATUS_TONE[status]}>
+      <span className="status-dot" aria-hidden="true" />
+      {t(`status.${status}`)}
+    </span>
+  )
 }

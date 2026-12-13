@@ -1,5 +1,6 @@
 {
   "header.rescan": "Buscar de novo",
+  "status.queued": "Na fila",
   "header.settings": "Configurações",
   "header.add_printer": "Adicionar impressora",
   "header.scan_network": "Buscar na rede (mDNS)",

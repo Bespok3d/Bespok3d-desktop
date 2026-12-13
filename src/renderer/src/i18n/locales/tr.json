@@ -1,5 +1,6 @@
 {
   "header.rescan": "Yeniden tara",
+  "status.queued": "Sırada",
   "header.settings": "Ayarlar",
   "header.add_printer": "Yazıcı ekle",
   "header.scan_network": "Ağı tara (mDNS)",

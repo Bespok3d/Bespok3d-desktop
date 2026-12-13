@@ -10,13 +10,14 @@ interface ChannelPillProps {
   // Marks the channel the printer's copy came from (provenance) with the installed-chan accent.
   installed?: boolean
   title?: string
+  compact?: boolean
 }
 
-export function ChannelPill({ channel, installed, title }: ChannelPillProps) {
+export function ChannelPill({ channel, installed, title, compact = true }: ChannelPillProps) {
   const { t } = useI18n()
 
   return (
-    <span className={cx('chan-pill compact', installed && 'installed-chan')} data-tone={channel} title={title}>
+    <span className={cx('chan-pill', compact && 'compact', installed && 'installed-chan')} data-tone={channel} title={title}>
       <span className="chan-pill-letter" aria-hidden="true">{CHANNEL_LETTER[channel]}</span>
       <span className="chan-pill-name">{t(`chan.${channel}`)}</span>
     </span>
