@@ -13,7 +13,7 @@ function noop(): void {}
 const MISSING_PRERELEASE: SourceRow = {
   url: 'github:Bespok3d/main-index/index.json?ref=dev',
   label: 'github:Bespok3d/main-index/index.json?ref=dev',
-  name: 'Bespok3d Official prerelease', trust: 'project', locked: true,
+  name: 'Bespok3d Official Staging', trust: 'project', locked: true,
   enabled: true, status: 'failed', pluginCount: 0,
   error: 'HTTP 404: dev index not found', reason: 'notfound',
 }

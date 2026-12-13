@@ -21,6 +21,10 @@ The first time you open the app with a printer, a redesigned window explains eac
 lets you turn each one on or off. LTS, Stable and RC are on. A plugin that publishes only on channels
 you switched off is hidden in the store, and one you installed stays listed.
 
+Every channel exists on Live and on Staging. Live is for plugins that need only their author and their
+users. Staging is for plugins that need something this app does not support yet, and they move to Live
+when the Staging app does.
+
 ### Notification settings and a "New in the store" notice
 
 Settings has a new Notifications page. Turn each kind of message on or off: channel updates, new
@@ -68,7 +72,7 @@ The printer's and the app's refusals, and every install step, now read in your l
 
 The app opens only web and mail links outside itself, and tells you in the bell when it will not open
 one. The main window always shows the app. Printer passwords, tokens and signing keys can be read only
-by your own user account. You can keep one sign-in for live and Staging.
+by your own user account. You can keep one sign-in for the regular app and Staging.
 
 ### Talk to us on Discord
 

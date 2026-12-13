@@ -30,6 +30,10 @@ Versions are plain semantic versioning. `beta` is a label on the whole line and 
 so releases run `0.7.0-beta`, `0.7.1-beta`, `0.8.0-beta` and so on. The label comes off at 1.0,
 which is when we stop reserving the right to change our minds.
 
+## Live and Staging
+
+Bespok3d has two plugin lists, Live and Staging. Both carry all five release channels: LTS, Stable, RC, Testing and Experiment. The channel says how stable a plugin is. The list says what it needs to run. Live is for plugins that need only their author and their users, experiments included. Staging is for plugins that need something Bespok3d does not support on Live yet, such as running as root or patching a binary. They are built and checked on Staging and go to Live when the Staging release goes live. The regular app reads Live. The Bespok3d Staging app reads both lists.
+
 ## Install
 
 Grab the latest from [Releases](../../releases):
@@ -124,6 +128,8 @@ Both a release and the gate stage the pinned daemon and adapters, so they need t
 - This repo is public. Anyone can see the releases and download a build; no access grant is needed.
 - A build is a beta because its version says `beta`, not because of how it was published. The app's
   updater reads the version; GitHub's prerelease flag only decides what the releases page calls Latest.
+- The Bespok3d Staging app (`-staging` in the version) is the app that carries support Live does not have
+  yet. It installs beside the regular app and reads the Staging plugin list as well as Live.
 
 ## Licence
 

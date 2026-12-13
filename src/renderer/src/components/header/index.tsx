@@ -29,6 +29,7 @@ export function Header({
   installedVersions,
   installedSources,
   installedFingerprints,
+  autoUpdateOutcomes,
   printers,
   selectedId,
   adapterIcons,
@@ -70,7 +71,7 @@ export function Header({
       )}
       <div className="header-spacer" />
       <div className="header-actions">
-        <NotificationCenter onOpenSettings={onOpenSettingsPane} onOpenPlugin={onOpenPlugin} installedVersions={installedVersions} installedSources={installedSources} installedFingerprints={installedFingerprints} />
+        <NotificationCenter onOpenSettings={onOpenSettingsPane} onOpenPlugin={onOpenPlugin} installedVersions={installedVersions} installedSources={installedSources} installedFingerprints={installedFingerprints} autoUpdateOutcomes={autoUpdateOutcomes} />
         <Button
           variant="ghost"
           icon

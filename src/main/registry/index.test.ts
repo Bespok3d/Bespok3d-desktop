@@ -23,6 +23,16 @@ import { saveSettings } from '../settings'
 
 const OFFICIAL_URL = 'github:Bespok3d/main-index/index.json'
 
+describe('official source names', () => {
+  it('names the second list Staging in the staging and development builds, and the first Live list plainly', () => {
+    expect(APP_CHANNELS.map((channel) => officialRemoteSources(channel).map((source) => source.name))).toEqual([
+      ['Bespok3d Official'],
+      ['Bespok3d Official', 'Bespok3d Official Staging'],
+      ['Bespok3d Official', 'Bespok3d Official Staging'],
+    ])
+  })
+})
+
 // configuredSources is the built-in source list. The official remote and the bundled offline copy are
 // HARDCODED roots (not user settings), so a stale or empty git-host.json can never drop them; both are
 // locked (toggle-off-able in the pane, but never removable). This is the "official source is always
@@ -51,7 +61,7 @@ describe('configuredSources built-in roots', () => {
       [OFFICIAL_URL, 'github:Bespok3d/main-index/index.json?ref=dev'],
     ])
     expect(officialRemoteSources(APP_CHANNELS[1])[1]).toMatchObject({
-      label: 'github:Bespok3d/main-index/index.json?ref=dev', name: 'Bespok3d Official prerelease', trust: 'project', locked: true,
+      label: 'github:Bespok3d/main-index/index.json?ref=dev', name: 'Bespok3d Official Staging', trust: 'project', locked: true,
     })
   })
 

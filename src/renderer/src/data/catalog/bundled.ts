@@ -9,11 +9,11 @@ import type { Category, Channel, ReleaseChannel } from '../types'
 // over printers.adaptersList, so the picker can never offer an adapter this build does not carry.
 
 export const CHANNELS: Channel[] = [
-  { id: 'lts',        label: 'LTS',        short: 'LTS',    description: 'Long-term support. Thoroughly tested, quarterly cadence.',   cadence: 'Quarterly', tone: 'lts',        defaultOn: true  },
-  { id: 'stable',     label: 'Stable',     short: 'Stable', description: 'Production-ready releases. Bi-weekly cadence.',              cadence: 'Bi-weekly', tone: 'stable',     defaultOn: true  },
-  { id: 'rc',         label: 'RC',         short: 'RC',     description: 'Release candidates. Mostly stable; some rough edges.',       cadence: 'Weekly',    tone: 'rc',         defaultOn: true  },
-  { id: 'testing',    label: 'Testing',    short: 'Test',   description: 'Early access builds. May have known issues.',                 cadence: 'Daily',     tone: 'testing',    defaultOn: true  },
-  { id: 'experiment', label: 'Experiment', short: 'Exp',    description: 'Proof-of-concept. Expect breakage; do not use on printers you need.', cadence: 'Ad-hoc', tone: 'experiment', defaultOn: true  },
+  { id: 'lts',        label: 'LTS',        short: 'LTS',    description: 'Long-term support. Thoroughly tested, quarterly cadence.',   cadence: 'Quarterly', tone: 'lts' },
+  { id: 'stable',     label: 'Stable',     short: 'Stable', description: 'Production-ready releases. Released every two weeks.',              cadence: 'Every two weeks', tone: 'stable' },
+  { id: 'rc',         label: 'RC',         short: 'RC',     description: 'Release candidates. Mostly stable; some rough edges.',       cadence: 'Weekly',    tone: 'rc' },
+  { id: 'testing',    label: 'Testing',    short: 'Test',   description: 'Early access builds. May have known issues.',                 cadence: 'Daily',     tone: 'testing' },
+  { id: 'experiment', label: 'Experiment', short: 'Exp',    description: 'Proof-of-concept. Expect breakage; do not use on printers you need.', cadence: 'When needed', tone: 'experiment' },
 ]
 
 // Most stable first: the order every channel list, picker and filter shows the channels in.

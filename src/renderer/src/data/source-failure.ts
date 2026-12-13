@@ -33,10 +33,16 @@ export function offersSignIn(reason: EmptyStoreReason): boolean {
   return FIXED_BY_SIGNING_IN.includes(reason)
 }
 
+const OFFICIAL_STAGING_INDEX_URL = 'github:Bespok3d/main-index/index.json?ref=dev'
+
+// Only the Staging app lists this source, so its presence tells the Repositories pane which app it is in.
+export function isOfficialStagingIndex(source: SourceRow): boolean {
+  return source.url === OFFICIAL_STAGING_INDEX_URL
+}
+
 // The one row's own answer, for the Repositories pane, where each source is listed with its own state.
 export function isMissingOfficialDevIndex(source: SourceRow): boolean {
-  return source.status === 'failed' && source.reason === 'notfound'
-    && source.url === 'github:Bespok3d/main-index/index.json?ref=dev'
+  return source.status === 'failed' && source.reason === 'notfound' && isOfficialStagingIndex(source)
 }
 
 export function signInWouldReach(source: SourceRow, gitHubConnected: boolean): boolean {

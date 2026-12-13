@@ -23,6 +23,8 @@ import { useUnreadableSecretNotices } from './useUnreadableSecretNotices'
 import { useNotificationPrefs } from './notification-prefs'
 import { useCatalogNotices } from './useCatalogNotices'
 import { NewPluginNotice } from './NewPluginNotice'
+import { autoUpdateNotices } from './auto-update-notices'
+import type { AutoUpdateOutcome } from '../auto-update/outcome'
 
 interface NoticeItemProps {
   notice: Notice
@@ -99,13 +101,14 @@ export interface NotificationCenterProps {
   installedVersions: Record<string, string>
   installedSources: Record<string, string>
   installedFingerprints?: Record<string, string>
+  autoUpdateOutcomes?: AutoUpdateOutcome[]
 }
 
 function startsFreshEachSession(noticeId: string): boolean {
   return LIVE_CONDITION_NOTICE_IDS.includes(noticeId) || isLinkRefusalNoticeId(noticeId)
 }
 
-export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVersions, installedSources, installedFingerprints }: NotificationCenterProps) {
+export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVersions, installedSources, installedFingerprints, autoUpdateOutcomes = [] }: NotificationCenterProps) {
   const { t } = useI18n()
   const { plugins, sources, loading: catalogLoading } = useCatalog()
   const { ceilingFor, disabledChannels } = useChannelPrefs()
@@ -118,7 +121,7 @@ export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVers
   const prefs = useNotificationPrefs()
   const catalogNotices = useCatalogNotices({ plugins, catalogReady: !catalogLoading, installedVersions, ceilingFor, disabledChannels, prefs })
 
-  const notices = [...buildNotices({ sources, plugins, installedVersions, installedSources, installedFingerprints, ceilingFor, disabledChannels, showUpdates: prefs.updateAvailable }), ...catalogNotices, ...rebootNoticeItems(rebootNotices), ...adapterNotices, ...unreadableSecretNotices, ...linkRefusalNotices]
+  const notices = [...buildNotices({ sources, plugins, installedVersions, installedSources, installedFingerprints, ceilingFor, disabledChannels, showUpdates: prefs.updateAvailable }), ...catalogNotices, ...autoUpdateNotices(autoUpdateOutcomes, plugins, prefs), ...rebootNoticeItems(rebootNotices), ...adapterNotices, ...unreadableSecretNotices, ...linkRefusalNotices]
   const visible = visibleNotices(notices, state.dismissed)
   const unread = unreadCount(notices, state)
   const visibleIds = visible.map((notice) => notice.id)

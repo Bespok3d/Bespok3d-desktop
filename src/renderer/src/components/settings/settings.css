@@ -475,7 +475,7 @@
   gap: 18px;
 }
 
-/* Controls (the Toggle primitive owns its own styles now; see common/toggle.css) */
+/* Controls */
 .segmented {
   display: inline-flex;
   background: var(--bg-sunken);
@@ -1345,4 +1345,73 @@
   padding: var(--space-2) var(--space-3);
   font-weight: var(--weight-medium);
   color: var(--ink-1);
+}
+
+.settings-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 620px;
+}
+.settings-pane-title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+}
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  overflow: hidden;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.settings-row:last-child {
+  border-bottom: 0;
+}
+.settings-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-row-label {
+  font-weight: var(--weight-semi);
+}
+.settings-row-hint {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-6);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+  color: var(--ink-3);
+  text-align: center;
+}
+.empty-title {
+  font-weight: var(--weight-bold);
+  color: var(--ink);
+}
+.auto-row {
+  gap: var(--space-3);
+}
+.auto-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
 }

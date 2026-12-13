@@ -9,6 +9,7 @@ import { IconPlus } from '../../../design-system/icons'
 import { Toggle } from '../../common/Toggle'
 import { CHANNELS } from '../../../data/catalog/bundled'
 import { useCatalog } from '../../../data/catalog'
+import { isOfficialStagingIndex } from '../../../data/source-failure'
 import { DEFAULT_PRIMARY_CHANNEL } from '../../../data/channels'
 import type { Channel, ReleaseChannel } from '../../../data/types'
 import cx from '../../../utils/cx'
@@ -77,6 +78,7 @@ function ChannelRow({ channel, primary, disabledChannels, t, onSetPrimary, onTog
 export function RepositoriesPane({ onConnectGitHub }: { onConnectGitHub?: () => void }) {
   const { t } = useI18n()
   const { sources, setSourceEnabled } = useCatalog()
+  const readsStagingList = sources.some(isOfficialStagingIndex)
   const { primaryChannel, disabledChannels, selectPrimary, toggleChannel } = useRepoSettings()
   const { value: gitHubConnected } = useAsyncResource(() => window.b3d.gitHost.isConnected(), [])
 
@@ -104,6 +106,12 @@ export function RepositoriesPane({ onConnectGitHub }: { onConnectGitHub?: () => 
           </Button>
         }
       >
+        <div className="set-row">
+          <div className="set-row-text">
+            <div className="set-row-hint">{t('repos.sources_hint')}</div>
+            {!readsStagingList && <div className="set-row-hint">{t('repos.staging_pointer')}</div>}
+          </div>
+        </div>
         {sources.map((source) => (
           <RepositorySourceRow key={source.url} source={source} gitHubConnected={gitHubConnected !== false} t={t} onToggle={(enabled) => setSourceEnabled(source.url, enabled)} onConnectGitHub={() => onConnectGitHub?.()} />
         ))}

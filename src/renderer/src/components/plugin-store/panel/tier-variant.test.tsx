@@ -14,7 +14,7 @@ function tierCatalog() {
   const live = makeIndexEntry({ name: 'demo', registry_url: LIVE_URL, trust: 'project', download_url: 'https://live.example/demo.b3' })
   const tier = makeIndexEntry({ name: 'demo', registry_url: TIER_URL, trust: 'unknown', download_url: 'https://tier.example/demo.b3' })
   const sources = [LIVE_URL, TIER_URL].map((url) => ({
-    url, label: url, name: url === LIVE_URL ? 'Bespok3d Official' : 'Bespok3d Official prerelease',
+    url, label: url, name: url === LIVE_URL ? 'Bespok3d Official' : 'Bespok3d Official Staging',
     trust: 'project' as const, locked: true, enabled: true, status: 'ok' as const,
     pluginCount: 1, error: null, reason: null,
   }))
@@ -26,10 +26,10 @@ describe('tier version selection', () => {
   it('lets the user select an unsigned same-version tier and installs its own source', async () => {
     const install = vi.fn().mockResolvedValue({ installedIds: ['demo'], log: makeInstallLog('demo') })
     const { user } = setup(
-      <PluginPanel plugin={makePlugin({ id: 'demo', sources: [makeSource({ registryUrl: LIVE_URL }), makeSource({ registryUrl: TIER_URL, label: 'Bespok3d Official prerelease', trust: 'unknown' })] })} installed={false} hasUpdate={false} initialTab="versions" printerId="printer-1" allInstalledIds={[]} onClose={vi.fn()} onOperationDone={vi.fn()} />,
+      <PluginPanel plugin={makePlugin({ id: 'demo', sources: [makeSource({ registryUrl: LIVE_URL }), makeSource({ registryUrl: TIER_URL, label: 'Bespok3d Official Staging', trust: 'unknown' })] })} installed={false} hasUpdate={false} initialTab="versions" printerId="printer-1" allInstalledIds={[]} onClose={vi.fn()} onOperationDone={vi.fn()} />,
       { withCatalog: true, b3d: { registry: { catalog: vi.fn().mockResolvedValue(tierCatalog()) }, store: { install } } },
     )
-    const tierChoice = screen.getByRole('radio', { name: /Bespok3d Official prerelease/ })
+    const tierChoice = screen.getByRole('radio', { name: /Bespok3d Official Staging/ })
 
     expect(tierChoice).toHaveTextContent('Unsigned')
     await user.click(tierChoice)
@@ -40,7 +40,7 @@ describe('tier version selection', () => {
 })
 
 describe('opening on a requested variant', () => {
-  const plugin = makePlugin({ id: 'demo', sources: [makeSource({ registryUrl: LIVE_URL }), makeSource({ registryUrl: TIER_URL, label: 'Bespok3d Official prerelease', version: '1.1.0-pre', channel: 'testing' })] })
+  const plugin = makePlugin({ id: 'demo', sources: [makeSource({ registryUrl: LIVE_URL }), makeSource({ registryUrl: TIER_URL, label: 'Bespok3d Official Staging', version: '1.1.0-pre', channel: 'testing' })] })
 
   function renderOnVersions(initialVariantKey?: string, installedSource = LIVE_URL) {
     setup(
@@ -52,10 +52,10 @@ describe('opening on a requested variant', () => {
   }
 
   it('selects the variant an update notice names, on its own list', () => {
-    expect(renderOnVersions(`${TIER_URL}::testing`)).toHaveTextContent('Bespok3d Official prerelease')
+    expect(renderOnVersions(`${TIER_URL}::testing`)).toHaveTextContent('Bespok3d Official Staging')
   })
 
   it('falls back to the installed variant when the requested one is not offered', () => {
-    expect(renderOnVersions(`${LIVE_URL}::experiment`, TIER_URL)).toHaveTextContent('Bespok3d Official prerelease')
+    expect(renderOnVersions(`${LIVE_URL}::experiment`, TIER_URL)).toHaveTextContent('Bespok3d Official Staging')
   })
 })

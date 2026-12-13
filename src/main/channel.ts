@@ -12,7 +12,7 @@ export function officialIndexUrl(channel: AppChannel): string {
 }
 
 // The official list each index branch publishes: the main branch is the live list, the dev branch the
-// prerelease list beside it.
+// Staging list beside it.
 export function officialListUrl(channel: AppChannel, branch: string): string {
   const indexUrl = officialIndexUrl(channel)
 
