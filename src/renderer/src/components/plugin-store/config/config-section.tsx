@@ -11,7 +11,7 @@ import { configAddressError } from '../../../data/address'
 import { masksValue, settingLabels, toggleOffValue, toggleOnValue } from '../../../data/plugin-config'
 import { useI18n } from '../../../i18n/context'
 import { formatDateTime } from '../../../utils/datetime'
-import { knownFailureKey } from '../../../utils/knownFailures'
+import { knownFailureText } from '../../../utils/knownFailures'
 import { missingSettings } from '../../../../../main/store/missing-setting'
 import { displacedMissingSettings } from '../../../data/ports/displaced-refusal'
 import { Button } from '../../common/Button'
@@ -121,10 +121,10 @@ function ApplyFailure({ applyError, fields }: { applyError: string; fields: Plug
   if (displacedRefusals) return <>{displacedRefusals.map((refusal) => t('store.config_missing_setting_other', { plugin: refusal.pluginTitle, settings: refusal.settings })).join(' ')}</>
   const settingNames = missingSettings(applyError)
   if (settingNames) return <>{t('store.config_missing_setting', { settings: settingLabels(fields, settingNames) })}</>
-  const messageKey = knownFailureKey(applyError)
-  if (!messageKey) return <>{applyError}</>
+  const words = knownFailureText(applyError, t)
+  if (!words) return <>{applyError}</>
 
-  return <Explainer brief={t(messageKey)} detail={<code>{applyError}</code>} />
+  return <Explainer brief={words} detail={<code>{applyError}</code>} />
 }
 
 // What the port field tells the user right now: why the port cannot be used at all, and, when it

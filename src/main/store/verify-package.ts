@@ -21,6 +21,7 @@ import type { PublisherKeyLookup } from '../publisher/key-lookup'
 import { TRUSTED_PACKAGE_ANCHORS } from './trust-anchors'
 import type { TrustAnchor } from './trust-anchors'
 import { PackageRefusedError } from './package-refused'
+import { appRefusalText } from './app-refusals'
 import { packageArchive } from './payload-entries'
 
 export { PackageRefusedError } from './package-refused'
@@ -35,7 +36,7 @@ interface SignedManifest {
 function readSignedManifest(archiveBytes: Buffer, pluginId: string): SignedManifest {
   const zip = packageArchive(archiveBytes, pluginId)
   const manifestEntry = zip.getEntry('manifest.json')
-  if (!manifestEntry) throw new PackageRefusedError(`the package for "${pluginId}" has no manifest.json, so nothing about it can be verified`)
+  if (!manifestEntry) throw new PackageRefusedError(appRefusalText('no_manifest', { plugin: pluginId }))
   const signatureEntry = zip.getEntry('manifest.json.sig')
 
   return {
@@ -65,12 +66,10 @@ async function anchorOfValidSignature(
 // one, would sail through signature verification and install in place of what was asked for.
 function refuseUnlessManifestMatchesEntry(manifest: StoredManifest, entry: MergedEntry): void {
   if (manifest.name !== entry.name) {
-    throw new PackageRefusedError(`the package served for "${entry.name}" contains plugin "${manifest.name}" instead, so it was not installed`)
+    throw new PackageRefusedError(appRefusalText('other_plugin', { plugin: entry.name, other: manifest.name }))
   }
   if (compareSemanticVersions(manifest.version, entry.version) < 0) {
-    throw new PackageRefusedError(
-      `the package served for "${entry.name}" is version ${manifest.version}, older than the listed ${entry.version}, so it was not installed`,
-    )
+    throw new PackageRefusedError(appRefusalText('older_version', { plugin: entry.name, version: manifest.version, listed: entry.version }))
   }
 }
 
@@ -80,7 +79,7 @@ function refuseUnlessManifestMatchesEntry(manifest: StoredManifest, entry: Merge
 function refuseUnlessPayloadIsEnumerated(manifest: StoredManifest, pluginId: string): void {
   const packedFiles = manifest.files
   if (!Array.isArray(packedFiles) || packedFiles.length === 0) {
-    throw new PackageRefusedError(`the signed package for "${pluginId}" lists no files, so its signature covers nothing that would be installed`)
+    throw new PackageRefusedError(appRefusalText('no_signed_files', { plugin: pluginId }))
   }
 }
 
@@ -95,7 +94,7 @@ function manifestOrRefusal(manifestBytes: Buffer, pluginId: string): StoredManif
   } catch (unreadable) {
     if (!(unreadable instanceof B3ValidationError)) throw unreadable
 
-    throw new PackageRefusedError(`the package for "${pluginId}" could not be read (${unreadable.message}), so it was not installed`)
+    throw new PackageRefusedError(appRefusalText('unreadable_package', { plugin: pluginId, problem: unreadable.message }))
   }
 }
 
@@ -122,7 +121,7 @@ export async function verifiedPackageTrust(
   if (!armoredSignature) return 'unknown'
   const tier = await signedManifestTier(manifestBytes, armoredSignature, manifest, entry, anchors, publisherKeyOf)
   if (tier === null) {
-    throw new PackageRefusedError(`the signature on the package for "${entry.name}" does not check out against any key this app trusts, so it was not installed`)
+    throw new PackageRefusedError(appRefusalText('untrusted_signature', { plugin: entry.name }))
   }
   refuseUnlessPayloadIsEnumerated(manifest, entry.name)
 

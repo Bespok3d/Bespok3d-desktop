@@ -10,7 +10,7 @@ import type { PrinterLogin, EnrollState } from '../../hooks/enrollment'
 import { useI18n } from '../../i18n/context'
 import { formatDateTime } from '../../utils/datetime'
 import { mainProcessMessage } from '../../utils/errorMessage'
-import { knownFailureKey } from '../../utils/knownFailures'
+import { knownFailureText } from '../../utils/knownFailures'
 import cx from '../../utils/cx'
 import { Modal } from '../common/overlay/Modal'
 import { Button } from '../common/Button'
@@ -183,9 +183,9 @@ interface EnrollmentBodyProps {
 
 function StartFailureWords({ startError, sshPort }: { startError: string; sshPort: number }) {
   const { t } = useI18n()
-  const messageKey = knownFailureKey(startError, sshPort)
+  const words = knownFailureText(startError, t, sshPort)
 
-  return <p className={cx('u-hint-sm', !messageKey && 'mono')}>{messageKey ? t(messageKey) : startError}</p>
+  return <p className={cx('u-hint-sm', !words && 'mono')}>{words ?? startError}</p>
 }
 
 function EnrollmentBody(props: EnrollmentBodyProps) {

@@ -3,7 +3,8 @@
 import { fileURLToPath } from 'url'
 import { describe, it, expect } from 'vitest'
 import { siblingSource } from '../../../main/sibling-source.test.helpers'
-import { failureInUserWords, knownFailureKey } from './knownFailures'
+import { makeT } from '../i18n'
+import { failureInUserWords, knownFailureKey, knownFailureText } from './knownFailures'
 import { ENROLLMENT_ALREADY_RUNNING, RESET_ACCESS_ALREADY_RUNNING } from '../../../main/ops/reset-access-busy'
 
 const U1_PREFLIGHT = fileURLToPath(new URL('../../../../../adapters/snapmaker-u1/client/enroll-steps/preflight.ts', import.meta.url))
@@ -109,5 +110,24 @@ describe('the other known failures', () => {
 
   it('give the translated sentence for a known failure', () => {
     expect(failureInUserWords('Error: Timed out while waiting for handshake', bracketedKey)).toBe('[failure.ssh_no_handshake]')
+  })
+})
+
+describe('the refusals the app wrote', () => {
+  const french = makeT('fr')
+  const refusal = 'PACKAGE_REFUSED: the adapter "u1" carries no signed manifest, so it was not loaded'
+
+  it('are told in the user language', () => {
+    expect(knownFailureText(refusal, french)).toBe(french('refusal.app.adapter_no_signed_manifest', { adapter: 'u1' }))
+    expect(failureInUserWords(refusal, french)).toBe('L\'adaptateur « u1 » ne contient pas de manifeste signé, il n\'a donc pas été chargé.')
+  })
+
+  it('are told as the refusal even when the words they quote read like another failure', () => {
+    const quotesATimeout = 'PACKAGE_REFUSED: the package for "camera" could not be read (connect ETIMEDOUT 1.2.3.4:443), so it was not installed'
+    expect(knownFailureText(quotesATimeout, french)).toBe(french('refusal.app.unreadable_package', { plugin: 'camera', problem: 'connect ETIMEDOUT 1.2.3.4:443' }))
+  })
+
+  it('leave a failure the app does not know to the caller', () => {
+    expect(knownFailureText('disk full', french)).toBeNull()
   })
 })

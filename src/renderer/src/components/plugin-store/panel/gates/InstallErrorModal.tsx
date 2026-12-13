@@ -9,7 +9,8 @@ import { BugReportModal } from '../../safety/BugReportModal'
 import { isPackageRefusal, isPlacementRefusal, placementReason, refusalReason } from './refusal'
 import { isMalformedPackage, malformedPackageDetail, type MalformedPackageDetail } from './malformed'
 import { missingSettings } from '../../../../../../main/store/missing-setting'
-import { knownFailureKey } from '../../../../utils/knownFailures'
+import { knownFailureText } from '../../../../utils/knownFailures'
+import { appRefusalInUserWords } from '../../../../utils/app-refusals'
 import { settingLabels } from '../../../../data/plugin-config'
 import { useCatalog } from '../../../../data/catalog'
 import { withoutDependencyMarker } from '../../../../../../main/store/dependency-failed'
@@ -78,7 +79,7 @@ function refusedCopy(t: Translate, plugin: Plugin, errorMsg: string): ErrorCopy 
   return {
     title: t('install_refused.title', { name: plugin.title }),
     subtitle: t('install_refused.subtitle'),
-    guidance: refusalReason(errorMsg),
+    guidance: appRefusalInUserWords(t, errorMsg) ?? refusalReason(errorMsg),
     showRetry: true,
   }
 }
@@ -95,9 +96,7 @@ function placementCopy(t: Translate, plugin: Plugin, errorMsg: string): ErrorCop
 // A failure the app knows (the printer did not answer, say) is told in its own words; any other keeps
 // the generic advice, with the raw words behind the Technical-details toggle either way.
 function failureGuidance(t: Translate, prefix: string, errorMsg: string): string {
-  const messageKey = knownFailureKey(errorMsg)
-
-  return t(messageKey ?? `${prefix}.guidance`)
+  return knownFailureText(errorMsg, t) ?? t(`${prefix}.guidance`)
 }
 
 function genericCopy(t: Translate, plugin: Plugin, kind: 'install' | 'uninstall', errorMsg: string): ErrorCopy {

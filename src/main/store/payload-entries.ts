@@ -8,6 +8,7 @@
 // need that same list, so where it lives in the archive is spelled out once.
 import AdmZip from 'adm-zip'
 import { PackageRefusedError } from './package-refused'
+import { appRefusalText } from './app-refusals'
 
 export const PAYLOAD_PREFIX = 'files/'
 
@@ -21,7 +22,7 @@ export function packageArchive(archiveBytes: Buffer, packageName: string): AdmZi
   try {
     return new AdmZip(archiveBytes)
   } catch {
-    throw new PackageRefusedError(`the package for "${packageName}" is not a readable .b3 archive, so it was not installed`)
+    throw new PackageRefusedError(appRefusalText('unreadable_archive', { plugin: packageName }))
   }
 }
 

@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import type { PluginRecoveryResult } from '@bespok3d/contract'
 import type { PrinterRecord } from '../printers'
-import { DependencyDidNotInstall, failedLogsAfter, refusalSentence, refusedAttempt } from './failed-installs'
+import { DependencyDidNotInstall, failedLogsAfter, refusalSentence, refusedAttempt, waitingOnDependencyReason } from './failed-installs'
 import { failedDependencyId } from './dependency-failed'
 import { PackageRefusedError, PLACEMENT_REFUSED_PREFIX } from './package-refused'
 import { missingSettingMessage } from './missing-setting'
@@ -94,5 +94,17 @@ describe('a dependency that did not install', () => {
 
   it('names nothing for a plugin that failed for its own reason', () => {
     expect(failedDependencyId('the printer did not answer')).toBeNull()
+  })
+})
+
+// A plugin whose dependency the catalog does not name still waited on one; the sentence says so without
+// naming a plugin it does not know.
+describe('why a plugin waiting on a dependency did not install', () => {
+  it('never names the dependency "undefined" when it does not know which one', () => {
+    expect(waitingOnDependencyReason(undefined)).not.toContain('undefined')
+  })
+
+  it('names the dependency it knows', () => {
+    expect(waitingOnDependencyReason('print-prefs-core')).toContain('"print-prefs-core"')
   })
 })

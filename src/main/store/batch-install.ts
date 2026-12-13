@@ -52,7 +52,8 @@ export function recordBatchOutcome(record: PrinterRecord, result: RecoverResult,
   const trust = trusted.map((pluginResult) => [pluginResult.pluginId, trustById.get(pluginResult.pluginId) as PackageTrust] as const)
   const logs = ok.map((pluginResult) => [pluginResult.pluginId, batchLog(pluginResult, now)] as const)
   // Only plugins present in varsByPluginId (the user-picked specs) get an applied-vars entry; an
-  // auto-added dep was sent without vars we can vouch for, same as the single-install path.
+  // auto-added dep was sent only the printer's values and its defaults, nothing the user gave, same as
+  // the single-install path.
   const withVars = ok.filter((pluginResult) => varsByPluginId.has(pluginResult.pluginId))
   const appliedVars = withVars.map((pluginResult) => [pluginResult.pluginId, varsByPluginId.get(pluginResult.pluginId) ?? {}] as const)
   const appliedAt = withVars.map((pluginResult) => [pluginResult.pluginId, new Date(now).toISOString()] as const)

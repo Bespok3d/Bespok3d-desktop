@@ -26,6 +26,7 @@ import { sendUpload } from './progress'
 import { capsOrFallback } from './record-sync'
 import { withoutFilesThePrinterHolds } from './partial-package'
 import { missingDependencyIds } from './missing-deps'
+import { specToSettle } from './batch-spec'
 import { withPrinterVars } from './printer-vars'
 import { catalogVariantOrNone } from './catalog-variant'
 import type { PackageOrigin } from './catalog-variant'
@@ -171,7 +172,9 @@ async function settleBatch(catalog: readonly MergedEntry[], specs: PluginUpdateS
   const requests = requestsWithTheirDependencies(catalog, specs, printer.serving)
   const specById = new Map(requests.map((spec) => [spec.pluginId, spec]))
   const pluginIds = orderedBatchPluginIds(catalog, requests, printer.serving)
-  const settled = await Promise.all(pluginIds.map((pluginId) => settlePackage(catalog, specById.get(pluginId) ?? { pluginId }, printer)))
+  const settled = await Promise.all(
+    pluginIds.map((pluginId) => specToSettle(catalog, specById, pluginId, printer.record).then((spec) => settlePackage(catalog, spec, printer))),
+  )
   const leftOutIds = pluginsLeftOut(requests, new Set(settled.filter(isUnsent).map((item) => item.pluginId)))
   const stillSentIds = pluginsStillSent(requests, leftOutIds)
 
@@ -246,7 +249,7 @@ async function runStoreBatch(win: BrowserWindow, printerId: string, requested: P
   // Provenance merges onto the freshly read record so a status ping that landed during the batch is kept.
   const parsed = await capsOrFallback(record, batchOkVersions(result, entryById))
   // Applied vars are recorded for the user-picked specs only, keyed off the specs (not the resolved
-  // package list, which also carries auto-added deps sent without vars).
+  // package list, which also carries auto-added deps sent with only the printer's values and defaults).
   const varsBySpecId = new Map(specs.map((spec) => [spec.pluginId, spec.vars]))
   const attemptedAt = Date.now()
   // Every plugin the printer could not install keeps its attempt, exactly as it would have installing

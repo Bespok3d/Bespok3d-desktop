@@ -331,6 +331,15 @@ describe('dependency package verification', () => {
     await installWithDependency()
     expect(vi.mocked(installPlugin).mock.calls.map((call) => call[2])).toEqual([DEP_ID, 'idle-timeout'])
   })
+
+  // A dependency sent with no settings was refused for a missing value, and a retry sent it bare again.
+  it('sends a dependency the settings the printer holds for it', async () => {
+    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
+    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => Promise.resolve(pluginId === DEP_ID ? { PREFS_PATH: '/userdata/prefs' } : null))
+    await installWithDependency()
+    const [, , dependencyId, dependencyVars] = vi.mocked(installPlugin).mock.calls[0]
+    expect([dependencyId, dependencyVars]).toEqual([DEP_ID, { PREFS_PATH: '/userdata/prefs' }])
+  })
 })
 
 // What a package carries under files/ is unpacked into a directory named for its own plugin, so two
@@ -482,6 +491,19 @@ describe('what a single install counts', () => {
 
     expect(vi.mocked(reportErrorEvent)).toHaveBeenCalledTimes(1)
     expect(vi.mocked(reportErrorEvent).mock.calls[0][1]).toBe('plugin-install')
+  })
+
+  // The plugin that waited on a dependency did not fail for a reason of its own: the kind reported is
+  // the dependency's, so a printer that refused it reads as that refusal and not as a waiting error.
+  it('says what kind of failure stopped a dependency, not that the plugin waited on it', async () => {
+    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
+    const daemonAnswer = new Error('daemon 409: {"detail":{"error":"placement"}}')
+    vi.mocked(daemonGuardMessage).mockImplementation((error) => (error === daemonAnswer ? `${PLACEMENT_REFUSED_PREFIX}no room for it` : null))
+    vi.mocked(installPlugin).mockRejectedValue(daemonAnswer)
+    await installWithDependency().catch(() => undefined)
+
+    expect(vi.mocked(reportErrorEvent)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(reportErrorEvent).mock.calls[0][0]).toBe(daemonAnswer)
   })
 
   it('says nothing about failures when the plugin installed', async () => {

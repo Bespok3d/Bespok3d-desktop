@@ -11,14 +11,11 @@ import { malformedPackageMessage } from '../../../../../../main/store/malformed-
 import { missingSettingMessage } from '../../../../../../main/store/missing-setting'
 import { dependencyFailedMessage } from '../../../../../../main/store/dependency-failed'
 import { makeT } from '../../../../i18n'
+import { literalPatternSource } from '../../../../../../main/regexp-literal'
 
 const en = makeT('en')
 
 const plugin = makePlugin({ id: 'webcam-usb', name: 'webcam-usb', title: 'USB Camera' })
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 describe('InstallErrorModal', () => {
   it('names the plugin instead of leaving a literal {name} placeholder', () => {
@@ -52,7 +49,7 @@ describe('InstallErrorModal', () => {
     const errorMsg = `Error invoking remote method 'store:install': PackageRefusedError: ${PACKAGE_REFUSED_PREFIX}the signature on the package for "webcam-usb" does not check out against any key this app trusts, so it was not installed`
     setup(<InstallErrorModal plugin={plugin} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />)
     expect(screen.getByText('USB Camera was not installed')).toBeInTheDocument()
-    expect(screen.getByText(/does not check out against any key this app trusts/)).toBeInTheDocument()
+    expect(screen.getByText(en('refusal.app.untrusted_signature', { plugin: 'webcam-usb' }))).toBeInTheDocument()
     expect(screen.queryByText('Technical details')).toBeNull()
   })
 
@@ -73,7 +70,7 @@ describe('InstallErrorModal', () => {
     expect(screen.getByText('USB Camera is packaged incorrectly')).toBeInTheDocument()
     expect(screen.queryByText('Retry')).toBeNull()
     await user.click(screen.getByText('Technical details'))
-    expect(screen.getByText(new RegExp(escapeRegExp(offending)))).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(literalPatternSource(offending)))).toBeInTheDocument()
   })
 
   // Bespok3d-desktop#77: a setting with no value read as "a problem with the plugin itself".

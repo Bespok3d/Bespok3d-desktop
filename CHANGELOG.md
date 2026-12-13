@@ -4,6 +4,16 @@
 
 ## 0.7.8-beta - unreleased
 
+### Install fixes and refusals in your language
+
+- Retrying after a plugin it needs failed now sends that plugin its own settings, so the retry can work.
+- Removing a plugin you added from a file now shows an error window when it fails. Before, nothing happened.
+- The install log names the package check in words, in every language.
+- A message about a plugin that was waiting on another one never says "undefined" any more.
+- A setting value that holds text like "{name}" is shown as it is, not filled in.
+- When the app itself refuses a package or an adapter, or the printer refuses a setting value, the
+  reason is shown in your language.
+
 ### Plugins that run as root say so
 
 A plugin whose service runs with full control of the printer now shows "Runs as root" on its

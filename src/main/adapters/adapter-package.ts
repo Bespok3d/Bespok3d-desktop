@@ -12,6 +12,7 @@ import type { PackageFileSource } from '../adapter-sandbox/sdk-handlers'
 import { isRecord } from '../is-record'
 import { fingerprintOfValidSigner, OFFICIAL_LIST_PUBLIC_KEY } from '../registry/resolve/verify'
 import { PackageRefusedError } from '../store/package-refused'
+import { appRefusalText, type AppRefusalId } from '../store/app-refusals'
 import { packageArchive } from '../store/payload-entries'
 import { provedPackageFiles } from './package-files'
 
@@ -78,13 +79,13 @@ export async function openAdapterPackage(archiveBytes: Buffer, expected: Adapter
 export function declaredAdapterVersion(archiveBytes: Buffer, adapterId: string): string {
   const manifestBytes = proofMemberBytes(readableMembers(archiveBytes, adapterId), 'manifest.json', adapterId)
   const parsed: unknown = manifestBytes ? parsedJson(manifestBytes) : null
-  if (!isRecord(parsed) || typeof parsed.version !== 'string') return refuse(adapterId, 'names no version')
+  if (!isRecord(parsed) || typeof parsed.version !== 'string') return refuse('adapter_no_version', { adapter: adapterId })
 
   return parsed.version
 }
 
-function refuse(adapterId: string, reason: string): never {
-  throw new PackageRefusedError(`the adapter "${adapterId}" ${reason}, so it was not loaded`)
+function refuse(refusalId: AppRefusalId, params: Readonly<Record<string, string>>): never {
+  throw new PackageRefusedError(appRefusalText(refusalId, params))
 }
 
 function readableMembers(archiveBytes: Buffer, adapterId: string): ArchiveMembers {
@@ -100,7 +101,7 @@ function readInArchive<Read>(read: () => Read, adapterId: string): Read {
   try {
     return read()
   } catch {
-    return refuse(adapterId, 'is not a readable .b3 archive')
+    return refuse('adapter_unreadable_archive', { adapter: adapterId })
   }
 }
 
@@ -109,7 +110,7 @@ function readInArchive<Read>(read: () => Read, adapterId: string): Read {
 function proofMemberBytes(members: ArchiveMembers, memberName: string, adapterId: string): Buffer | undefined {
   const member = members.get(memberName)
   if (!member) return undefined
-  if (member.header.size > PROOF_MAX_BYTES) return refuse(adapterId, `carries a ${memberName} too large to be one`)
+  if (member.header.size > PROOF_MAX_BYTES) return refuse('adapter_file_too_large', { adapter: adapterId, file: memberName })
 
   return readInArchive(() => member.getData(), adapterId)
 }
@@ -119,16 +120,16 @@ function proofMemberBytes(members: ArchiveMembers, memberName: string, adapterId
 async function signedManifestBytes(members: ArchiveMembers, adapterId: string, orgKey: string): Promise<Buffer> {
   const manifestBytes = proofMemberBytes(members, 'manifest.json', adapterId)
   const signature = proofMemberBytes(members, 'manifest.json.sig', adapterId)
-  if (!manifestBytes || !signature) return refuse(adapterId, 'carries no signed manifest')
+  if (!manifestBytes || !signature) return refuse('adapter_no_signed_manifest', { adapter: adapterId })
   const signer = await fingerprintOfValidSigner(manifestBytes, signature.toString('utf8'), orgKey)
-  if (signer === null) refuse(adapterId, 'is not signed by the Bespok3d key')
+  if (signer === null) refuse('adapter_not_org_signed', { adapter: adapterId })
 
   return manifestBytes
 }
 
 function adapterManifest(manifestBytes: Buffer, adapterId: string): AdapterManifest {
   const parsed: unknown = parsedJson(manifestBytes)
-  if (!isRecord(parsed)) return refuse(adapterId, 'has an unreadable manifest')
+  if (!isRecord(parsed)) return refuse('adapter_unreadable_manifest', { adapter: adapterId })
 
   return {
     id: String(parsed.name),
@@ -153,8 +154,8 @@ function isSignedFile(candidate: unknown): candidate is SignedFile {
 }
 
 function refuseUnlessExpected(manifest: AdapterManifest, expected: AdapterCopyId): void {
-  if (manifest.id !== expected.id) refuse(expected.id, `package contains "${manifest.id}" instead`)
-  if (manifest.version !== expected.version) refuse(expected.id, `package is version ${manifest.version}, not the chosen ${expected.version}`)
+  if (manifest.id !== expected.id) refuse('adapter_other_adapter', { adapter: expected.id, other: manifest.id })
+  if (manifest.version !== expected.version) refuse('adapter_other_version', { adapter: expected.id, version: manifest.version, chosen: expected.version })
 }
 
 function sha256Hex(bytes: Buffer): string {
@@ -164,7 +165,7 @@ function sha256Hex(bytes: Buffer): string {
 function refuseUnlistedMembers(manifest: AdapterManifest, members: ArchiveMembers): void {
   const listedPaths = new Set(manifest.files.map((file) => file.path))
   const unlisted = [...members.keys()].find((path) => !UNLISTED_BY_DESIGN.has(path) && !listedPaths.has(path))
-  if (unlisted !== undefined) refuse(manifest.id, `carries ${unlisted}, which its signed files list does not name`)
+  if (unlisted !== undefined) refuse('adapter_unlisted_file', { adapter: manifest.id, file: unlisted })
 }
 
 // Only after the proof and the files list passed, so nothing unproved is inflated.
@@ -177,7 +178,7 @@ function listedMemberBytes(manifest: AdapterManifest, members: ArchiveMembers): 
 function refuseUnlessFilesMatch(manifest: AdapterManifest, members: Map<string, Buffer>): void {
   const listed = new Map(manifest.files.map((file) => [file.path, file.sha256]))
   const mismatched = [...listed].find(([path, sha256]) => !isMemberWithHash(members, path, sha256))
-  if (mismatched !== undefined) refuse(manifest.id, `file ${mismatched[0]} does not match its signed sha256`)
+  if (mismatched !== undefined) refuse('adapter_file_mismatch', { adapter: manifest.id, file: mismatched[0] })
 }
 
 function isMemberWithHash(members: Map<string, Buffer>, path: string, sha256: string): boolean {
@@ -189,20 +190,20 @@ function isMemberWithHash(members: Map<string, Buffer>, path: string, sha256: st
 // The rules the adapters repo also checks on every pull request come from the SDK, so both agree.
 function sdkCheckedManifest(manifest: AdapterManifest): CheckedAdapterManifest {
   const check = checkAdapterManifest(manifest.fields)
-  if ('problem' in check) return refuse(manifest.id, check.problem)
+  if ('problem' in check) return refuse('adapter_rejected', { adapter: manifest.id, problem: check.problem })
 
   return check.checked
 }
 
 function clientSourceOf(adapterId: string, clientPath: string, members: Map<string, Buffer>): string {
   const clientBytes = members.get(clientPath)
-  if (!clientBytes) return refuse(adapterId, 'names no client bundle in its files')
+  if (!clientBytes) return refuse('adapter_no_client', { adapter: adapterId })
 
   return clientBytes.toString('utf8')
 }
 
 function adapterDescription(manifest: AdapterManifest, metadata: AdapterMetadata): AdapterDescription {
-  if (typeof manifest.title !== 'string' || typeof manifest.fingerprint !== 'string') return refuse(manifest.id, 'carries no title or fingerprint')
+  if (typeof manifest.title !== 'string' || typeof manifest.fingerprint !== 'string') return refuse('adapter_no_title', { adapter: manifest.id })
 
   return { title: manifest.title, fingerprint: manifest.fingerprint, metadata }
 }

@@ -603,6 +603,17 @@ describe('a batch sends the dependencies it worked out for itself, not only the 
     expect(pluginIdsSentToThePrinter()).toContain('print-prefs-core')
   })
 
+  // A dependency the window never asked for has no settings of its own in the request. Sent bare, one
+  // refused for a missing value was refused the same way on every retry.
+  it('sends a dependency it worked out for itself the settings the printer holds for it', async () => {
+    stubBatchWhereTheUpdateNeedsPrefs({ installedIds: [] })
+    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => Promise.resolve(pluginId === 'print-prefs-core' ? { PREFS_PATH: '/userdata/prefs' } : null))
+    await updateBatch()
+    const [firstCall] = vi.mocked(updateBatchPackages).mock.calls
+    const sentDependency = firstCall?.[1].find((sent) => sent.pluginId === 'print-prefs-core')
+    expect(sentDependency?.vars).toEqual({ PREFS_PATH: '/userdata/prefs' })
+  })
+
   it('leaves out a dependency the printer already runs', async () => {
     stubBatchWhereTheUpdateNeedsPrefs({ installedIds: ['print-prefs-core'], deactivatedIds: [] })
     await updateBatch()

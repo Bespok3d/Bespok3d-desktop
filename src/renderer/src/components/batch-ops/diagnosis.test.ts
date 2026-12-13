@@ -29,6 +29,13 @@ describe('diagnosisText', () => {
     expect(diagnosisText(en, 'not installed')).toBe(en('diagnosis.not_installed'))
   })
 
+  it('says a refusal the app wrote for a plugin of the batch in the user language', () => {
+    const french = makeT('fr')
+    const refusal = 'the package for "camera" is not a readable .b3 archive, so it was not installed'
+
+    expect(diagnosisText(french, refusal)).toBe('Le paquet de « camera » n\'est pas un paquet Bespok3d lisible, il n\'a donc pas été installé.')
+  })
+
   it('keeps a reason it does not know as the printer wrote it', () => {
     expect(diagnosisText(en, 'install error: OSError: disk full')).toBe('install error: OSError: disk full')
   })

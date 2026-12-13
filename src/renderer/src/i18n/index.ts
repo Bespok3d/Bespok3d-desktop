@@ -60,9 +60,9 @@ export function makeT(localeCode: string, customDict?: Record<string, string>): 
 export function interpolate(template: string, params?: Record<string, string | number>): string {
   if (!params) return template
 
-  return Object.entries(params).reduce(
-    (acc, [paramKey, paramVal]) => acc.split(`{${paramKey}}`).join(String(paramVal)),
-    template
+  // One pass over the template: a value that itself holds "{name}" is inserted as is, never filled in.
+  return template.replace(/\{(\w+)\}/g, (placeholder: string, paramKey: string) =>
+    Object.hasOwn(params, paramKey) ? String(params[paramKey]) : placeholder
   )
 }
 

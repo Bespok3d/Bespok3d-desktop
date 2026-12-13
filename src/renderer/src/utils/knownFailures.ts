@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { DAEMON_PORT, STANDARD_SSH_PORT } from '../../../main/printers/ports'
 import { ENROLLMENT_ALREADY_RUNNING, RESET_ACCESS_ALREADY_RUNNING } from '../../../main/ops/reset-access-busy'
+import { literalPatternSource } from '../../../main/regexp-literal'
+import type { TFunction } from '../i18n'
+import { appRefusalInUserWords } from './app-refusals'
 
 // Some failures arrive in words written for programmers: the U1 adapter's own English refusal, the SSH
 // library's, the operating system's. The app answers each one it knows in the owner's language, with
@@ -12,7 +15,7 @@ interface KnownFailure {
 }
 
 function wordForWord(rawWords: string): RegExp {
-  return new RegExp(rawWords.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  return new RegExp(literalPatternSource(rawWords))
 }
 
 // The port is the address's last group, so an IPv6 group that reads like a port number never matches.
@@ -54,9 +57,17 @@ export function knownFailureKey(rawFailure: string, sshPort: number = STANDARD_S
   return knownFailuresOn(sshPort).find((failure) => failure.rawWords.test(rawFailure))?.messageKey ?? null
 }
 
-// The sentence a user reads for a failure: the app's own when it knows the failure, the raw words when not.
-export function failureInUserWords(rawFailure: string, translate: (messageKey: string) => string, sshPort?: number): string {
+// The app's own sentence for a failure it knows, a refusal it wrote included; null when it knows none.
+// A refusal is read first: the words it quotes (a download that timed out) are not the failure itself.
+export function knownFailureText(rawFailure: string, translate: TFunction, sshPort?: number): string | null {
   const messageKey = knownFailureKey(rawFailure, sshPort)
+  const refusal = appRefusalInUserWords(translate, rawFailure)
+  if (refusal) return refusal
 
-  return messageKey ? translate(messageKey) : rawFailure
+  return messageKey ? translate(messageKey) : null
+}
+
+// The sentence a user reads for a failure: the app's own when it knows the failure, the raw words when not.
+export function failureInUserWords(rawFailure: string, translate: TFunction, sshPort?: number): string {
+  return knownFailureText(rawFailure, translate, sshPort) ?? rawFailure
 }

@@ -33,6 +33,8 @@ export function refusedAttempt(pluginId: string, reason: string): PluginRecovery
 // A plugin that was only waiting on another plugin did not install for its own sake: it never got its
 // turn. Worded apart from a refusal on purpose, so the user can tell which plugin is the actual problem.
 export function waitingOnDependencyReason(dependencyId: string | undefined): string {
+  if (!dependencyId) return 'not installed because a plugin it needs was not installed either'
+
   return `not installed because "${dependencyId}", which it needs, was not installed either`
 }
 
@@ -43,10 +45,18 @@ export function waitingOnDependencyReason(dependencyId: string | undefined): str
 export class DependencyDidNotInstall extends Error {
   readonly dependencyId: string
 
-  constructor(dependencyId: string, cause: unknown) {
-    super(dependencyFailedMessage(dependencyId, errorMessage(cause)))
+  // The refusal is the dependency's failure in words the user reads; the cause is the error as it came,
+  // kept so the kind of failure reported is the printer's own answer.
+  constructor(dependencyId: string, refusal: unknown, cause: unknown = refusal) {
+    super(dependencyFailedMessage(dependencyId, errorMessage(refusal)), { cause })
     this.dependencyId = dependencyId
   }
+}
+
+// The error that actually stopped the install: for a plugin that only waited on a dependency, the
+// dependency's own error, so the kind of failure reported is what went wrong and not the waiting.
+export function ownFailure(error: unknown): unknown {
+  return error instanceof DependencyDidNotInstall ? error.cause : error
 }
 
 // Why THIS plugin did not install: the dependency it was waiting on, or its own refusal.

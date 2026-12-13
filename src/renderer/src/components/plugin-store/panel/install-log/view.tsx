@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useI18n } from '../../../../i18n/context'
 import cx from '../../../../utils/cx'
+import { appWrittenRefusalInUserWords } from '../../../../utils/app-refusals'
 import { IconCheckCircle, IconAlert, IconChevron } from '../../../../design-system/icons'
 
 const PHASE_LABELS: Record<string, string> = {
@@ -13,6 +14,7 @@ const PHASE_LABELS: Record<string, string> = {
   patches: 'install.phase.patches',
   ownership: 'install.phase.ownership',
   start: 'install.phase.start',
+  verify: 'install.phase.verify',
 }
 
 function PhaseIcon({ ok }: { ok: boolean }) {
@@ -24,6 +26,7 @@ function PhaseIcon({ ok }: { ok: boolean }) {
 function LogItem({ item, itemKey, expanded, onToggle }: {
   item: InstallLogItem; itemKey: string; expanded: boolean; onToggle: (key: string) => void
 }) {
+  const { t } = useI18n()
   const hasOutput = item.output.trim().length > 0
 
   return (
@@ -39,7 +42,7 @@ function LogItem({ item, itemKey, expanded, onToggle }: {
           <IconChevron size={10} style={{ transform: expanded ? 'rotate(180deg)' : undefined, flexShrink: 0 }} />
         )}
       </button>
-      {expanded && <pre className="log-item-output">{item.output}</pre>}
+      {expanded && <pre className="log-item-output">{appWrittenRefusalInUserWords(t, item.output) ?? item.output}</pre>}
     </div>
   )
 }

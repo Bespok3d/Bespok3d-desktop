@@ -17,7 +17,7 @@ import { MALFORMED_PACKAGE_PREFIX } from './malformed-package'
 import { verifiedPackageTrustOrDiscard } from './package-check'
 import { assertManifestFitsPrinter, assertSentBuildFitsPrinter, sentManifestOrDiscard } from './sent-build-floors'
 import { withoutFilesThePrinterHolds } from './partial-package'
-import { DependencyDidNotInstall, failedLogsAfter, refusedAttempt, whyItDidNotInstall } from './failed-installs'
+import { DependencyDidNotInstall, failedLogsAfter, ownFailure, refusedAttempt, whyItDidNotInstall } from './failed-installs'
 import { watchInstallProgress, installPhaseMessage } from '../daemon-client/feeds/install-progress'
 import { daemonGuardMessage } from '../daemon-client/guard'
 import { sendProgress, sendUpload } from './progress'
@@ -58,7 +58,7 @@ async function checkedDependency(record: PrinterRecord, depEntry: MergedEntry): 
 function dependencyDidNotInstall(printerId: string, depId: string, error: unknown): never {
   const failure = namedRefusal(error)
   recordFailedInstall(printerId, depId, failure)
-  throw new DependencyDidNotInstall(depId, failure)
+  throw new DependencyDidNotInstall(depId, failure, error)
 }
 
 // The dependency's package as it goes up: downloaded, verified like any other, and without the files
@@ -68,6 +68,16 @@ async function verifiedDependencyUpload(record: PrinterRecord, depEntry: MergedE
   await verifiedPackageTrustOrDiscard(depArchive, depEntry)
 
   return withoutFilesThePrinterHolds(record, depEntry.name, depArchive)
+}
+
+// A dependency carries the settings the printer holds for it and the defaults it declares, the way the
+// plugin the user picked does. Sent bare, a dependency refused for a missing value was refused the same
+// way on every retry.
+async function installDependency(record: PrinterRecord, depUpload: Buffer, depEntry: MergedEntry): Promise<InstallLog> {
+  const dependencyRequest: { pluginId: string; vars?: Record<string, string> } = { pluginId: depEntry.name }
+  const { vars } = await withPrinterVars(record, dependencyRequest, depEntry)
+
+  return installPlugin(record, depUpload, depEntry.name, vars)
 }
 
 // Deps install one at a time, in order (a dependency must be on the printer before the plugin that
@@ -88,7 +98,7 @@ async function installDepsInOrder(
   // to install, and a refusal here aborts the whole install before anything of the plugin itself lands.
   // Its download is part of that attempt: a dependency that could not be fetched did not install either.
   await verifiedDependencyUpload(record, depEntry)
-    .then((depUpload) => installPlugin(record, depUpload, depId))
+    .then((depUpload) => installDependency(record, depUpload, depEntry))
     .catch((error) => dependencyDidNotInstall(record.id, depId, error))
 
   return installDepsInOrder(win, record, pluginId, rest)
@@ -266,7 +276,7 @@ export function installGuarded(
     recordFailedInstall(printerId, pluginId, failure)
     // An install the user asked for did not land. The kind of failure only: the message names the
     // plugin, the printer, and sometimes a path on the printer's own filesystem.
-    reportErrorEvent(error, 'plugin-install')
+    reportErrorEvent(ownFailure(error), 'plugin-install')
     throw failure
   })
 }
