@@ -1,11 +1,17 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react'
-import type { ReactNode } from 'react'
-import cx from '../../../utils/cx'
+import type { ComponentType, ReactNode } from 'react'
 import { useI18n } from '../../../i18n/context'
 import { Modal } from './Modal'
 import { Button } from '../Button'
+import { IconAlert, IconInfo, IconTrash } from '../../../design-system/icons'
+import type { IconProps } from '../../../design-system/icons'
+import { Disclosure } from '../content/Disclosure'
+
+export type ConfirmTone = 'warn' | 'err' | 'info'
+
+const TONE_ICON: Record<ConfirmTone, ComponentType<IconProps>> = { warn: IconAlert, err: IconTrash, info: IconInfo }
 
 export interface ConfirmActionDialogProps {
   title: string
@@ -13,6 +19,9 @@ export interface ConfirmActionDialogProps {
   detail: string
   confirmLabel: string
   danger?: boolean
+  // The mark in the head. A danger dialog reads as an error, any other as information, unless told.
+  tone?: ConfirmTone
+  icon?: ComponentType<IconProps>
   suppressKey?: string
   // Extra controls rendered above the action buttons (e.g. an opt-in toggle that changes what the
   // confirm does). The caller owns the control's state and reads it in onConfirm.
@@ -40,32 +49,21 @@ export function shouldSkipConfirm(suppressKey: string | undefined): boolean {
   return localStorage.getItem(suppressKey) === 'true'
 }
 
-export function ConfirmActionDialog({ title, summary, detail, confirmLabel, danger, suppressKey, extra, busy, onConfirm, onCancel }: ConfirmActionDialogProps) {
+export function ConfirmActionDialog({ title, summary, detail, confirmLabel, danger, tone, icon, suppressKey, extra, busy, onConfirm, onCancel }: ConfirmActionDialogProps) {
   const { t } = useI18n()
-  const [detailOpen, setDetailOpen] = useState(false)
   const [suppressed, setSuppressed] = useSuppress(suppressKey)
+  const shownTone = tone ?? (danger ? 'err' : 'info')
+  const ToneIcon = icon ?? TONE_ICON[shownTone]
 
   return (
-    <Modal onClose={onCancel}>
+    <Modal onClose={onCancel} surfaceClassName="modal modal-sm">
       <div className="modal-head">
-        <h2 className="dialog-title">{title}</h2>
-        <p className="dialog-subtitle">
-          {summary}
-          {' '}
-          <button
-            className={cx('explainer-toggle', 'dialog-detail-toggle', detailOpen && 'open')}
-            onClick={() => setDetailOpen((prev) => !prev)}
-          >
-            <span className="dialog-detail-caret">▸</span>
-          </button>
-        </p>
-        {detailOpen && (
-          <p className="dialog-detail">
-            {detail}
-          </p>
-        )}
+        <span className="modal-icon" data-tone={shownTone}><ToneIcon size={18} /></span>
+        <h3 className="modal-title">{title}</h3>
       </div>
-      <div className="dialog-body">
+      <div className="modal-scroll">
+        <p>{summary}</p>
+        <Disclosure label={t('btn.details')}><p className="ink-3 small">{detail}</p></Disclosure>
         {extra}
         {suppressKey && (
           <label className="dialog-suppress">
@@ -73,10 +71,10 @@ export function ConfirmActionDialog({ title, summary, detail, confirmLabel, dang
             {t('btn.dont_show_again')}
           </label>
         )}
-        <div className="dialog-actions">
-          <Button variant="outline" size="sm" onClick={onCancel}>{t('btn.cancel')}</Button>
-          <Button variant={danger ? 'danger' : 'primary'} size="sm" busy={busy} onClick={onConfirm}>{confirmLabel}</Button>
-        </div>
+      </div>
+      <div className="modal-foot">
+        <Button variant="ghost" onClick={onCancel}>{t('btn.cancel')}</Button>
+        <Button variant={danger ? 'danger' : 'primary'} disabled={busy} aria-busy={busy || undefined} onClick={onConfirm}>{confirmLabel}</Button>
       </div>
     </Modal>
   )

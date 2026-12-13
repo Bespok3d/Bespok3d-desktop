@@ -1,5 +1,6 @@
 {
   "header.rescan": "重新扫描",
+  "status.queued": "已排队",
   "header.settings": "设置",
   "header.add_printer": "添加打印机",
   "header.scan_network": "扫描网络 (mDNS)",

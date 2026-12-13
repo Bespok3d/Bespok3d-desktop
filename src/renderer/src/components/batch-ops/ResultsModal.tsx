@@ -8,6 +8,7 @@ import { Explainer } from '../common/content/Explainer'
 import { Button } from '../common/Button'
 import { useClipboard } from '../common/hooks/useClipboard'
 import { BatchReportModal } from './ReportModal'
+import { ResultRow, type ResultRowStatus } from './ResultRow'
 import { buildBatchReport } from './report-text'
 import { diagnosisText, NOT_INSTALLED_REASON } from './diagnosis'
 import { PRINTER_SETUP_ROW, isSetupRepairOnly } from './setup-repair'
@@ -16,12 +17,9 @@ import './batch-ops.css'
 import type { BatchVariant } from './variant'
 import type { RecoveryRestart } from './recover-op'
 
-type RowStatus = 'ok' | 'skipped' | 'failed'
+const ROW_ICON: Record<ResultRowStatus, string> = { ok: '✓', skipped: '−', failed: '✕' }
 
-const ROW_ICON: Record<RowStatus, string> = { ok: '✓', skipped: '−', failed: '✕' }
-const ROW_COLOR: Record<RowStatus, string> = { ok: 'var(--green)', skipped: 'var(--ink-3)', failed: 'var(--red)' }
-
-function rowStatus(ok: boolean, skipped: boolean): RowStatus {
+function rowStatus(ok: boolean, skipped: boolean): ResultRowStatus {
   if (ok) return 'ok'
 
   return skipped ? 'skipped' : 'failed'
@@ -33,13 +31,13 @@ function rowStatus(ok: boolean, skipped: boolean): RowStatus {
 // supplies.
 function BatchWarningRow({ brief, detail, action }: { brief: string; detail: string; action?: ReactNode }) {
   return (
-    <div className="recovery-row warn">
+    <li className="batch-row recovery-row warn">
       <span aria-hidden className="recovery-warn-icon">⚠</span>
       <span className="u-flex-1">
         <Explainer brief={brief} detail={detail} />
       </span>
       {action}
-    </div>
+    </li>
   )
 }
 
@@ -79,18 +77,16 @@ function RecoveryResultItem({ result, onOpenPluginPage }: { result: PluginRecove
   // A plugin a safety fixer disabled is highlighted so it stands out from the routine rows.
   if (autoDeactivated) {
     return (
-      <div className="recovery-row warn">
+      <li className="batch-row recovery-row warn">
         <span aria-hidden className="recovery-warn-icon">⚠</span>
         <Explainer brief={diagnosisText(t, reason)} detail={diagnosisText(t, fixDetail || reason)} />
-      </div>
+      </li>
     )
   }
   if (changedFiles && changedFiles.length > 0) {
     return <ChangedFilesRow pluginId={pluginId} onReinstall={() => onOpenPluginPage(pluginId)} />
   }
   const status = rowStatus(ok, skipped)
-  const icon = ROW_ICON[status]
-  const iconColor = ROW_COLOR[status]
   // The printer's own setup is not a plugin: it has no page to open. Its cross already says it was not
   // put right, and the printer's reason for it is internal wording in English, so the row shows no reason.
   const isSetupRow = pluginId === PRINTER_SETUP_ROW
@@ -98,23 +94,17 @@ function RecoveryResultItem({ result, onOpenPluginPage }: { result: PluginRecove
   // says nothing and needs nothing: there is nothing for the user to put right.
   const needsPuttingRight = !ok && Boolean(reason) && !isSetupRow
   const wasNotInstalled = skipped && reason === NOT_INSTALLED_REASON
+  const showReason = needsPuttingRight || wasNotInstalled
 
   return (
-    <div className="recovery-row">
-      <span style={{ color: iconColor, fontWeight: 600, width: 16 }}>{icon}</span>
-      <span className="u-flex-1">{isSetupRow ? t('recovery_results.setup_row') : pluginId}</span>
-      {(needsPuttingRight || wasNotInstalled) && (
-        <span className="u-hint">{diagnosisText(t, reason)}</span>
-      )}
-      {/* A plugin that did not go through is a dead end in this list: the batch is over and it will not
-          be retried. Its own page is where installing it resolves what it is missing, so that is the way
-          out offered here, rather than leaving the user with a failed row and a Close button. A plugin
-          the printer left out because something it needs is not there is the same dead end as one that
-          failed outright, and its page is the same way out: it is where that missing plugin is fetched. */}
-      {needsPuttingRight && (
-        <Button variant="outline" size="sm" onClick={() => onOpenPluginPage(pluginId)}>{t('btn.fix')}</Button>
-      )}
-    </div>
+    <ResultRow
+      className="recovery-row"
+      status={status}
+      leading={<span aria-hidden>{ROW_ICON[status]}</span>}
+      title={isSetupRow ? t('recovery_results.setup_row') : pluginId}
+      message={showReason ? diagnosisText(t, reason) : undefined}
+      action={needsPuttingRight ? <Button variant="outline" size="sm" onClick={() => onOpenPluginPage(pluginId)}>{t('btn.fix')}</Button> : undefined}
+    />
   )
 }
 
@@ -181,14 +171,14 @@ export function OtaRecoveryResultsModal({ results, onOpenPlugin, onClose, varian
     <BatchReportModal title={title} summary={summary} summaryTone={allWentWell ? 'ok' : 'bad'} size="size-md" action={reportAction} onClose={onClose}>
       {printerName && <p className="u-hint">{t('recovery_results.printer', { printer: printerName })}</p>}
       {restartHint && <p className="u-hint">{t(restartHint)}</p>}
-      <div className="recovery-list">
+      <ul className="batch-list">
         {results.manifestWarnings?.map((warning) => (
           <UnreadablePluginRow key={warning.plugin} warning={warning} />
         ))}
         {results.results.map((pluginResult) => (
           <RecoveryResultItem key={pluginResult.pluginId} result={pluginResult} onOpenPluginPage={openItsOwnPage} />
         ))}
-      </div>
+      </ul>
     </BatchReportModal>
   )
 }

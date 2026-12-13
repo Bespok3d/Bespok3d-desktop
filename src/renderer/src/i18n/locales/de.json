@@ -1,5 +1,6 @@
 {
   "header.rescan": "Neu suchen",
+  "status.queued": "In Warteschlange",
   "header.settings": "Einstellungen",
   "header.add_printer": "Drucker hinzufügen",
   "header.scan_network": "Netzwerk durchsuchen (mDNS)",

@@ -24,13 +24,15 @@ function glyphFor(trust: TrustTier) {
   return IconShield
 }
 
+const TRUST_LEVEL: Record<TrustTier, number> = { failed: 0, unknown: 0, any: 1, community: 2, project: 3, manufacturer: 4 }
+
 export function TrustPill({ trust, icon, full, title }: TrustPillProps) {
   const { t } = useI18n()
   const ShieldIcon = glyphFor(trust)
   const label = t(full ? `trust.${trust}.full` : `trust.${trust}`)
 
   return (
-    <span className="trust-pill" data-trust={trust} title={title}>
+    <span className="trust-pill" data-trust={trust} data-level={TRUST_LEVEL[trust]} title={title}>
       {icon && <ShieldIcon size={11} />}{label}
     </span>
   )

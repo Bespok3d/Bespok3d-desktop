@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ReleaseChannel } from '../../../../data/types'
 import { useI18n } from '../../../../i18n/context'
+import cx from '../../../../utils/cx'
 import { Button } from '../../../common/Button'
-import { Segmented } from '../../../common/Segmented'
 import { ChannelMark } from '../../../common/badges/ChannelMark'
 import { followChoices } from './rows'
 
@@ -17,30 +17,36 @@ interface ChannelFollowProps {
   onReset?: () => void
 }
 
-// The mark sits beside the channel name, so it is hidden from screen readers to avoid reading the name twice.
 // A switched-off channel shows only because the plugin still follows it, so it cannot be picked again.
-function followOption(channel: ReleaseChannel, channelName: string, switchedOff: boolean) {
-  return { value: channel, label: channelName, disabled: switchedOff, icon: <span aria-hidden="true"><ChannelMark channel={channel} size="sm" /></span> }
+function FollowButton({ channel, following, switchedOff, onFollow }: { channel: ReleaseChannel; following: boolean; switchedOff: boolean; onFollow?: (channel: ReleaseChannel) => void }) {
+  const { t } = useI18n()
+
+  return (
+    <button type="button" role="radio" aria-checked={following} aria-label={t(`chan.${channel}`)} disabled={switchedOff} className={cx('seg-btn', following && 'active')} onClick={() => onFollow?.(channel)}>
+      <ChannelMark channel={channel} size="sm" />
+    </button>
+  )
 }
 
 // Which channel this plugin follows, a picker to change it for this plugin only, and the way back to the
 // user's default.
 export function ChannelFollow({ ceiling, disabledChannels, overridden, onFollow, onReset }: ChannelFollowProps) {
   const { t } = useI18n()
-  const options = followChoices(disabledChannels, ceiling).map((channel) => followOption(channel, t(`chan.${channel}`), disabledChannels.includes(channel)))
 
   return (
     <div className="channel-follow">
       <div className="channel-follow-text">
-        <span className="channel-follow-label">{t('panel.follow.label', { channel: t(`chan.${ceiling}`) })}</span>
-        <span className="channel-follow-hint">{t(overridden ? 'panel.follow.override_hint' : 'panel.follow.default_hint')}</span>
+        <span>{t('panel.follow.label', { channel: t(`chan.${ceiling}`) })}</span>
+        <span className="ink-3 small">{t(overridden ? 'panel.follow.override_hint' : 'panel.follow.default_hint')}</span>
       </div>
       {onFollow && (
-        <div role="group" aria-label={t('panel.follow.picker')}>
-          <Segmented value={ceiling} options={options} onChange={onFollow} />
+        <div className="seg" role="radiogroup" aria-label={t('panel.follow.picker')}>
+          {followChoices(disabledChannels, ceiling).map((channel) => (
+            <FollowButton key={channel} channel={channel} following={channel === ceiling} switchedOff={disabledChannels.includes(channel)} onFollow={onFollow} />
+          ))}
         </div>
       )}
-      {overridden && onReset && <Button variant="ghost" size="sm" onClick={onReset}>{t('panel.follow.reset')}</Button>}
+      {overridden && onReset && <Button variant="ghost" size="sm" className="btn-link" onClick={onReset}>{t('panel.follow.reset')}</Button>}
     </div>
   )
 }

@@ -33,12 +33,12 @@ export function VersionsSection({ sources, allSources, selectedKey, installed, p
   const { t } = useI18n()
 
   return (
-    <section className="panel-sources">
+    <section className="panel-section">
       <div className="panel-section-head">
-        <span className="panel-sources-title">{t('panel.versions.title')}</span>
+        <h4 className="panel-section-title">{t('panel.versions.title')}</h4>
         {headAction}
       </div>
-      <div className="panel-sources-hint">{t('panel.versions.hint')}</div>
+      <p className="ink-3 small">{t('panel.versions.hint')}</p>
       {children}
       {showsOnPrinterRow(allSources, installed) && installed.installedVersion && (
         <OnPrinterRow version={installed.installedVersion} channel={installed.installedChannel} sourceLabel={installedListLabel(allSources, installed)} />

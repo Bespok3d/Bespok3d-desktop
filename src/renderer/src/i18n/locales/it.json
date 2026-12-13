@@ -1,5 +1,6 @@
 {
   "header.rescan": "Riscansiona",
+  "status.queued": "In coda",
   "header.settings": "Impostazioni",
   "header.add_printer": "Aggiungi stampante",
   "header.scan_network": "Scansiona la rete (mDNS)",

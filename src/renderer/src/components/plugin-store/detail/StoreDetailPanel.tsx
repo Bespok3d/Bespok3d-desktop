@@ -69,7 +69,6 @@ interface DetailPanelInputs {
   savedPluginVars?: Record<string, string>
   onSaveVars?: (save: PluginVarsSave) => void
   scopeFor?: (field: PluginConfigField) => ScopeChoice
-  onOperationDone: (ids: string[], pluginId: string, action: 'install' | 'uninstall', log?: InstallLog) => void
   history?: PluginHistoryEntry[]
   catalogPlugins: Plugin[]
   tabRequest: TabRequest | null
@@ -79,7 +78,7 @@ interface DetailPanelInputs {
 
 // The open plugin's detail modal, driven by the panelPlugin/tabRequest state PluginStore owns. hasUpdate
 // + the channel props are all resolved through the user's stability ceiling.
-export function StoreDetailPanel({ plugin, printer, view, channelPrefs, printActive, blockedActions, savedPluginVars, onSaveVars, scopeFor, onOperationDone, history, catalogPlugins, tabRequest, onSelectPlugin, onTabRequest }: DetailPanelInputs) {
+export function StoreDetailPanel({ plugin, printer, view, channelPrefs, printActive, blockedActions, savedPluginVars, onSaveVars, scopeFor, history, catalogPlugins, tabRequest, onSelectPlugin, onTabRequest }: DetailPanelInputs) {
   const { primary, disabledChannels, prefs, ceilingFor, setPref, clearPref } = channelPrefs
   const autoUpdates = useAutoUpdatePlugins()
   const installedVersion = view.installedVersions[plugin.id]
@@ -106,7 +105,7 @@ export function StoreDetailPanel({ plugin, printer, view, channelPrefs, printAct
         allInstalledIds={view.installedIds}
         savedPluginVars={savedPluginVars} onSaveVars={onSaveVars} scopeFor={scopeFor}
         appliedVars={printer?.appliedPluginVars?.[plugin.id]} appliedVarsAt={printer?.appliedPluginVarsAt?.[plugin.id]}
-        onClose={() => onSelectPlugin(null)} onOperationDone={onOperationDone} history={history}
+        onClose={() => onSelectPlugin(null)} history={history}
         installedLog={printer?.installLogs?.[plugin.id]}
       />
     </B3dRefProvider>

@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import type { Plugin, PluginSource, ReleaseChannel } from '../../../../data/types'
 import { useI18n } from '../../../../i18n/context'
-import { effectiveVariant } from '../../../../data/channels'
 import { Button } from '../../../common/Button'
+import { effectiveVariant } from '../../../../data/channels'
 import { sourceKey } from '../tabs/sources'
 import { ChannelFollow } from './ChannelFollow'
 import { ChannelChips } from './ChannelChips'
@@ -67,7 +67,7 @@ function ShowAllToggle({ rows }: { rows: VersionRows }) {
   if (rows.hiddenCount === 0) return null
 
   return (
-    <Button variant="ghost" size="sm" aria-pressed={rows.showAll} onClick={rows.toggleShowAll}>
+    <Button variant="ghost" size="sm" className="btn-link" aria-pressed={rows.showAll} onClick={rows.toggleShowAll}>
       {rows.showAll ? t('panel.versions.hide_off') : t('panel.versions.show_all', { count: rows.hiddenCount })}
     </Button>
   )
@@ -89,7 +89,7 @@ export function VersionsTab({ plugin, selectedKey, installed, ceiling, primaryCh
   }
 
   return (
-    <div className="panel-versions">
+    <div className="panel-section-stack">
       {pick && <InstallPick pick={pick} />}
       <ChannelFollow
         ceiling={ceiling} disabledChannels={disabledChannels} overridden={channelOverride !== undefined}

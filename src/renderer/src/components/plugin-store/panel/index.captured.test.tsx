@@ -30,12 +30,12 @@ function renderPanel(plugin = makePlugin({ id: 'oe', log: {} }), initialTab?: st
 describe('PluginPanel captured tab', () => {
   it('shows the Captured tab for an installed plugin that declares a log', () => {
     renderPanel()
-    expect(screen.getByRole('button', { name: en('store.tab_captured') })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: en('store.tab_captured') })).toBeInTheDocument()
   })
 
   it('hides the Captured tab when the plugin declares no log', () => {
     renderPanel(makePlugin({ id: 'plain' }))
-    expect(screen.queryByRole('button', { name: en('store.tab_captured') })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: en('store.tab_captured') })).not.toBeInTheDocument()
   })
 
   it('opens directly on the Captured output tab when initialTab requests it', () => {
@@ -45,7 +45,7 @@ describe('PluginPanel captured tab', () => {
 
   it('renders a live-captured URL with copy and open-in-browser actions', async () => {
     const { user, emit, b3d } = renderPanel()
-    await user.click(screen.getByRole('button', { name: en('store.tab_captured') }))
+    await user.click(screen.getByRole('tab', { name: en('store.tab_captured') }))
     act(() =>
       emit.pluginLog({
         printerId: 'printer-1',

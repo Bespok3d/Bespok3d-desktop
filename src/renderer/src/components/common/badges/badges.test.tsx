@@ -49,7 +49,8 @@ describe('StatusPill', () => {
   it('renders the status-pill class and the localized status label', () => {
     const { container } = renderPill(<StatusPill status="installed" />)
     const pill = container.querySelector('span.status-pill')
-    expect(pill).toHaveClass('installed')
+    expect(pill).toHaveAttribute('data-tone', 'ok')
+    expect(pill?.querySelector('.status-dot')).not.toBeNull()
     expect(pill?.textContent).toBe('Installed')
   })
 })

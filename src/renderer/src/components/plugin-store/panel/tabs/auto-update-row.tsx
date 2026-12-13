@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useI18n } from '../../../../i18n/context'
-import { SettingRow } from '../../../common/SettingRow'
 import { Toggle } from '../../../common/Toggle'
 
 // The per-plugin "Update automatically" switch. It only records the choice; the updates themselves
@@ -10,11 +9,12 @@ export function AutoUpdateRow({ on, onChange }: { on: boolean; onChange: (on: bo
   const { t } = useI18n()
 
   return (
-    <SettingRow
-      className="auto-update-row"
-      label={t('panel.auto.label')}
-      hint={t('panel.auto.hint')}
-      controls={<Toggle on={on} onChange={onChange} ariaLabel={t('panel.auto.label')} />}
-    />
+    <div className="settings-row panel-auto">
+      <div className="settings-row-text">
+        <span className="settings-row-label">{t('panel.auto.label')}</span>
+        <span className="settings-row-hint">{t('panel.auto.hint')}</span>
+      </div>
+      <Toggle on={on} onChange={onChange} ariaLabel={t('panel.auto.label')} />
+    </div>
   )
 }

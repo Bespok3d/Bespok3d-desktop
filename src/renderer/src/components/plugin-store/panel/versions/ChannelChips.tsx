@@ -4,6 +4,7 @@ import type { ReleaseChannel } from '../../../../data/types'
 import { useI18n } from '../../../../i18n/context'
 import { allowsChannel } from '../../../../data/channels'
 import { ChannelMark } from '../../../common/badges/ChannelMark'
+import cx from '../../../../utils/cx'
 import { FilterChip } from '../../../common/FilterChip'
 import type { ChannelFilter } from './rows'
 
@@ -21,11 +22,11 @@ function ChannelChip({ channel, ceiling, active, onSelect }: ChannelChipProps) {
   const above = !allowsChannel(ceiling, channel)
 
   return (
-    <FilterChip active={active} title={above ? t('panel.versions.above_hint') : undefined} onClick={() => onSelect(channel)}>
-      <span aria-hidden="true"><ChannelMark channel={channel} size="sm" /></span>
+    <button type="button" className={cx('filter-chip', active && 'active', above && 'above')} aria-pressed={active} title={above ? t('panel.versions.above_hint') : undefined} onClick={() => onSelect(channel)}>
+      <ChannelMark channel={channel} size="sm" />
       {t(`chan.${channel}`)}
       {above && <span className="chip-above">{t('panel.versions.above')}</span>}
-    </FilterChip>
+    </button>
   )
 }
 
@@ -36,7 +37,7 @@ export function ChannelChips({ offered, ceiling, active, onSelect }: {
   const { t } = useI18n()
 
   return (
-    <div className="filter-group" role="group" aria-label={t('panel.versions.filter')}>
+    <div className="filter-chips" role="group" aria-label={t('panel.versions.filter')}>
       <FilterChip active={active === 'all'} onClick={() => onSelect('all')}>
         {t('panel.versions.all')}
       </FilterChip>

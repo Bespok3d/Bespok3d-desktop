@@ -32,12 +32,12 @@ function renderPanel(installLog = makeInstallLog('demo')) {
 describe('PluginPanel install log tab', () => {
   it('shows the Install log tab for an installed plugin with a recorded install log', () => {
     renderPanel()
-    expect(screen.getByRole('button', { name: en('store.tab_log') })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: en('store.tab_log') })).toBeInTheDocument()
   })
 
   it('renders the install-log caption when the tab is opened', async () => {
     const { user } = renderPanel()
-    await user.click(screen.getByRole('button', { name: en('store.tab_log') }))
+    await user.click(screen.getByRole('tab', { name: en('store.tab_log') }))
     expect(screen.getByText(en('install.log.tab_caption', { name: 'Demo Plugin' }))).toBeInTheDocument()
   })
 
@@ -57,7 +57,7 @@ describe('PluginPanel install log tab', () => {
       />,
       { withCatalog: true, catalog: [] },
     )
-    expect(screen.getByRole('button', { name: en('store.tab_log') })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: en('store.tab_log') })).toBeInTheDocument()
     // The persisted log feeds only the Log tab; it must NOT resurface the one-off overview
     // "View report" strip on every visit to an installed plugin.
     expect(screen.queryByText(en('install.zone.done', { steps: 0 }))).not.toBeInTheDocument()

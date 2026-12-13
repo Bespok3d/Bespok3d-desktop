@@ -1,5 +1,6 @@
 {
   "header.rescan": "再スキャン",
+  "status.queued": "待機中",
   "header.settings": "設定",
   "header.add_printer": "プリンターを追加",
   "header.scan_network": "ネットワークをスキャン (mDNS)",

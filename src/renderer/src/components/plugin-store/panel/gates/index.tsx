@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { Plugin, Printer } from '../../../../data/types'
 import { useI18n } from '../../../../i18n/context'
 import type { UsePluginOpsResult } from '../../../../hooks/pluginOps'
+import { IconInfo } from '../../../../design-system/icons'
 import { ConfirmActionDialog } from '../../../common/overlay/ConfirmActionDialog'
 import { InstallErrorModal } from './InstallErrorModal'
 import { LocalRemoveDialog, type LocalRemoveContext } from './LocalRemoveDialog'
@@ -77,7 +78,8 @@ function DaemonVersionUnknownGate({ plugin, onConfirm, onCancel }: {
       })}
       detail={t('store.daemon_unknown.detail', { required: plugin.minDaemonVersion ?? '' })}
       confirmLabel={t('store.daemon_unknown.confirm')}
-      danger
+      tone="warn"
+      icon={IconInfo}
       onConfirm={onConfirm}
       onCancel={onCancel}
     />

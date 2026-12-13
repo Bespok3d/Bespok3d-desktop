@@ -5,7 +5,9 @@ import { Button } from '../../../common/Button'
 import type { Plugin, Printer } from '../../../../data/types'
 import { buildBugReport, repoIssueUrl } from '../../safety/bug-report'
 import { useBugReport } from '../../safety/useBugReport'
-import { BugReportModal } from '../../safety/BugReportModal'
+import { Modal } from '../../../common/overlay/Modal'
+import { Disclosure } from '../../../common/content/Disclosure'
+import { IconAlert, IconRefresh } from '../../../../design-system/icons'
 import { isPackageRefusal, isPlacementRefusal, placementReason, refusalReason } from './refusal'
 import { isMalformedPackage, malformedPackageDetail, type MalformedPackageDetail } from './malformed'
 import { missingSettings } from '../../../../../../main/store/missing-setting'
@@ -35,7 +37,10 @@ import { failedPlugin } from './failed-plugin'
 // language, and the technical details and the report keep the printer's English sentence.
 type Translate = ReturnType<typeof useI18n>['t']
 
+export type InstallErrorKind = 'generic' | 'refused' | 'malformed' | 'missing_setting' | 'placement'
+
 interface ErrorCopy {
+  kind: InstallErrorKind
   title: string
   subtitle: string
   guidance: string
@@ -58,6 +63,7 @@ function malformedTech(t: Translate, detail: MalformedPackageDetail): string {
 
 function malformedCopy(t: Translate, plugin: Plugin, detail: MalformedPackageDetail): ErrorCopy {
   return {
+    kind: 'malformed',
     title: t('install_malformed.title', { name: plugin.title }),
     subtitle: t('install_malformed.subtitle'),
     guidance: t('install_malformed.guidance'),
@@ -70,6 +76,7 @@ function missingSettingCopy(t: Translate, plugin: Plugin, settingNames: readonly
   const settings = settingLabels(plugin.config, settingNames)
 
   return {
+    kind: 'missing_setting',
     title: t('install_missing_setting.title', { name: plugin.title }),
     subtitle: t('install_missing_setting.subtitle'),
     guidance: t('install_missing_setting.guidance', { settings }),
@@ -79,6 +86,7 @@ function missingSettingCopy(t: Translate, plugin: Plugin, settingNames: readonly
 
 function refusedCopy(t: Translate, plugin: Plugin, errorMsg: string): ErrorCopy {
   return {
+    kind: 'refused',
     title: t('install_refused.title', { name: plugin.title }),
     subtitle: t('install_refused.subtitle'),
     guidance: appRefusalInUserWords(t, errorMsg) ?? refusalReason(errorMsg),
@@ -88,6 +96,7 @@ function refusedCopy(t: Translate, plugin: Plugin, errorMsg: string): ErrorCopy 
 
 function placementCopy(t: Translate, plugin: Plugin, errorMsg: string): ErrorCopy {
   return {
+    kind: 'placement',
     title: t('install_refused.title', { name: plugin.title }),
     subtitle: t('install_placement_refused.subtitle'),
     guidance: refusalText(t, placementReason(errorMsg)),
@@ -109,6 +118,7 @@ function genericCopy(t: Translate, plugin: Plugin, kind: 'install' | 'uninstall'
   const prefix = kind === 'uninstall' ? 'uninstall_error' : 'install_error'
 
   return {
+    kind: 'generic',
     title: t(`${prefix}.title`, { name: plugin.title }),
     subtitle: t(`${prefix}.subtitle`),
     guidance: failureGuidance(t, prefix, errorMsg),
@@ -157,21 +167,25 @@ export function InstallErrorModal({ plugin: pickedPlugin, printer, kind, errorMs
   }
 
   return (
-    <BugReportModal
-      title={copy.title}
-      subtitle={copy.subtitle}
-      guidance={copy.guidance}
-      tech={copy.tech}
-      techTone="danger"
-      onClose={onClose}
-      actions={
-        <>
-          {copy.showRetry && <Button variant="primary" onClick={onRetry}>{t('btn.retry')}</Button>}
-          <Button variant="outline" onClick={reportProblem}>
-            {reportButtonLabel()}
-          </Button>
-        </>
-      }
-    />
+    <Modal onClose={onClose} surfaceClassName="modal modal-sm">
+      <div className="modal-head" data-kind={copy.kind}>
+        <span className="modal-icon" data-tone="err"><IconAlert size={18} /></span>
+        <h3 className="modal-title">{copy.title}</h3>
+      </div>
+      <div className="modal-scroll">
+        <p>{copy.subtitle}</p>
+        <p>{copy.guidance}</p>
+        {copy.tech && (
+          <Disclosure label={t('report.show_tech')}><pre className="log-output mono">{copy.tech}</pre></Disclosure>
+        )}
+      </div>
+      <div className="modal-foot">
+        <Button variant="ghost" onClick={onClose}>{t('btn.close')}</Button>
+        <Button variant="outline" onClick={reportProblem}>{reportButtonLabel()}</Button>
+        {copy.showRetry && (
+          <Button variant="primary" onClick={onRetry}><IconRefresh size={14} />{t('btn.retry')}</Button>
+        )}
+      </div>
+    </Modal>
   )
 }

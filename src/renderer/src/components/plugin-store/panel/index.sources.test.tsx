@@ -44,6 +44,10 @@ function installedPanel(props: { installedVersion?: string; installedSource?: st
   )
 }
 
+function versionRows(): HTMLElement[] {
+  return within(screen.getByRole('radiogroup', { name: en('panel.versions.title') })).getAllByRole('radio')
+}
+
 describe('PluginPanel version/source pick wiring', () => {
   it('nudges to Versions, then installs from the chosen source', async () => {
     var install = vi.fn().mockResolvedValue({ installedIds: ['demo'], log: { pluginId: 'demo', timestamp: 1, ok: true, phases: [] } })
@@ -71,7 +75,7 @@ describe('PluginPanel version/source pick wiring', () => {
     )
 
     await user.click(screen.getByRole('button', { name: en('btn.install') }))
-    await user.click(within(screen.getByRole('group', { name: en('panel.follow.picker') })).getByRole('button', { name: en('chan.experiment') }))
+    await user.click(within(screen.getByRole('radiogroup', { name: en('panel.follow.picker') })).getByRole('radio', { name: en('chan.experiment') }))
 
     expect(onChannelPref).toHaveBeenCalledWith('experiment')
     expect(screen.getByRole('radio', { name: /Source B/ })).toBeChecked()
@@ -86,18 +90,18 @@ describe('PluginPanel version/source pick wiring', () => {
         channelCeiling="stable" onChannelPref={vi.fn()} allInstalledIds={[]} onClose={vi.fn()} onOperationDone={vi.fn()} />,
       { withCatalog: true, catalog: [makeIndexEntry({ name: 'demo' })] },
     )
-    await user.click(screen.getByRole('button', { name: en('store.tab_versions') }))
+    await user.click(screen.getByRole('tab', { name: en('store.tab_versions') }))
 
-    const rows = screen.getAllByRole('radio')
+    const rows = versionRows()
     expect(rows.map((row) => row.querySelector('.source-version')?.textContent)).toEqual(['v1.2.0', 'v1.0.0'])
 
     const filter = screen.getByRole('group', { name: en('panel.versions.filter') })
     await user.click(within(filter).getByRole('button', { name: new RegExp(en('chan.experiment')) }))
-    expect(screen.getAllByRole('radio')).toHaveLength(1)
+    expect(versionRows()).toHaveLength(1)
     expect(screen.getByRole('radio', { name: /Source B/ })).toBeInTheDocument()
 
     await user.click(within(filter).getByRole('button', { name: en('panel.versions.all') }))
-    expect(screen.getAllByRole('radio')).toHaveLength(2)
+    expect(versionRows()).toHaveLength(2)
   })
 
   it('shows the on-printer version when the install is not from a listed source (same version)', async () => {
@@ -105,17 +109,17 @@ describe('PluginPanel version/source pick wiring', () => {
     // lists the same plugin at the same version from a different source. The Versions tab must appear
     // and show what is on the printer, even though the version matches.
     var { user } = installedPanel({ installedVersion: '0.1.1', sourceVersion: '0.1.1', installedSource: undefined })
-    await user.click(screen.getByRole('button', { name: en('store.tab_versions') }))
-    const panel = document.querySelector('.panel-sources')
+    await user.click(screen.getByRole('tab', { name: en('store.tab_versions') }))
+    const panel = document.querySelector('.panel-section-stack')
     const onPrinter = panel?.querySelector('.source-row.on-printer')
     expect(onPrinter).toHaveTextContent(en('panel.versions.on_printer'))
     expect(onPrinter).toHaveTextContent('0.1.1')
-    expect(onPrinter?.querySelector('.status-pill.installed')).toBeTruthy()
+    expect(onPrinter?.querySelector('.status-pill[data-tone="ok"]')).toBeTruthy()
   })
 
   it('hides the Versions tab for a clean install matching the single listed source and version', async () => {
     installedPanel({ installedVersion: '1.0.0', sourceVersion: '1.0.0', installedSource: 'url-a' })
-    expect(screen.queryByRole('button', { name: en('store.tab_versions') })).toBeNull()
+    expect(screen.queryByRole('tab', { name: en('store.tab_versions') })).toBeNull()
   })
 
   it('never pairs a channel label with another atom version (experiment row shows its own version)', async () => {
@@ -133,7 +137,7 @@ describe('PluginPanel version/source pick wiring', () => {
         onClose={vi.fn()} onOperationDone={vi.fn()} />,
       { withCatalog: true, catalog: [makeIndexEntry({ name: 'demo' })] },
     )
-    await user.click(screen.getByRole('button', { name: en('store.tab_versions') }))
+    await user.click(screen.getByRole('tab', { name: en('store.tab_versions') }))
     const row = screen.getByRole('radio', { name: /Source A/ })
     expect(row).toHaveTextContent('v0.2.0-experiment')
     expect(row).not.toHaveTextContent('v0.1.2')
@@ -161,14 +165,14 @@ describe('PluginPanel drifted-source listing', () => {
         onClose={vi.fn()} onOperationDone={vi.fn()} />,
       { withCatalog: true, catalog: [makeIndexEntry({ name: 'demo' })] },
     )
-    await user.click(screen.getByRole('button', { name: en('store.tab_versions') }))
+    await user.click(screen.getByRole('tab', { name: en('store.tab_versions') }))
 
-    const [bundledRow, githubRow] = screen.getAllByRole('radio')
+    const [bundledRow, githubRow] = versionRows()
     expect(bundledRow).toHaveTextContent('v0.1.7')
     expect(bundledRow).toHaveTextContent(en('store.local_source'))
     expect(bundledRow).not.toHaveTextContent('0.1.6')
     expect(bundledRow).not.toHaveTextContent('+dev')
-    expect(bundledRow.querySelector('.status-pill.installed')).toBeNull()
+    expect(bundledRow.querySelector('.status-pill[data-tone="ok"]')).toBeNull()
     expect(githubRow).toHaveTextContent('GitHub')
     expect(githubRow).toHaveTextContent('v0.1.6')
 
@@ -176,7 +180,7 @@ describe('PluginPanel drifted-source listing', () => {
     expect(onPrinter).toHaveTextContent(en('store.installed_from_source', { source: 'Bundled' }))
     expect(onPrinter).toHaveTextContent(en('panel.versions.on_printer'))
     expect(onPrinter).toHaveTextContent('0.1.6')
-    expect(onPrinter?.querySelector('.status-pill.installed')).toBeTruthy()
+    expect(onPrinter?.querySelector('.status-pill[data-tone="ok"]')).toBeTruthy()
   })
 })
 
@@ -188,7 +192,7 @@ describe('unmatched source names', () => {
       <PluginPanel plugin={plugin} installed={false} hasUpdate={false} printerId="printer-1" allInstalledIds={[]} onClose={vi.fn()} onOperationDone={vi.fn()} />,
       { withCatalog: true, catalog: [makeIndexEntry({ name: 'demo' })] },
     )
-    await user.click(screen.getByRole('button', { name: en('store.tab_versions') }))
+    await user.click(screen.getByRole('tab', { name: en('store.tab_versions') }))
 
     expect(screen.queryByText('Unknown source')).toBeNull()
     expect(screen.queryByText(registryUrl)).toBeNull()
@@ -246,7 +250,7 @@ describe('PluginPanel install button label', () => {
       { withCatalog: true, catalog: [makeIndexEntry({ name: 'demo' })] },
     )
     expect(screen.getByRole('button', { name: en('btn.reinstall') })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: en('store.tab_versions') }))
+    await user.click(screen.getByRole('tab', { name: en('store.tab_versions') }))
     await user.click(screen.getByRole('radio', { name: /Source B/ }))
     expect(screen.getByRole('button', { name: en('btn.switch_version') })).toBeInTheDocument()
   })

@@ -2,88 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ReactNode } from 'react'
 import { useI18n } from '../../../i18n/context'
-import type { Plugin, PluginSource, ReleaseChannel } from '../../../data/types'
-import { listedVariant, type CeilingResolver } from '../../../data/channels'
-import { hasUpdate, installedFromRecords, updateVariant } from '../../../data/channels/updates'
-import type { InstalledOnPrinter } from '../../../data/channels/updates'
+import type { Plugin } from '../../../data/types'
 import { BUNDLED_CATEGORIES } from '../../../data/catalog/bundled'
 import { IconBox, IconChip } from '../../../design-system/icons'
 import { SectionHead } from './SectionHead'
-import { PluginCard } from './PluginCard'
+import { StoreCard } from './card/StoreCard'
+import type { StoreCardContext } from './card/card-context'
 import { categoryIcon, categoryClass } from '../PluginCategoryIcon'
 import { useGridFlip } from './useGridFlip'
 import { matchesPlugin, sortPlugins } from './filters'
 import type { MatchOpts, SortKey, SortDir } from './filters'
 
+export type { StoreCardContext, CardSelection } from './card/card-context'
+
 export type Density = 'compact' | 'comfortable' | 'spacious'
-
-// Everything a card needs that is not the plugin itself: the installed sets, the per-plugin channel
-// ceiling, and the disabled channels. Threaded as one object so the grid wrappers do not each carry a
-// growing prop list. cardProps derives the display version/channel + update flag from it.
-export interface StoreCardContext {
-  installedIds: string[]
-  installedVersions: Record<string, string>
-  installedSources: Record<string, string>
-  // The build each installed copy came from, as the daemon names it; absent from an older daemon.
-  installedFingerprints?: Record<string, string>
-  installedChannels: Record<string, ReleaseChannel>
-  deactivatedIds: string[]
-  ceilingFor: CeilingResolver
-  disabledChannels: ReleaseChannel[]
-  selection?: CardSelection
-}
-
-// The active multi-select pick (install OR uninstall mode): which cards can be picked, which are
-// picked, and how to toggle one. Absent (undefined) when the store is in normal browse mode.
-export interface CardSelection {
-  selectedIds: string[]
-  selectableIds: string[]
-  onToggle: (pluginId: string) => void
-}
-
-function cardSelectProps(plugin: Plugin, selection: CardSelection | undefined) {
-  if (!selection) return { selecting: false }
-
-  return {
-    selecting: true,
-    selectable: selection.selectableIds.includes(plugin.id),
-    selected: selection.selectedIds.includes(plugin.id),
-    onToggleSelect: () => selection.onToggle(plugin.id),
-  }
-}
-
-// What the card says this plugin is at. An installed copy is read at its own source, so a card for a
-// locally packed build shows that build and not the published one it is never going to be updated to.
-function cardVariant(plugin: Plugin, ctx: StoreCardContext, installed: InstalledOnPrinter): PluginSource | undefined {
-  const winner = listedVariant(plugin, ctx.ceilingFor(plugin.id), ctx.disabledChannels)
-  if (!installed.versions[plugin.id]) return winner
-
-  return updateVariant(plugin, installed) ?? winner
-}
-
-function cardProps(plugin: Plugin, ctx: StoreCardContext) {
-  const installed = installedFromRecords(ctx.installedVersions, ctx.installedSources, ctx.ceilingFor, ctx.disabledChannels, ctx.installedFingerprints)
-  const variant = cardVariant(plugin, ctx, installed)
-  const installedSourceUrl = ctx.installedSources[plugin.id]
-  const installedVariant = plugin.sources.find((source) => source.registryUrl === installedSourceUrl)
-  const displayVersion = variant?.version ?? plugin.version
-  const displaySwVersion = variant?.swVersion ?? plugin.swVersion
-
-  return {
-    installed: ctx.installedIds.includes(plugin.id),
-    deactivated: ctx.deactivatedIds.includes(plugin.id),
-    hasUpdate: hasUpdate(plugin, installed),
-    displayVersion,
-    displaySwVersion,
-    installedVersion: ctx.installedVersions[plugin.id],
-    displaySource: variant?.label,
-    installedSourceLabel: installedVariant?.label,
-    displayTrust: variant?.trust ?? plugin.trust,
-    displayChannel: variant?.channel ?? plugin.channel,
-    installedChannel: ctx.installedChannels[plugin.id],
-    ...cardSelectProps(plugin, ctx.selection),
-  }
-}
 
 // What any list of plugin cards needs: the plugins, the shared card context, and how they are laid out.
 interface PluginListProps {
@@ -101,7 +33,7 @@ function PluginGrid({ plugins, ctx, layout, showCategory, density, onOpen }: Plu
   return (
     <div ref={gridRef} className="plugin-grid" data-layout={layout} data-density={density ?? 'comfortable'}>
       {plugins.map((plugin) => (
-        <PluginCard key={plugin.id} plugin={plugin} {...cardProps(plugin, ctx)} layout={layout} showCategory={showCategory} onOpen={() => onOpen(plugin)} />
+        <StoreCard key={plugin.id} plugin={plugin} ctx={ctx} layout={layout} showCategory={showCategory} onOpen={() => onOpen(plugin)} />
       ))}
     </div>
   )

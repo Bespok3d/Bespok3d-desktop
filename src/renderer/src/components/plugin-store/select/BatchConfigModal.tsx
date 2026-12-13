@@ -7,6 +7,7 @@ import { useI18n } from '../../../i18n/context'
 import { Button } from '../../common/Button'
 import { Modal } from '../../common/overlay/Modal'
 import { FieldInput, ScopeControl, configComplete } from '../config/config-form'
+import { ConfigNote } from '../config/config-note'
 import { NewSettingsNote } from '../config/new-settings-note'
 import { configAddressError } from '../../../data/address'
 import { capturedFields, initialBatchValues } from './batch-install'
@@ -45,19 +46,21 @@ function PluginConfigGroup({ plugin, fields, newOptionalFields = [], values, ins
     <div className="batch-config-group">
       <div className="batch-config-plugin">{plugin.title}</div>
       <NewSettingsNote fields={newOptionalFields} />
-      <div className="config-fields">
+      <div className="cfg-form">
         {fields.map((field) => (
-          <div key={field.key} className="config-field">
-            <label>{field.label}{field.required && <span className="config-req" aria-hidden>*</span>}</label>
+          <div key={field.key} className="cfg-field">
+            <div className="cfg-label-row">
+              <label className="cfg-label">{field.label}{field.required && <span className="req" aria-hidden="true"> *</span>}</label>
+            </div>
             <FieldInput field={field} value={values[field.key] ?? ''} formValues={{ ...installVars, ...values }} onChange={(next) => onField(field.key, next)} />
             {scopes && onScopeChange && (
               <ScopeControl field={field} scope={scopes[field.key] ?? field.scope} onScopeChange={onScopeChange} />
             )}
-            {field.hint && <span className="config-hint">{field.hint}</span>}
+            {field.hint && <span className="ink-3 small">{field.hint}</span>}
           </div>
         ))}
       </div>
-      {portError && <p className="config-error">{portError}</p>}
+      {portError && <ConfigNote tone="warn">{portError}</ConfigNote>}
     </div>
   )
 }
