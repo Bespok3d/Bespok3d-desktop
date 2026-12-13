@@ -3,6 +3,9 @@
 import type { PluginConfigField } from '../../../data/types'
 import { startingSettingText } from '@bespok3d/contract'
 
+// A field the form draws; `isNew` marks a setting the installed plugin's new version added.
+export type ConfiguredField = PluginConfigField & { isNew?: boolean }
+
 // A manifest is JSON and a printer reports its saved vars as JSON, so a `number` or `toggle` field
 // arrives carrying a real number or boolean however the string type below reads. Every screen that
 // reads a config value treats it as text, so the value is made text HERE, at the one door all of

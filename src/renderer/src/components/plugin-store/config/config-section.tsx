@@ -19,9 +19,11 @@ import { Button } from '../../common/Button'
 import { Explainer } from '../../common/content/Explainer'
 import { useAsyncAction } from '../../common/hooks/useAsyncAction'
 import { FieldInput } from './field-input'
-import { ScopeControl } from './scope-control'
+import { ConfigNote } from './config-note'
+import { ScopeNotes, ScopeSwitch } from './scope-control'
 import { useReportedDraft } from './use-reported-draft'
 import { settingLocked } from './values'
+import type { ConfiguredField } from './values'
 import type { ConfigTruthTier } from './config-truth'
 
 // The two port roles as buttons: each only sets the port the field shows, so the printer is written
@@ -62,7 +64,7 @@ function shownValue(t: TFunction, field: PluginConfigField, value: string, empty
 }
 
 function ConfigRow({ field, value, formValues, emptyLabel, editing, locked, scope, scopeDisabledChoice, onEdit, onChange, onScopeChange, portClaim }: {
-  field: PluginConfigField; value: string; formValues: Record<string, string>; emptyLabel: string; editing: boolean; locked: boolean
+  field: ConfiguredField; value: string; formValues: Record<string, string>; emptyLabel: string; editing: boolean; locked: boolean
   scope?: ScopeChoice; scopeDisabledChoice?: ScopeChoice
   onEdit: () => void; onChange: (next: string) => void
   onScopeChange?: ScopeFlipHandler; portClaim?: PortClaim
@@ -70,22 +72,28 @@ function ConfigRow({ field, value, formValues, emptyLabel, editing, locked, scop
   const { t } = useI18n()
   const canEdit = !locked
   const isPort = field.type === 'http-port'
+  const scopeChosen = editing && canEdit && scope && onScopeChange
 
   return (
-    <div className="config-field">
-      <label>{field.label}</label>
+    <div className="cfg-field">
+      <div className="cfg-label-row">
+        <label className="cfg-label">
+          {field.label}
+          {field.required && <span className="req" aria-hidden="true"> *</span>}
+        </label>
+        {field.isNew && <span className="pick-tag">{t('panel.config.new')}</span>}
+        {scopeChosen && <ScopeSwitch field={field} scope={scope} disabledChoice={scopeDisabledChoice} onScopeChange={(fieldKey, choice) => onScopeChange(fieldKey, choice, value)} />}
+      </div>
       {editing && canEdit
         ? <FieldInput field={field} value={value} formValues={formValues} onChange={onChange} />
         : (
-          <button className="config-value" disabled={!canEdit} onClick={onEdit}>
+          <button className="input mono" disabled={!canEdit} onClick={onEdit}>
             {shownValue(t, field, value, emptyLabel)}
           </button>
         )}
       {isPort && editing && canEdit && <PortRoleButtons value={value} portClaim={portClaim} onChange={onChange} />}
-      {editing && canEdit && scope && onScopeChange && (
-        <ScopeControl field={field} scope={scope} disabledChoice={scopeDisabledChoice} onScopeChange={(fieldKey, choice) => onScopeChange(fieldKey, choice, value)} />
-      )}
-      {field.hint && <span className="config-hint">{field.hint}</span>}
+      {scopeChosen && <ScopeNotes field={field} scope={scope} />}
+      {field.hint && <span className="ink-3 small">{field.hint}</span>}
     </div>
   )
 }
@@ -95,8 +103,8 @@ function ConfigRow({ field, value, formValues, emptyLabel, editing, locked, scop
 // selected but offline = changes are preferences until the printer can be reached.
 function ScopeContextNote({ printerSelected, printerConnected }: { printerSelected: boolean; printerConnected: boolean }) {
   const { t } = useI18n()
-  if (!printerSelected) return <p className="config-truth-note">{t('store.scope_note_select_printer')}</p>
-  if (!printerConnected) return <p className="config-truth-note">{t('store.config_offline_note')}</p>
+  if (!printerSelected) return <ConfigNote tone="info">{t('store.scope_note_select_printer')}</ConfigNote>
+  if (!printerConnected) return <ConfigNote tone="info">{t('store.config_offline_note')}</ConfigNote>
 
   return null
 }
@@ -107,9 +115,9 @@ function ScopeContextNote({ printerSelected, printerConnected }: { printerSelect
 function TruthMarker({ tier, appliedAt }: { tier?: ConfigTruthTier; appliedAt?: string }) {
   const { t } = useI18n()
   if (tier === 'applied') {
-    return <p className="config-truth-note">{t('store.config_applied_marker', { date: appliedAt ? formatDateTime(appliedAt) : '?' })}</p>
+    return <ConfigNote tone="info">{t('panel.config.last_sent', { when: appliedAt ? formatDateTime(appliedAt) : '?' })}</ConfigNote>
   }
-  if (tier === 'unknown') return <p className="config-truth-note">{t('store.config_unknown_note')}</p>
+  if (tier === 'unknown') return <ConfigNote tone="warn">{t('store.config_unknown_note')}</ConfigNote>
 
   return null
 }
@@ -144,7 +152,7 @@ function portNotices(t: TFunction, fields: PluginConfigField[], shown: Record<st
 }
 
 export function PluginConfigSection({ fields, current, tier, appliedAt, installed, printerId, printerSelected, pluginId, scopes, onScopeChange, portClaim, onValuesChange, onApplied }: {
-  fields: PluginConfigField[]
+  fields: ConfiguredField[]
   current: Record<string, string>
   // Truth-ladder provenance of `current` for an installed plugin; undefined on the pre-install form.
   tier?: ConfigTruthTier
@@ -199,11 +207,10 @@ export function PluginConfigSection({ fields, current, tier, appliedAt, installe
   }
 
   return (
-    <div className="panel-config-section">
+    <div className="cfg-form">
       <h3>{t('store.config_required')}</h3>
       {onScopeChange && <ScopeContextNote printerSelected={printerInContext} printerConnected={!!printerId} />}
-      <div className="config-fields">
-        {fields.map((field) => (
+      {fields.map((field) => (
           <ConfigRow
             key={field.key}
             field={field}
@@ -219,16 +226,15 @@ export function PluginConfigSection({ fields, current, tier, appliedAt, installe
             onScopeChange={onScopeChange}
             portClaim={portClaim}
           />
-        ))}
-      </div>
+      ))}
       {!editing && <TruthMarker tier={tier} appliedAt={appliedAt} />}
-      {portError && editing && <p className="config-error">{portError}</p>}
-      {swap && editing && <p className="config-swap-note">{t(installed ? 'store.port_swap_note' : 'store.port_swap_note_install', { other: swap.name, port: swap.port })}</p>}
-      {applyError && editing && <p className="config-error"><ApplyFailure applyError={applyError} fields={fields} /></p>}
+      {portError && editing && <ConfigNote tone="warn">{portError}</ConfigNote>}
+      {swap && editing && <ConfigNote tone="info">{t(installed ? 'store.port_swap_note' : 'store.port_swap_note_install', { other: swap.name, port: swap.port })}</ConfigNote>}
+      {applyError && editing && <ConfigNote tone="warn"><ApplyFailure applyError={applyError} fields={fields} /></ConfigNote>}
       {installed && editing && dirty && (
-        <div className="config-actions">
-          <Button variant="outline" onClick={cancel} disabled={applying}>{t('btn.cancel')}</Button>
-          <Button variant="primary" onClick={apply} disabled={applying || !!portError || !!addressError || !printerId}>{t('store.update_config')}</Button>
+        <div className="cfg-actions">
+          <Button variant="outline" size="sm" onClick={cancel} disabled={applying}>{t('btn.cancel')}</Button>
+          <Button variant="primary" size="sm" className="btn-primary btn-sm" onClick={apply} disabled={applying || !!portError || !!addressError || !printerId}>{t('store.update_config')}</Button>
         </div>
       )}
     </div>

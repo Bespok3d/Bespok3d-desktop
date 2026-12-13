@@ -31,10 +31,8 @@ describe('InstallLogView', () => {
     expect(screen.queryByText('verify')).toBeNull()
   })
 
-  it('tells a refusal the app wrote in the user language', async () => {
-    const { user } = setup(<InstallLogView log={refusedWith(UNTRUSTED_REFUSAL)} />)
-    await user.click(screen.getByText('Package check'))
-    await user.click(screen.getByText('Refused'))
+  it('tells a refusal the app wrote in the user language', () => {
+    setup(<InstallLogView log={refusedWith(UNTRUSTED_REFUSAL)} />)
     expect(screen.getByText(makeT('en')('refusal.app.untrusted_signature', { plugin: 'webcam-usb' }))).toBeInTheDocument()
     expect(screen.queryByText(UNTRUSTED_REFUSAL)).toBeNull()
   })
@@ -42,31 +40,49 @@ describe('InstallLogView', () => {
   // The log is where the printer's own words are read: a line among them is never swapped for a summary.
   it('keeps what the printer wrote word for word, even a line it refused a setting with', async () => {
     const printerOutput = "placing files\nVariable 'HOST' allows only letters, numbers, spaces, and . , - : / _ @. Got: 'a;b'"
-    const { user } = setup(<InstallLogView log={refusedWith(printerOutput)} />)
-    await user.click(screen.getByText('Package check'))
-    await user.click(screen.getByText('Refused'))
+    setup(<InstallLogView log={refusedWith(printerOutput)} />)
     expect(screen.getByText(/placing files/)).toHaveTextContent(printerOutput.replace('\n', ' '))
   })
-  it('writes a printer refusal in the log in the user language', async () => {
-    const { user } = setup(<InstallLogView log={refusedWith(DEPENDENCY_REFUSAL)} />)
-    await user.click(screen.getByText('Package check'))
-    await user.click(screen.getByText('Refused'))
+  it('writes a printer refusal in the log in the user language', () => {
+    setup(<InstallLogView log={refusedWith(DEPENDENCY_REFUSAL)} />)
     expect(screen.getByText(makeT('en')('refusal.dependency_not_installed', { plugin: 'spoolman' }))).toBeInTheDocument()
     expect(screen.queryByText(/refusal: /)).toBeNull()
   })
 
-  it('names a step the printer refused in the user language', async () => {
+  it('names a step the printer refused in the user language', () => {
     const refusedStep: InstallLog = { ...REFUSED_BEFORE_UPLOAD, phases: [{ ...REFUSED_BEFORE_UPLOAD.phases[0], items: [{ label: DEPENDENCY_REFUSAL, ok: false, output: '' }] }] }
-    const { user } = setup(<InstallLogView log={refusedStep} />)
-    await user.click(screen.getByText('Package check'))
+    setup(<InstallLogView log={refusedStep} />)
     expect(screen.getByText(makeT('en')('refusal.dependency_not_installed', { plugin: 'spoolman' }))).toBeInTheDocument()
     expect(screen.queryByText(/refusal: /)).toBeNull()
   })
 
-  it('keeps every line of a printer log that quotes a refusal', async () => {
-    const { user } = setup(<InstallLogView log={refusedWith(`unpacked 3 files\n${DEPENDENCY_REFUSAL}`)} />)
-    await user.click(screen.getByText('Package check'))
-    await user.click(screen.getByText('Refused'))
+  it('keeps every line of a printer log that quotes a refusal', () => {
+    setup(<InstallLogView log={refusedWith(`unpacked 3 files\n${DEPENDENCY_REFUSAL}`)} />)
     expect(screen.getByText(/unpacked 3 files/)).toBeInTheDocument()
+  })
+
+  it('opens a failed step and closes a passed one, under a header that says how the run ended', () => {
+    const mixed: InstallLog = {
+      pluginId: 'webcam-usb', timestamp: 0, ok: false,
+      phases: [
+        { id: 'upload', label: 'Upload', ok: true, items: [{ label: 'Copied', ok: true, output: 'ok' }] },
+        { id: 'apply', label: 'Apply', ok: false, items: [{ label: 'Restarted', ok: false, output: 'boom' }] },
+      ],
+    }
+    setup(<InstallLogView log={mixed} />)
+    const when = new Date(0).toLocaleString()
+    expect(screen.getByText(makeT('en')('panel.log.failed', { when }))).toHaveClass('ink-3')
+    expect(document.querySelector('.log-phase[data-ok="true"]')).toHaveTextContent('Upload')
+    expect(document.querySelector('.log-phase[data-ok="false"]')).toHaveTextContent('Apply')
+    expect(screen.getByText('Copied').closest('details')).not.toHaveAttribute('open')
+    expect(screen.getByText('Restarted').closest('details')).toHaveAttribute('open')
+    expect(document.querySelector('.log-output.mono')).toHaveTextContent('ok')
+  })
+
+  it('says the run finished when every phase passed', () => {
+    const finished: InstallLog = { ...REFUSED_BEFORE_UPLOAD, ok: true, phases: [{ id: 'upload', label: 'Upload', ok: true, items: [{ label: 'Copied', ok: true, output: '' }] }] }
+    setup(<InstallLogView log={finished} />)
+    expect(screen.getByText(makeT('en')('panel.log.ok', { when: new Date(0).toLocaleString() }))).toBeInTheDocument()
+    expect(document.querySelector('.log-output')).toBeNull()
   })
 })

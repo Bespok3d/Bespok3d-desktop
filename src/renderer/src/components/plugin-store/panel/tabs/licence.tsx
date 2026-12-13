@@ -12,13 +12,13 @@ export function PanelLicence({ plugin }: { plugin: Plugin }) {
   const { t } = useI18n()
 
   return (
-    <div className="panel-body panel-doc">
+    <div className="panel-section-stack">
       {plugin.attributions
         ? <Markdown source={plugin.attributions} assets={docAssetsFor(plugin.id)} />
-        : <p className="panel-doc-empty">{t('store.licence_attributions_none')}</p>}
+        : <p className="ink-3 small">{t('store.licence_attributions_none')}</p>}
       {plugin.licenseUrl && (
-        <a className="btn outline doc-homepage-link" href={plugin.licenseUrl} target="_blank" rel="noreferrer">
-          <IconExternalLink size={14} />{t('store.licence_read')}
+        <a className="text-link" href={plugin.licenseUrl} target="_blank" rel="noreferrer">
+          {t('panel.licence.link')}<IconExternalLink size={13} />
         </a>
       )}
     </div>

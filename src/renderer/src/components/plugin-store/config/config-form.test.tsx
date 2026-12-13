@@ -42,7 +42,7 @@ describe('PluginConfigSection port roles', () => {
     await user.click(screen.getByRole('button', { name: en('store.make_primary') }))
 
     expect(screen.getByRole('spinbutton')).toHaveValue(80)
-    expect(container.querySelector('.config-swap-note')?.textContent).toBe(en('store.port_swap_note', { other: 'Mainsail', port: 81 }))
+    expect(container.querySelector('.inline-note[data-tone="info"]')?.textContent).toBe(en('store.port_swap_note', { other: 'Mainsail', port: 81 }))
     expect(claim).not.toHaveBeenCalled()
     expect(b3d.store.reconfigure).not.toHaveBeenCalled()
 
@@ -106,7 +106,7 @@ describe('PluginConfigSection reconfigure', () => {
 
     await editServerAndUpdate(user)
 
-    expect(container.querySelector('.config-error')?.textContent).toBe('daemon unreachable')
+    expect(container.querySelector('.inline-note[data-tone="warn"]')?.textContent).toBe('daemon unreachable')
   })
 
   it('says which web UI moves rather than blocking, when the port is one another UI holds', async () => {
@@ -120,8 +120,8 @@ describe('PluginConfigSection reconfigure', () => {
     await user.clear(screen.getByRole('spinbutton'))
     await user.type(screen.getByRole('spinbutton'), '80')
 
-    expect(container.querySelector('.config-swap-note')?.textContent).toBe(en('store.port_swap_note', { other: 'Mainsail', port: 81 }))
-    expect(container.querySelector('.config-error')).toBeNull()
+    expect(container.querySelector('.inline-note[data-tone="info"]')?.textContent).toBe(en('store.port_swap_note', { other: 'Mainsail', port: 81 }))
+    expect(container.querySelector('.inline-note[data-tone="warn"]')).toBeNull()
     expect(screen.getByRole('button', { name: en('store.update_config') })).not.toBeDisabled()
   })
 
@@ -134,7 +134,7 @@ describe('PluginConfigSection reconfigure', () => {
     await user.clear(screen.getByRole('spinbutton'))
     await user.type(screen.getByRole('spinbutton'), '7125')
 
-    expect(container.querySelector('.config-error')?.textContent).toBe(en('store.port_reserved', { port: 7125 }))
+    expect(container.querySelector('.inline-note[data-tone="warn"]')?.textContent).toBe(en('store.port_reserved', { port: 7125 }))
     expect(screen.getByRole('button', { name: en('store.update_config') })).toBeDisabled()
   })
 })
@@ -146,7 +146,7 @@ describe('PluginConfigSection scope control', () => {
       <PluginConfigSection fields={[textField]} current={{ SPOOLMAN_SERVER: 'http://spoolman.example:7912' }} installed={false} printerId="printer-1" pluginId="spoolman" scopes={{ SPOOLMAN_SERVER: 'global' }} onScopeChange={onScopeChange} />,
     )
 
-    expect(container.querySelector('.config-scope-note')).toBeNull()
+    expect(container.querySelector('.cfg-field .ink-3')).toBeNull()
     await user.click(screen.getByRole('button', { name: en('store.scope_this_printer') }))
 
     expect(onScopeChange).toHaveBeenCalledWith('SPOOLMAN_SERVER', 'printer', 'http://spoolman.example:7912')
@@ -157,7 +157,7 @@ describe('PluginConfigSection scope control', () => {
       <PluginConfigSection fields={[textField]} current={{}} installed={false} printerId="printer-1" pluginId="spoolman" scopes={{ SPOOLMAN_SERVER: 'printer' }} onScopeChange={vi.fn()} />,
     )
 
-    expect(container.querySelector('.config-scope-note')?.textContent).toBe(en('store.scope_note_printer'))
+    expect(container.querySelector('.cfg-field .ink-3')?.textContent).toBe(en('store.scope_note_printer'))
   })
 
   it('keeps the control visible with no printer in context, disabling only the This-printer choice and saying why', async () => {
@@ -166,7 +166,7 @@ describe('PluginConfigSection scope control', () => {
       <PluginConfigSection fields={[textField]} current={{}} installed={false} pluginId="spoolman" scopes={{ SPOOLMAN_SERVER: 'global' }} onScopeChange={onScopeChange} />,
     )
 
-    expect(container.querySelector('.config-scope')).not.toBeNull()
+    expect(container.querySelector('.seg-sm')).not.toBeNull()
     expect(screen.getByText(en('store.scope_note_select_printer'))).toBeInTheDocument()
     const thisPrinterSegment = screen.getByRole('button', { name: en('store.scope_this_printer') })
     expect(thisPrinterSegment).toBeDisabled()

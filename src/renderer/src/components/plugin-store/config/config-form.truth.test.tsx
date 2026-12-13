@@ -37,7 +37,7 @@ describe('installed Config tab truth ladder', () => {
 
     expect(await screen.findByRole('button', { name: 'http://live:8000' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'manual' })).toBeInTheDocument()
-    expect(container.querySelector('.config-truth-note')).toBeNull()
+    expect(container.querySelector('.inline-note')).toBeNull()
   })
 
   it('tier 2: without a live read, shows what this computer sent with the visible as-sent marker', async () => {
@@ -51,7 +51,7 @@ describe('installed Config tab truth ladder', () => {
     )
 
     expect(await screen.findByRole('button', { name: 'http://applied:8000' })).toBeInTheDocument()
-    expect(container.querySelector('.config-truth-note')?.textContent).toContain('As sent from this computer on')
+    expect(container.querySelector('.inline-note')?.textContent).toContain('Showing what this computer last sent')
   })
 
   it('tier 3 (the truthfulness regression): with nothing to vouch for, every field is explicitly unknown, never a default', async () => {
@@ -89,6 +89,6 @@ describe('installed Config tab truth ladder', () => {
 
     expect(b3d.store.reconfigure).toHaveBeenCalledWith('printer-1', 'spoolman', { SPOOLMAN_SERVER: 'http://fresh:8000', SPOOLMAN_MODE: 'auto' })
     expect(await screen.findByRole('button', { name: 'http://fresh:8000' })).toBeInTheDocument()
-    expect(container.querySelector('.config-truth-note')?.textContent).toContain('As sent from this computer on')
+    expect(container.querySelector('.inline-note')?.textContent).toContain('Showing what this computer last sent')
   })
 })

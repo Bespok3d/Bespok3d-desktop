@@ -1,14 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from 'react'
 import { useI18n } from '../../../../i18n/context'
-import cx from '../../../../utils/cx'
 import { REFUSAL_PREFIX } from '@bespok3d/contract'
 import type { TFunction } from '../../../../i18n'
 import { appWrittenRefusalInUserWords } from '../../../../utils/app-refusals'
 import { phaseName } from '../../../../utils/live-step'
-import { IconChevron } from '../../../../design-system/icons'
-import { PhaseIcon } from './phase-icon'
+import { IconAlert, IconCheck, IconClose } from '../../../../design-system/icons'
 import { codedRefusalText, refusalText } from '../../../../utils/refusal-text'
 
 // An output that IS a printer refusal, or a refusal the app wrote, reads in the user's language; any
@@ -20,78 +17,48 @@ function outputText(t: TFunction, output: string): string {
   return appWrittenRefusalInUserWords(t, output) ?? output
 }
 
-function LogItem({ item, itemKey, expanded, onToggle }: {
-  item: InstallLogItem; itemKey: string; expanded: boolean; onToggle: (key: string) => void
-}) {
+function LogItem({ item }: { item: InstallLogItem }) {
   const { t } = useI18n()
   const hasOutput = item.output.trim().length > 0
 
   return (
-    <div className={cx('log-item', item.ok ? 'ok' : 'fail')}>
-      <button
-        className="log-item-head"
-        onClick={() => hasOutput && onToggle(itemKey)}
-        disabled={!hasOutput}
-      >
-        <PhaseIcon ok={item.ok} />
-        <span className="log-item-label">{codedRefusalText(t, item.label) ?? item.label}</span>
-        {hasOutput && (
-          <IconChevron size={10} style={{ transform: expanded ? 'rotate(180deg)' : undefined, flexShrink: 0 }} />
-        )}
-      </button>
-      {expanded && <pre className="log-item-output">{outputText(t, item.output)}</pre>}
-    </div>
+    <li className="log-item" data-ok={item.ok}>
+      <details open={!item.ok}>
+        <summary>
+          {item.ok ? <IconCheck size={12} /> : <IconClose size={12} />}
+          {codedRefusalText(t, item.label) ?? item.label}
+        </summary>
+        {hasOutput && <pre className="log-output mono">{outputText(t, item.output)}</pre>}
+      </details>
+    </li>
   )
 }
 
-function toggleSet(prev: Set<string>, key: string): Set<string> {
-  const next = new Set(prev)
-  if (next.has(key)) next.delete(key)
-  else next.add(key)
-
-  return next
-}
-
-function LogPhase({ phase, label, open, expandedItems, onTogglePhase, onToggleItem }: {
-  phase: InstallLogPhase; label: string; open: boolean; expandedItems: Set<string>
-  onTogglePhase: (id: string) => void; onToggleItem: (key: string) => void
-}) {
-  const itemCount = phase.items.length
+function LogPhase({ phase }: { phase: InstallLogPhase }) {
+  const { t } = useI18n()
 
   return (
-    <div className={cx('log-phase', phase.ok ? 'ok' : 'fail')}>
-      <button className="log-phase-head" onClick={() => itemCount > 0 && onTogglePhase(phase.id)} disabled={itemCount === 0}>
-        <PhaseIcon ok={phase.ok} />
-        <span className="log-phase-label">{label}</span>
-        {itemCount > 0 && <span className="log-phase-count">{itemCount}</span>}
-        {itemCount > 0 && <IconChevron size={12} style={{ transform: open ? 'rotate(180deg)' : undefined, flexShrink: 0 }} />}
-      </button>
-      {open && (
-        <div className="log-phase-items">
-          {phase.items.map((item, idx) => (
-            <LogItem key={`${phase.id}:${idx}`} item={item} itemKey={`${phase.id}:${idx}`}
-              expanded={expandedItems.has(`${phase.id}:${idx}`)} onToggle={onToggleItem} />
-          ))}
-        </div>
-      )}
-    </div>
+    <section className="log-phase" data-ok={phase.ok}>
+      <h5 className="log-phase-title">
+        {phase.ok ? <IconCheck size={14} /> : <IconAlert size={14} />}
+        {phaseName(t, phase.id, phase.label)}
+      </h5>
+      <ul className="log-items">
+        {phase.items.map((item, position) => <LogItem key={`${phase.id}:${position}`} item={item} />)}
+      </ul>
+    </section>
   )
 }
 
 // The phase list, shared by the post-install modal and the installed-plugin Log tab.
 export function InstallLogView({ log }: { log: InstallLog }) {
   const { t } = useI18n()
-  const [expandedPhases, setExpandedPhases] = useState<Set<string>>(new Set())
-  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set())
+  const when = new Date(log.timestamp).toLocaleString()
 
   return (
-    <div className="log-body">
-      {log.phases.map((phase) => (
-        <LogPhase key={phase.id} phase={phase} label={phaseName(t, phase.id, phase.label)}
-          open={expandedPhases.has(phase.id)} expandedItems={expandedItems}
-          onTogglePhase={(id) => setExpandedPhases((prev) => toggleSet(prev, id))}
-          onToggleItem={(key) => setExpandedItems((prev) => toggleSet(prev, key))} />
-      ))}
+    <div className="install-log">
+      <p className="ink-3 small">{t(log.ok ? 'panel.log.ok' : 'panel.log.failed', { when })}</p>
+      {log.phases.map((phase) => <LogPhase key={phase.id} phase={phase} />)}
     </div>
   )
 }

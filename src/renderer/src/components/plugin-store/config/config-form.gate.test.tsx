@@ -46,7 +46,7 @@ describe('what the installed Config tab reports to the panel', () => {
     var { user, container } = installedArea(onMultiVars, SAVED_WITHOUT_PROTOCOL)
 
     await user.click(await screen.findByRole('button', { name: '192.0.2.50:8000' }))
-    await user.selectOptions(container.querySelector('.config-fields select') as HTMLSelectElement, 'https')
+    await user.selectOptions(container.querySelector('.cfg-form select') as HTMLSelectElement, 'https')
 
     await waitFor(() => expect(onMultiVars).toHaveBeenLastCalledWith({ SPOOLMAN_SERVER: 'https://192.0.2.50:8000' }))
   })

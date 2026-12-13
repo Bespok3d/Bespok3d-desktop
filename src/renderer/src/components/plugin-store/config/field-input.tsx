@@ -13,7 +13,7 @@ function SecretInput({ field, value, onChange }: {
 }) {
   return (
     <input
-      className="config-input"
+      className="input"
       type="password"
       autoComplete="off"
       placeholder={field.placeholder}
@@ -33,7 +33,7 @@ export function FieldInput({ field, value, formValues, onChange }: {
   }
   if (field.type === 'select') {
     return (
-      <select className="config-select" value={value} onChange={(event) => onChange(event.target.value)}>
+      <select className="input" value={value} onChange={(event) => onChange(event.target.value)}>
         {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
     )
@@ -47,7 +47,7 @@ export function FieldInput({ field, value, formValues, onChange }: {
 
   return (
     <input
-      className="config-input"
+      className={numeric ? 'input mono' : 'input'}
       type={numeric ? 'number' : 'text'}
       placeholder={field.placeholder}
       value={value}
