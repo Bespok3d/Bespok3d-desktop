@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect } from 'react'
-import { matchedAdapterId } from '@bespok3d/contract/adapter-sdk'
 import type { Printer } from '../../data/types'
-import type { NetworkDevice } from '../../data/printerDiscovery'
+import { scanPickedAdapterId, type NetworkDevice } from '../../data/printerDiscovery'
 import { buildPrinter } from '../../data/printers'
 import { useScanPick } from './discovery/useScanPick'
 import { NO_ADAPTER, isListedAdapter } from './adapterChoice'
@@ -34,15 +33,13 @@ function canSubmit(tab: Tab, picked: NetworkDevice | null, manualIp: string, nic
   return tab === 'scan' ? picked !== null : manualIp.trim() !== ''
 }
 
-function firstAdapterId(adapters: AdapterInfo[]): string {
-  return adapters[0]?.id ?? NO_ADAPTER
-}
-
 // Each adapter's own discovery rules say which devices are its kind, so a new printer kind needs no
-// app release. A device no adapter recognizes gets none: the user picks one, since a wrong guess
-// would run another printer's enrollment on it.
-function pickedAdapterId(adapters: AdapterInfo[], picked: NetworkDevice): string {
-  return matchedAdapterId(adapters, picked) ?? NO_ADAPTER
+// app release. A device no adapter recognizes, or a typed address, gets none: the user picks one,
+// since a wrong guess would run another printer's enrollment on it.
+function prefilledAdapterId(adapters: AdapterInfo[], picked: NetworkDevice | null): string {
+  if (!picked) return NO_ADAPTER
+
+  return scanPickedAdapterId(picked, adapters) ?? NO_ADAPTER
 }
 
 // Owns the whole "add a printer" form: the scan-vs-manual tab, the manual fields, and the
@@ -60,10 +57,9 @@ export function useAddPrinterForm(
   const [handChosenAdapterId, setHandChosenAdapterId] = useState<string | null>(null)
   const [customSshCredentials, setCustomSshCredentials] = useState(false)
   const { scanning, picked, setPicked, onRescan } = useScanPick(initialPickedId, discovered)
-  // The adapter follows the picked device's match (or the first adapter when no device is picked, once
-  // the list arrives over IPC) until the user chooses one by hand; a later sighting then never
-  // overrides that choice.
-  const adapterId = handChosenAdapterId ?? (picked ? pickedAdapterId(adapters, picked) : firstAdapterId(adapters))
+  // The adapter follows the picked device's match until the user chooses one by hand; a later sighting
+  // then never overrides that choice.
+  const adapterId = handChosenAdapterId ?? prefilledAdapterId(adapters, picked)
 
   // A later sighting of the same device must not wipe what the user typed, so this runs on a new pick only.
   function startFreshOnNewPick() {

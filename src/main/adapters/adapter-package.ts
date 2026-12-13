@@ -26,7 +26,7 @@ export interface AdapterDescription {
   title: string
   fingerprint: string
   metadata: AdapterMetadata
-  discovery: AdapterDiscoveryRule[]
+  discovery: readonly AdapterDiscoveryRule[]
 }
 
 export interface OpenedAdapter extends AdapterCopyId, AdapterDescription {

@@ -5,6 +5,7 @@ import type { DiscoveredPrinterRecord } from '../env'
 import { makeAdapterInfo } from '../test/fixtures'
 import {
   looksLikePrinter,
+  scanPickedAdapterId,
   networkDeviceOf,
   vendorFromMac,
   discoveredVendorLabel,
@@ -50,8 +51,9 @@ describe('looksLikePrinter', () => {
     expect(looksLikePrinter(REAL_U1, U1_ONLY)).toBe(true)
   })
 
-  it('knows no printer before any adapter is installed', () => {
-    expect(looksLikePrinter(REAL_U1, [])).toBe(false)
+  it('still shows a printer by its service and brand before any adapter is installed', () => {
+    expect(looksLikePrinter(REAL_U1, [])).toBe(true)
+    expect(looksLikePrinter(record({ host: 'kitchen-tablet.local' }), [])).toBe(false)
   })
 
   it('keeps a printer kind the app has never heard of, from its adapter rule', () => {
@@ -68,15 +70,38 @@ describe('looksLikePrinter', () => {
     expect(looksLikePrinter(record({ service: '_moonraker._tcp' }), U1_AND_GENERIC_KLIPPER)).toBe(true)
   })
 
-  it('rejects a device no adapter rule matches', () => {
-    expect(looksLikePrinter(record({ host: 'voron-trident.local' }), U1_AND_GENERIC_KLIPPER)).toBe(false)
+  it('rejects a device no adapter rule, service or brand names', () => {
+    expect(looksLikePrinter(record({ host: 'kitchen-tablet.local' }), U1_AND_GENERIC_KLIPPER)).toBe(false)
   })
 
-  it('keeps a Klipper box announcing Moonraker when no adapter claims it', () => {
+})
+
+describe('looksLikePrinter when no adapter claims the device', () => {
+  it('keeps a Klipper box announcing Moonraker', () => {
     expect(looksLikePrinter(record({ host: 'voron-trident.local', service: '_moonraker._tcp' }), U1_ONLY)).toBe(true)
   })
 
-  it('keeps Moonraker as the only service that makes a printer without an adapter', () => {
+  it('keeps an OctoPrint, PrusaLink or Repetier host no adapter claims', () => {
+    const printHostServices = ['_octoprint._tcp', '_prusalink._tcp', '_repetier._tcp']
+    printHostServices.forEach((service) => expect(looksLikePrinter(record({ service }), U1_ONLY)).toBe(true))
+  })
+
+  it('keeps a host known only by a printer brand in its name or model', () => {
+    expect(looksLikePrinter(record({ host: 'voron-trident.local' }), U1_ONLY)).toBe(true)
+    expect(looksLikePrinter(record({ host: 'prusa-mk4.local' }), U1_ONLY)).toBe(true)
+    expect(looksLikePrinter(record({ model: 'Creality K1' }), U1_ONLY)).toBe(true)
+  })
+
+  it('keeps a print-host distro by its default hostname', () => {
+    const distroHosts = ['octopi.local', 'mainsailos.local', 'fluiddpi.local']
+    distroHosts.forEach((host) => expect(looksLikePrinter(record({ host }), U1_ONLY)).toBe(true))
+  })
+
+  it('reads a brand only as a whole word', () => {
+    expect(looksLikePrinter(record({ host: 'prusament-dryer.local' }), U1_ONLY)).toBe(false)
+  })
+
+  it('keeps out a service no print host announces', () => {
     expect(looksLikePrinter(record({ service: '_moonraker-proxy._tcp' }), U1_ONLY)).toBe(false)
     expect(looksLikePrinter(record({ service: '_http._tcp' }), U1_ONLY)).toBe(false)
   })
@@ -97,15 +122,70 @@ describe('looksLikePrinter keeps known gadgets out', () => {
     intruders.forEach((device) => expect(looksLikePrinter(device, U1_AND_GENERIC_KLIPPER)).toBe(false))
   })
 
-  it('rejects a known gadget even when it runs the software a service rule names', () => {
-    const sonosOnMoonraker = record({ host: 'Sonos-347E5CFE82E2.local', service: '_moonraker._tcp' })
-    expect(looksLikePrinter(sonosOnMoonraker, U1_AND_GENERIC_KLIPPER)).toBe(false)
-    expect(looksLikePrinter(sonosOnMoonraker, U1_ONLY)).toBe(false)
+  it('keeps a host announcing a print host service, whatever gadget word its name carries', () => {
+    const shellyOnMoonraker = record({ host: 'shelly-voron-box.local', service: '_moonraker._tcp' })
+    expect(looksLikePrinter(shellyOnMoonraker, U1_AND_GENERIC_KLIPPER)).toBe(true)
+    expect(looksLikePrinter(shellyOnMoonraker, U1_ONLY)).toBe(true)
   })
 
-  it('rejects a device on a known consumer NIC that only a service rule matches', () => {
-    const gadget = record({ host: 'abcd1234.local', service: '_moonraker._tcp', mac: '34:7e:5c:11:22:33' })
-    expect(looksLikePrinter(gadget, U1_AND_GENERIC_KLIPPER)).toBe(false)
+  it('keeps a host announcing a print host service on a known consumer NIC', () => {
+    const espressifOnMoonraker = record({ host: 'abcd1234.local', service: '_moonraker._tcp', mac: '24:6f:28:11:22:33' })
+    expect(looksLikePrinter(espressifOnMoonraker, U1_AND_GENERIC_KLIPPER)).toBe(true)
+  })
+
+  it('rejects a known gadget that only a software rule matches', () => {
+    const softwareOnly = [makeAdapterInfo({ id: 'web-ui', discovery: [{ service: 'http' }] })]
+    expect(looksLikePrinter(record({ host: 'Sonos-347E5CFE82E2.local' }), softwareOnly)).toBe(false)
+  })
+})
+
+describe('scanPickedAdapterId', () => {
+  const sonosOnMoonraker = record({ host: 'Sonos-347E5CFE82E2.local', service: '_moonraker._tcp' })
+
+  it('picks the adapter whose rule names the printer', () => {
+    expect(scanPickedAdapterId(REAL_U1, U1_AND_GENERIC_KLIPPER)).toBe('snapmaker-u1')
+  })
+
+  it('picks the adapter a software rule matches on a host that is no gadget', () => {
+    expect(scanPickedAdapterId(record({ service: '_moonraker._tcp' }), U1_AND_GENERIC_KLIPPER)).toBe('klipper-generic')
+  })
+
+  it('picks no adapter for a gadget that only a software rule matches', () => {
+    expect(scanPickedAdapterId(sonosOnMoonraker, U1_AND_GENERIC_KLIPPER)).toBeUndefined()
+  })
+
+  it('picks the adapter for a gadget-named host whose model the rule names', () => {
+    const namedU1 = record({ host: 'sonos-room-printer.local', model: 'Snapmaker U1' })
+    expect(scanPickedAdapterId(namedU1, U1_AND_GENERIC_KLIPPER)).toBe('snapmaker-u1')
+  })
+
+  it('picks the adapter whose rule names a model no brand word covers, on a gadget-named host', () => {
+    const coreOneAdapters = [...U1_AND_GENERIC_KLIPPER, makeAdapterInfo({ id: 'core-one', discovery: [{ model: 'core one' }] })]
+    const namedCoreOne = record({ host: 'sonos-room.local', model: 'Core One', service: '_moonraker._tcp' })
+    expect(scanPickedAdapterId(namedCoreOne, coreOneAdapters)).toBe('core-one')
+  })
+
+  it('picks no adapter for a host on a known consumer NIC that only a software rule matches', () => {
+    const sonosByMac = record({ host: 'host.local', mac: '34:7e:5c:11:22:33', service: '_moonraker._tcp' })
+    const espressifByMac = record({ host: 'abcd1234.local', mac: '24:6f:28:11:22:33', service: '_moonraker._tcp' })
+    expect(scanPickedAdapterId(sonosByMac, U1_AND_GENERIC_KLIPPER)).toBeUndefined()
+    expect(scanPickedAdapterId(espressifByMac, U1_AND_GENERIC_KLIPPER)).toBeUndefined()
+  })
+
+  it('picks the adapter for a brand-named printer on an Espressif Wi-Fi module', () => {
+    const prusaOnWifi = record({ host: 'prusa-core-one.local', mac: '24:6f:28:00:00:01', service: '_moonraker._tcp' })
+    expect(scanPickedAdapterId(prusaOnWifi, U1_AND_GENERIC_KLIPPER)).toBe('klipper-generic')
+  })
+
+  it('reads a gadget name only at the start of a word', () => {
+    const ernestsPrinter = record({ host: 'ernest-printer.local', service: '_moonraker._tcp' })
+    const shellyPlug = record({ host: 'shellyplug-s-1234.local', service: '_moonraker._tcp' })
+    expect(scanPickedAdapterId(ernestsPrinter, U1_AND_GENERIC_KLIPPER)).toBe('klipper-generic')
+    expect(scanPickedAdapterId(shellyPlug, U1_AND_GENERIC_KLIPPER)).toBeUndefined()
+  })
+
+  it('picks nothing when no rule matches', () => {
+    expect(scanPickedAdapterId(record({ host: 'kitchen-tablet.local' }), U1_AND_GENERIC_KLIPPER)).toBeUndefined()
   })
 })
 

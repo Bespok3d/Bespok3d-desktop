@@ -446,6 +446,7 @@
   "add.nick_placeholder": "我的打印机",
   "add.adapter_label": "适配器",
   "add.adapter_choose": "为这台打印机选择适配器",
+  "add.adapters_unreadable": "无法读取适配器列表。",
   "add.scanning": "正在扫描网络…",
   "add.scan_complete": "扫描完成",
   "add.found_count": "找到 {count} 台",

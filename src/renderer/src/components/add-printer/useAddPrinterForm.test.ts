@@ -34,7 +34,7 @@ function acmeX1(): NetworkDevice {
 describe('useAddPrinterForm adapter pre-selection', () => {
   it('matches the adapter from a picked device', () => {
     const { result } = renderHook(() => useAddPrinterForm('scan', undefined, [voron()], threeAdapters()))
-    expect(result.current.adapterId).toBe('snapmaker-u1')
+    expect(result.current.adapterId).toBe('')
 
     act(() => result.current.setPicked(voron()))
 
@@ -59,6 +59,9 @@ describe('useAddPrinterForm adapter pre-selection', () => {
     expect(result.current.adapterId).toBe('klipper-generic')
   })
 
+})
+
+describe('useAddPrinterForm leaves the adapter to the user', () => {
   // A device no listed adapter recognizes gets no adapter: a guess would run another printer's
   // enrollment on it. Add stays off until the user picks one.
   it('picks no adapter when none of them recognizes the device', () => {
@@ -77,6 +80,16 @@ describe('useAddPrinterForm adapter pre-selection', () => {
     const { result } = renderHook(() => useAddPrinterForm('scan', undefined, [mainsailOs()], onlyTheU1))
 
     act(() => result.current.setPicked(mainsailOs()))
+
+    expect(result.current.adapterId).toBe('')
+  })
+
+  // A rule naming only the software a host runs is no reason to run that adapter on a gadget.
+  it('picks no adapter for a gadget that only a software rule matches', () => {
+    const sonosOnMoonraker = { ...mainsailOs(), host: 'Sonos-347E5CFE82E2.local' }
+    const { result } = renderHook(() => useAddPrinterForm('scan', undefined, [sonosOnMoonraker], threeAdapters()))
+
+    act(() => result.current.setPicked(sonosOnMoonraker))
 
     expect(result.current.adapterId).toBe('')
   })
@@ -106,14 +119,20 @@ describe('useAddPrinterForm', () => {
     expect(result.current.canAdd).toBe(false)
   })
 
-  // The list arrives over IPC a tick after the modal opens, so the first render has nothing to select.
-  it('adopts the first adapter once the list arrives', () => {
-    const { result, rerender } = renderHook((adapters: AdapterInfo[]) => useAddPrinterForm('manual', undefined, [], adapters), { initialProps: [] as AdapterInfo[] })
+  // The first adapter of the list is no better guess than any other: a wrong one runs another
+  // printer's enrollment, so the user picks.
+  it('pre-fills no adapter on the manual tab, and keeps Add off until the user picks one', () => {
+    const { result } = renderHook(() => useAddPrinterForm('manual', undefined, [], threeAdapters()))
+    act(() => {
+      result.current.setManualIp('192.0.2.9')
+      result.current.setNick('Bench')
+    })
     expect(result.current.adapterId).toBe('')
+    expect(result.current.canAdd).toBe(false)
 
-    rerender(threeAdapters())
+    act(() => result.current.setAdapterId('voron-24'))
 
-    expect(result.current.adapterId).toBe('snapmaker-u1')
+    expect(result.current.canAdd).toBe(true)
   })
 
   it('returns every field to its default when the tab is switched', () => {
@@ -121,6 +140,7 @@ describe('useAddPrinterForm', () => {
     act(() => {
       result.current.setManualIp('192.0.2.9')
       result.current.setNick('Bench')
+      result.current.setAdapterId('voron-24')
     })
     expect(result.current.canAdd).toBe(true)
 
@@ -128,7 +148,7 @@ describe('useAddPrinterForm', () => {
 
     expect(result.current.manualIp).toBe('')
     expect(result.current.nick).toBe('')
-    expect(result.current.adapterId).toBe('snapmaker-u1')
+    expect(result.current.adapterId).toBe('')
   })
 })
 

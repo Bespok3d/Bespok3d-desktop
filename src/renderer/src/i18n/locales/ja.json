@@ -446,6 +446,7 @@
   "add.nick_placeholder": "マイプリンター",
   "add.adapter_label": "アダプター",
   "add.adapter_choose": "このプリンターのアダプターを選んでください",
+  "add.adapters_unreadable": "アダプター一覧を読み込めませんでした。",
   "add.scanning": "ネットワークをスキャン中…",
   "add.scan_complete": "スキャン完了",
   "add.found_count": "{count} 台見つかりました",

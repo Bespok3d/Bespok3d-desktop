@@ -18,11 +18,19 @@ const FOUND_U1 = networkDeviceOf({
   vendor: 'Unknown',
   service: '_snapmaker._tcp',
 })
+const FOUND_TABLET = networkDeviceOf({
+  id: 'mdns-tablet',
+  host: 'kitchen-tablet.local',
+  ip: '192.0.2.8',
+  model: 'Network device',
+  vendor: 'Unknown',
+  service: '_http._tcp',
+})
 const NO_ACTION = vi.fn()
 
-function renderFirstRun(adaptersList: () => Promise<AdapterInfo[]>) {
+function renderFirstRun(adaptersList: () => Promise<AdapterInfo[]>, discovered = [FOUND_U1]) {
   return setup(
-    <FirstRun discovered={[FOUND_U1]} onOpenAdd={NO_ACTION} onOpenManual={NO_ACTION} onRescan={NO_ACTION} />,
+    <FirstRun discovered={discovered} onOpenAdd={NO_ACTION} onOpenManual={NO_ACTION} onRescan={NO_ACTION} />,
     { withCatalog: true, b3d: { printers: { adaptersList } } }
   )
 }
@@ -49,9 +57,26 @@ describe('First Run while the adapters load', () => {
     expect(container.querySelector('.panel-spinner')).not.toBeInTheDocument()
   })
 
-  it('shows the hint once the adapters arrive and none of them claims a device', async () => {
-    renderFirstRun(() => Promise.resolve([]))
+  it('shows the hint once the adapters arrive and no device is a printer', async () => {
+    renderFirstRun(() => Promise.resolve([]), [FOUND_TABLET])
 
     expect(await screen.findByText(CLOUD_HINT)).toBeInTheDocument()
+  })
+})
+
+describe('First Run when the adapter list cannot be read', () => {
+  it('says so on screen with a Retry that reads the list again', async () => {
+    var logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    var adaptersList = vi.fn().mockRejectedValue(new Error('unreadable manifest'))
+    var { user } = renderFirstRun(adaptersList)
+
+    expect(await screen.findByText('The adapter list could not be read.')).toBeInTheDocument()
+    expect(logged).toHaveBeenCalledWith('[adapters] the adapter list could not be read', 'unreadable manifest')
+
+    adaptersList.mockResolvedValue([U1])
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('u1-workshop.local')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

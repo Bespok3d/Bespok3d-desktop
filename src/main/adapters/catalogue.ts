@@ -34,7 +34,7 @@ export interface AdapterInfo {
   envVars: AdapterEnvVar[]
   enrollSteps: AdapterStepInfo[]
   // How the scan recognizes this adapter's printers, from the adapter's own manifest.
-  discovery: AdapterDiscoveryRule[]
+  discovery: readonly AdapterDiscoveryRule[]
   // What the official list offers the user for this adapter, until they act on it.
   offer?: AdapterOffer
 }

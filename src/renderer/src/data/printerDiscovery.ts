@@ -14,7 +14,47 @@ export function networkDeviceOf(found: DiscoveredPrinterRecord): NetworkDevice {
   return { ...found, services: [found.service] }
 }
 
-const MOONRAKER_SERVICE = /^_moonraker\._(?:tcp|udp)\b/i
+// 3D-printer brand and stack words, matched as whole words against the host, model and vendor, so
+// "prusa" never matches inside "prusament". The print-host distros' default hostnames are listed whole.
+const PRINTER_BRAND_HINTS = [
+  'snapmaker',
+  'klipper',
+  'moonraker',
+  'mainsail',
+  'fluidd',
+  'octoprint',
+  'octopi',
+  'mainsailos',
+  'fluiddpi',
+  'voron',
+  'prusa',
+  'creality',
+  'artillery',
+  'raise3d',
+  'bambu',
+  'qidi',
+  'anycubic',
+  'flsun',
+  'sovol',
+  'biqu',
+]
+
+const BRAND_PATTERN = new RegExp(`(^|[^a-z0-9])(${PRINTER_BRAND_HINTS.join('|')})([^a-z]|$)`, 'i')
+
+// The mDNS service types only a print host announces. Matched on the exact service label
+// (_octoprint._tcp), never as a loose substring, so a TV announcing _googlecast never reads as one.
+const PRINTER_SERVICE_TYPES = new Set([
+  'octoprint',
+  'moonraker',
+  'klipper',
+  'mainsail',
+  'fluidd',
+  'snapmaker',
+  'prusalink',
+  'repetier',
+])
+
+const SERVICE_LABEL = /^_([a-z0-9-]+)\._(?:tcp|udp)\b/
 
 // Names that consumer gadgets put in their mDNS hostname. A match is a strong "not a
 // printer" signal even when we have no MAC and the device hides behind a generic model.
@@ -55,6 +95,10 @@ const CONSUMER_NAME_HINTS = [
   'fritz',
   'unifi',
 ]
+
+// Matched at the start of a word: a gadget runs its brand into the model ("shellyplug-s"), while a
+// printer named "ernest" holds no "nest".
+const CONSUMER_NAME_PATTERN = new RegExp(`(^|[^a-z0-9])(${CONSUMER_NAME_HINTS.join('|')})`, 'i')
 
 // MAC OUI (first three octets) to a friendly vendor name, for the consumer gadgets
 // that crowd a home network. Used both to label a row and to keep it out of the
@@ -123,26 +167,47 @@ export function vendorFromMac(mac: string | undefined): string | undefined {
 
 function looksLikeConsumerGadget(record: DiscoveredPrinterRecord): boolean {
   if (vendorFromMac(record.mac)) return true
-  const name = record.host.toLowerCase()
 
-  return CONSUMER_NAME_HINTS.some((hint) => name.includes(hint))
+  return CONSUMER_NAME_PATTERN.test(record.host)
 }
 
 // The adapters' own discovery rules say which devices are printers, so a new printer kind shows in the
-// scan without an app release. A rule naming the printer settles it; a rule naming only the software
-// it runs could also match some gadget running the same software, so a known gadget stays out. A
-// Klipper box announcing Moonraker was always a printer, so it stays one until an adapter claims it.
+// scan without an app release. A device announcing a print host service, or named after a printer
+// brand, was always a printer and stays one with no adapter claiming it, whatever word its name
+// carries. A rule naming only the software a device runs could also match a gadget running the same
+// software, so a known gadget it alone matches stays out.
 export function looksLikePrinter(device: NetworkDevice, adapters: AdapterInfo[]): boolean {
   const match = bestAdapterMatch(adapters, device)
   if (match?.namesThePrinter) return true
+  if (announcesPrinterService(device) || describesPrinterBrand(device)) return true
   if (looksLikeConsumerGadget(device)) return false
 
-  return match !== undefined || announcesMoonraker(device)
+  return match !== undefined
 }
 
-// Matched on the exact service label (_moonraker._tcp), never as a loose substring.
-function announcesMoonraker(device: NetworkDevice): boolean {
-  return device.services.some((service) => MOONRAKER_SERVICE.test(service))
+// The adapter the scan picks for a device. A rule naming only the software it runs does not pick one
+// for a known gadget: that gadget is no printer kind the adapter knows, so the user picks. A printer
+// brand in its name outweighs the gadget signs, as in looksLikePrinter: a Prusa on Wi-Fi carries an
+// Espressif MAC.
+export function scanPickedAdapterId(device: NetworkDevice, adapters: AdapterInfo[]): string | undefined {
+  const match = bestAdapterMatch(adapters, device)
+  if (match === undefined) return undefined
+  if (match.namesThePrinter || describesPrinterBrand(device)) return match.adapterId
+  if (looksLikeConsumerGadget(device)) return undefined
+
+  return match.adapterId
+}
+
+function announcesPrinterService(device: NetworkDevice): boolean {
+  return device.services.some((service) => PRINTER_SERVICE_TYPES.has(serviceLabelOf(service) ?? ''))
+}
+
+function serviceLabelOf(service: string): string | undefined {
+  return service.toLowerCase().match(SERVICE_LABEL)?.[1]
+}
+
+function describesPrinterBrand(record: DiscoveredPrinterRecord): boolean {
+  return BRAND_PATTERN.test(`${record.host} ${record.model} ${record.vendor}`)
 }
 
 // A friendly label for the discovered row: the OUI vendor if we know it, else the

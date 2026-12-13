@@ -5,8 +5,8 @@ import type { NetworkDevice } from '../data/printerDiscovery'
 import { looksLikePrinter, discoveredVendorLabel } from '../data/printerDiscovery'
 import { DiscoveryCloudHint } from './add-printer/discovery/DiscoveryCloudHint'
 import { useDiscoveryList } from './add-printer/discovery/useDiscoveryList'
-import { useLoadedAdapterSet } from '../hooks/adapters'
-import { PanelSpinner } from './common/feedback/PanelSpinner'
+import { useAdapterListRead } from '../hooks/adapters'
+import { AdapterListGate } from './add-printer/AdapterListGate'
 import { Button } from './common/Button'
 import { useI18n } from '../i18n/context'
 import './first-run.css'
@@ -90,7 +90,7 @@ function DiscoveredPrinters({
 
 export function FirstRun({ discovered, onOpenAdd, onOpenManual, onRescan }: FirstRunProps) {
   const { t } = useI18n()
-  const adapters = useLoadedAdapterSet()
+  const adapterListRead = useAdapterListRead()
 
   return (
     <div className="empty">
@@ -107,11 +107,9 @@ export function FirstRun({ discovered, onOpenAdd, onOpenManual, onRescan }: Firs
         <h2>{t('first_run.empty_title')}</h2>
         <p>{t('first_run.scanning_hint')}</p>
 
-        {adapters ? (
-          <DiscoveredPrinters discovered={discovered} adapters={adapters} onOpenAdd={onOpenAdd} />
-        ) : (
-          <PanelSpinner />
-        )}
+        <AdapterListGate read={adapterListRead}>
+          {(adapters) => <DiscoveredPrinters discovered={discovered} adapters={adapters} onOpenAdd={onOpenAdd} />}
+        </AdapterListGate>
 
         <div className="first-run-actions">
           <Button variant="primary" onClick={() => onOpenAdd()}>

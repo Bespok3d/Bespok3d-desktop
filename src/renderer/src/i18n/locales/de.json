@@ -446,6 +446,7 @@
   "add.nick_placeholder": "Mein Drucker",
   "add.adapter_label": "Adapter",
   "add.adapter_choose": "Wähle den Adapter für diesen Drucker",
+  "add.adapters_unreadable": "Die Adapterliste konnte nicht gelesen werden.",
   "add.scanning": "Netzwerk wird durchsucht…",
   "add.scan_complete": "Suche abgeschlossen",
   "add.found_count": "{count} gefunden",

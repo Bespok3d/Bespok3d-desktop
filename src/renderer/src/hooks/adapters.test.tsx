@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
+import { useEffect, useState } from 'react'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import { setup } from '../test/harness'
 import { makeAdapterInfo } from '../test/fixtures'
 import { useCatalog } from '../data/catalog'
-import { useAdaptersList, useAdapterViews, useLoadedAdapterSet } from './adapters'
+import { useAdapterListRead, useAdapterSet, useAdaptersList, useAdapterViews, type AdapterListRead } from './adapters'
 
 const U1_LISTED = makeAdapterInfo({ version: '1.2.0' })
 const U1_UPDATED = makeAdapterInfo({ version: '1.3.0' })
@@ -30,16 +31,31 @@ function PrinterCardTitles() {
   )
 }
 
+function AdapterListState({ adapters, failed }: AdapterListRead): string {
+  if (adapters) return `${adapters.length} adapters`
+
+  return failed ? 'failed' : 'loading'
+}
+
 function LoadedAdapterCount() {
-  const adapters = useLoadedAdapterSet()
+  const adapterListRead = useAdapterListRead()
   const { refresh } = useCatalog()
 
   return (
     <>
       <button type="button" onClick={() => refresh()}>refresh</button>
-      <p>{adapters ? `${adapters.length} adapters` : 'loading'}</p>
+      <button type="button" onClick={adapterListRead.retry}>retry</button>
+      <p><AdapterListState {...adapterListRead} /></p>
     </>
   )
+}
+
+function AdapterSetWatcher({ onAdapterSetChange }: { onAdapterSetChange: () => void }) {
+  const adapters = useAdapterSet()
+  const [renderCount, setRenderCount] = useState(0)
+  useEffect(onAdapterSetChange, [adapters, onAdapterSetChange])
+
+  return <button type="button" onClick={() => setRenderCount(renderCount + 1)}>{`render ${renderCount}`}</button>
 }
 
 // What the app holds at each re-read of its adapters, the last one standing for every re-read after it.
@@ -80,31 +96,52 @@ describe('the adapter set a screen waits for', () => {
     var adaptersList = vi.fn().mockRejectedValue(new Error(''))
     setup(<LoadedAdapterCount />, { withCatalog: true, b3d: { printers: { adaptersList } } })
 
-    expect(await screen.findByText('0 adapters')).toBeInTheDocument()
+    expect(await screen.findByText('failed')).toBeInTheDocument()
     expect(logged).toHaveBeenCalledWith('[adapters] the adapter list could not be read', '')
   })
 
-  it('reports a failed read and answers with no adapters', async () => {
+  it('reports a failed read and says it failed, rather than answering with no adapters', async () => {
     var logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     var adaptersList = vi.fn().mockRejectedValue(new Error('unreadable manifest'))
     setup(<LoadedAdapterCount />, { withCatalog: true, b3d: { printers: { adaptersList } } })
 
-    expect(await screen.findByText('0 adapters')).toBeInTheDocument()
+    expect(await screen.findByText('failed')).toBeInTheDocument()
     expect(logged).toHaveBeenCalledWith('[adapters] the adapter list could not be read', 'unreadable manifest')
   })
 
-  it('never goes back to loading once it answered, while the lists are asked again', async () => {
+  it('reads the list again on retry and shows what it brought', async () => {
+    var logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    var adaptersList = vi.fn().mockResolvedValue([U1_LISTED]).mockRejectedValueOnce(new Error('unreadable manifest'))
+    var { user } = setup(<LoadedAdapterCount />, { b3d: { printers: { adaptersList } } })
+    await screen.findByText('failed')
+    expect(logged).toHaveBeenCalledWith('[adapters] the adapter list could not be read', 'unreadable manifest')
+
+    await user.click(screen.getByRole('button', { name: 'retry' }))
+
+    expect(await screen.findByText('1 adapters')).toBeInTheDocument()
+  })
+
+  it('waits again, rather than showing the old failure, while a failed read is asked again', async () => {
     var logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     var adaptersList = vi.fn().mockReturnValue(new Promise(() => undefined)).mockRejectedValueOnce(new Error('unreadable manifest'))
-    var { user } = setup(<LoadedAdapterCount />, { withCatalog: true, b3d: { printers: { adaptersList } } })
-    await screen.findByText('0 adapters')
-    const readsSoFar = adaptersList.mock.calls.length
+    var { user } = setup(<LoadedAdapterCount />, { b3d: { printers: { adaptersList } } })
+    await screen.findByText('failed')
+    expect(logged).toHaveBeenCalledWith('[adapters] the adapter list could not be read', 'unreadable manifest')
 
-    await user.click(screen.getByRole('button', { name: 'refresh' }))
+    await user.click(screen.getByRole('button', { name: 'retry' }))
 
-    await waitFor(() => expect(adaptersList.mock.calls.length).toBeGreaterThan(readsSoFar))
-    expect(screen.getByText('0 adapters')).toBeInTheDocument()
-    expect(logged).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('loading')).toBeInTheDocument()
+  })
+
+  it('hands the same empty set to every render while the list loads', async () => {
+    var onAdapterSetChange = vi.fn()
+    var adaptersList = vi.fn().mockReturnValue(new Promise(() => undefined))
+    var { user } = setup(<AdapterSetWatcher onAdapterSetChange={onAdapterSetChange} />, { b3d: { printers: { adaptersList } } })
+
+    await user.click(screen.getByRole('button', { name: 'render 0' }))
+
+    expect(await screen.findByRole('button', { name: 'render 1' })).toBeInTheDocument()
+    expect(onAdapterSetChange).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the adapters it read when a later read fails', async () => {
