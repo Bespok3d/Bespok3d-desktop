@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The plugin config-field types: what a manifest's `config[]` declares, passed through the
 // index untouched and consumed by the store's config forms. Split from types.ts by concern.
-import { isPlainSettingValue, isRequiredSetting } from '@bespok3d/contract'
+import type { PlainSettingValue } from '@bespok3d/contract'
+import { isPlainSettingValue, isRequiredSetting, settingAsText } from '@bespok3d/contract'
 import { PRINTER_NAME_DEFAULT } from '../../../main/store/printer-name-default'
 import type { HOSTNAME_TYPE } from '../../../main/store/hostname-label'
 
@@ -65,12 +66,15 @@ export function toggleOffValue(field: PluginConfigField): string {
 }
 
 // The wire shape of a config field as an index entry carries it: `scope` stays optional there
-// because published manifests predate the key, and `required` and `default` are whatever the manifest
-// wrote. Normalized to the strict domain shape below.
-export type IndexConfigField = Omit<PluginConfigField, 'scope' | 'portSetting' | 'required' | 'default'> & {
+// because published manifests predate the key, and `required`, `default` and the switch's on and off
+// values are whatever the manifest wrote, a number or true/false included. Normalized to the strict
+// domain shape below, where each of those values is text.
+export type IndexConfigField = Omit<PluginConfigField, 'scope' | 'portSetting' | 'required' | 'default' | 'onValue' | 'offValue'> & {
   scope?: PluginConfigScope
   required?: unknown
-  default?: PluginConfigField['default'] | null
+  default?: PlainSettingValue | null
+  onValue?: PlainSettingValue | null
+  offValue?: PlainSettingValue | null
 }
 
 // Published manifests declare a server address as plain 'text', and a released plugin cannot be
@@ -96,8 +100,7 @@ function portSettingOf(field: PluginConfigField, fields: PluginConfigField[]): P
 
   if (!portField) return undefined
 
-  // A manifest default can arrive as a JSON number although the index type says text.
-  return { key: portField.key, default: portField.default === undefined ? undefined : String(portField.default) }
+  return { key: portField.key, default: portField.default }
 }
 
 // Set from the list every time, so a manifest cannot pair a field the list itself does not pair.
@@ -121,15 +124,17 @@ function requiredMark(requiredMarker: unknown): Pick<PluginConfigField, 'require
   return isRequiredSetting({ required: requiredMarker }) ? { required: true } : {}
 }
 
-function declaredDefault(wireDefault: IndexConfigField['default']): Pick<PluginConfigField, 'default'> {
-  return isPlainSettingValue(wireDefault) ? { default: wireDefault } : {}
+// A value the manifest declares, as the text the form shows and saves; anything else declares nothing.
+export function declaredText<Key extends 'default' | 'onValue' | 'offValue'>(key: Key, declared: unknown): Partial<Record<Key, string>> {
+  return isPlainSettingValue(declared) ? ({ [key]: settingAsText(declared) } as Partial<Record<Key, string>>) : {}
 }
 
 export function withExplicitScope(wireField: IndexConfigField): PluginConfigField {
-  const { required: requiredMarker, default: wireDefault, ...plainField } = wireField
+  const { required: requiredMarker, default: wireDefault, onValue: wireOnValue, offValue: wireOffValue, ...plainField } = wireField
   const scope = wireField.scope ?? implicitScope(wireField)
+  const declaredTexts = { ...declaredText('default', wireDefault), ...declaredText('onValue', wireOnValue), ...declaredText('offValue', wireOffValue) }
 
-  return { ...plainField, ...requiredMark(requiredMarker), ...declaredDefault(wireDefault), scope, type: domainType(wireField) }
+  return { ...plainField, ...requiredMark(requiredMarker), ...declaredTexts, scope, type: domainType(wireField) }
 }
 
 // A manifest's whole config list in the domain shape: each field on its own, then each address field

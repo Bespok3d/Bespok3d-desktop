@@ -4,8 +4,8 @@
 // `requires.variables` is what the printer refuses to install without. The store asks for both, so
 // they are folded into one list of fields here, at the wire boundary, and every form reads that list.
 import type { IndexConfigField, IndexVariable, PluginConfigField } from './plugin-config'
-import { isPlainSettingValue, isRequiredSetting, settingAsText } from '@bespok3d/contract'
-import { domainConfig, withExplicitScope } from './plugin-config'
+import { isRequiredSetting } from '@bespok3d/contract'
+import { declaredText, domainConfig, withExplicitScope } from './plugin-config'
 
 // The variables arrive unchecked from a package or a list; one with no name cannot be asked or saved.
 function isNamedVariable(variable: IndexVariable): boolean {
@@ -24,7 +24,7 @@ function variablesByName(variables: IndexVariable[]): Map<string, IndexVariable>
 // (declaredDefaults), so the form starts from the value an install with no form would get. A null
 // default declares nothing, so the config entry's stands.
 function variableDefault(variable: IndexVariable): Pick<PluginConfigField, 'default'> {
-  return isPlainSettingValue(variable.default) ? { default: settingAsText(variable.default) } : {}
+  return declaredText('default', variable.default)
 }
 
 // The printer refuses an install without a required variable, so its field is required on the form

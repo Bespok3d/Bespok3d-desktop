@@ -61,6 +61,24 @@ describe('settingFields', () => {
   })
 })
 
+// A manifest may write a config default or a switch's on and off values as a number or true/false;
+// the form holds and saves text, so each reaches it as the text the printer stores.
+describe('settingFields config values', () => {
+  it('writes a number or true/false config default as text', () => {
+    const [hostField, enabledField] = settingFields([{ ...HOST_FIELD, default: 5 }, { key: 'ENABLED', label: 'Enabled', type: 'toggle', default: true }], undefined) ?? []
+
+    expect(hostField.default).toBe('5')
+    expect(enabledField.default).toBe('true')
+  })
+
+  it('writes a switch whose on and off values are numbers as text', () => {
+    const [field] = settingFields([{ key: 'FREEZE_RECOVERY', label: 'Wake a frozen camera', type: 'toggle', onValue: 1, offValue: 0 }], undefined) ?? []
+
+    expect(field.onValue).toBe('1')
+    expect(field.offValue).toBe('0')
+  })
+})
+
 describe('settingFields defaults, as main sends them', () => {
   it('starts a config field from its variable default, which main and the daemon apply over the config one', () => {
     const [field] = settingFields([{ ...HOST_FIELD, default: 'box.local' }], [{ name: 'PANDA_HOST', default: '' }]) ?? []

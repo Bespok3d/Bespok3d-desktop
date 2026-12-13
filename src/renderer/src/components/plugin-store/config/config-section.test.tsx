@@ -10,6 +10,7 @@ import { makeT } from '../../../i18n'
 import { missingSettingMessage } from '../../../../../main/store/missing-setting'
 import { displacedRefusal, displacedMovesFailure } from '../../../data/ports/displaced-refusal'
 import { makePlugin } from '../../../test/fixtures'
+import { settingFields } from '../../../data/setting-fields'
 import type { ConfigTruthTier } from './config-truth'
 
 const en = makeT('en')
@@ -143,6 +144,26 @@ describe('an installed toggle setting', () => {
 
   it('reads Off for the plugin word for off', () => {
     expect(shownFor('0')).toBe(en('store.config_off'))
+  })
+})
+
+// A manifest that writes its switch's off value as the number 0 showed "0" and saved the number.
+describe('a toggle whose manifest writes its values as numbers', () => {
+  const [numberToggle] = settingFields([{ key: 'FREEZE_RECOVERY', label: 'Wake a frozen camera', type: 'toggle', onValue: 1, offValue: 0 }], undefined) ?? []
+
+  it('reads Off for the off value', () => {
+    var { container } = setup(<PluginConfigSection fields={[numberToggle]} current={{ FREEZE_RECOVERY: '0' }} installed printerId="printer-1" pluginId="u1-hw-camera" />)
+
+    expect(container.querySelector('.config-value')).toHaveTextContent(en('store.config_off'))
+  })
+
+  it('saves the off value as text', async () => {
+    var onValuesChange = vi.fn()
+    var { user } = setup(<PluginConfigSection fields={[numberToggle]} current={{ FREEZE_RECOVERY: '1' }} installed={false} pluginId="u1-hw-camera" onValuesChange={onValuesChange} />)
+
+    await user.click(screen.getByRole('switch'))
+
+    expect(onValuesChange).toHaveBeenLastCalledWith({ FREEZE_RECOVERY: '0' })
   })
 })
 

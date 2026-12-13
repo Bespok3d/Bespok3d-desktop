@@ -1,6 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { settingAsText } from '@bespok3d/contract'
 import type { Plugin, PluginConfigField } from '../../data/types'
 import type { PluginMigration, UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
@@ -94,9 +93,7 @@ export function pluginsToAskThePrinter(specs: PluginUpdateSpec[], plugins: Plugi
 // plugin's own build (pluginsWithPrinterName), so a build picked from another source that starts from
 // it is still asked for, where main would send the name.
 function configDefaults(plugin: Plugin): PluginValues {
-  const fieldsWithDefault = (plugin.config ?? []).filter((field) => field.default !== undefined)
-
-  return Object.fromEntries(fieldsWithDefault.map((field) => [field.key, settingAsText(field.default)]))
+  return Object.fromEntries((plugin.config ?? []).flatMap((field) => field.default === undefined ? [] : [[field.key, field.default]]))
 }
 
 // The values the batch carries for each plugin, filled the way main fills a spec (withPrinterVars)

@@ -53,6 +53,9 @@ can try again.
 - The app and the printer now take the value a setting starts at, and whether it must be filled, from
   one shared rule, so they can no longer disagree. A default that cannot be written into a file, such
   as a list, now counts as no default, as on a printer with the matching daemon.
+- A switch whose plugin writes its on and off values as numbers (1 and 0) now reads On or Off and saves
+  them as the printer expects. Before, it showed "0" and saved a number. A default written as a number or
+  true/false now reaches the form as the same text the printer stores.
 - Adding a printer when the app has no printer adapters now says "No adapters loaded." Before, it showed an
   empty list.
 - Retrying after a plugin it needs failed now sends that plugin its own settings, so the retry can work.

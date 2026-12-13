@@ -104,9 +104,9 @@ describe('a required setting that comes with a default', () => {
 describe('the defaults the values step counts on', () => {
   it('are the ones main sends for the same catalog entry', () => {
     const config = [
-      { key: 'IDLE_TIMEOUT_SECONDS', label: 'Idle timeout', type: 'number' as const, default: 7200 as unknown as string },
+      { key: 'IDLE_TIMEOUT_SECONDS', label: 'Idle timeout', type: 'number' as const, default: 7200 },
       { key: 'PORT', label: 'Port', type: 'text' as const, default: '80' },
-      { key: 'BEEP', label: 'Beep', type: 'toggle' as const, default: true as unknown as string },
+      { key: 'BEEP', label: 'Beep', type: 'toggle' as const, default: true },
       { key: 'TOPIC', label: 'Topic', type: 'text' as const },
     ]
     const variables = [{ name: 'IDLE_TIMEOUT_SECONDS', required: true }, { name: 'PORT', default: 8080 }]
