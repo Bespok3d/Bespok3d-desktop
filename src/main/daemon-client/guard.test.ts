@@ -30,7 +30,7 @@ describe('daemonGuardMessage for plugins that clash or depend on each other', ()
     const error = new DaemonHttpError(409, { error: 'conflict', conflicts: ['force-bed-mesh'] }, 'daemon 409')
 
     expect(decodedRefusal(String(daemonGuardMessage(error)))).toEqual({
-      code: 'conflict', params: { plugins: ['force-bed-mesh'] }, message: 'Conflicts with installed plugin(s): force-bed-mesh',
+      code: 'conflict', params: { plugins: ['force-bed-mesh'] }, message: 'Conflicts with: force-bed-mesh',
     })
   })
 

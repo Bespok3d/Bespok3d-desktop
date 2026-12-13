@@ -10,6 +10,7 @@ import type { PrinterRecord } from '../printers'
 import { PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX, textAfterMarker } from './package-refused'
 import { missingSettings } from './missing-setting'
 import { dependencyFailedMessage } from './dependency-failed'
+import { appRefusalText } from './app-refusals'
 import { errorMessage } from '../error-message'
 
 const REFUSAL_MARKERS = [PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX]
@@ -34,7 +35,7 @@ export function refusedAttempt(pluginId: string, reason: string): PluginRecovery
 // A plugin that was only waiting on another plugin did not install for its own sake: it never got its
 // turn. Worded apart from a refusal on purpose, so the user can tell which plugin is the actual problem.
 export function waitingOnDependencyReason(dependencyId: string | undefined): string {
-  if (!dependencyId) return 'not installed because a plugin it needs was not installed either'
+  if (!dependencyId) return appRefusalText('dependency_unnamed', {})
 
   return codedRefusal('dependency_not_installed', { plugin: dependencyId }, `not installed because "${dependencyId}", which it needs, was not installed either`)
 }

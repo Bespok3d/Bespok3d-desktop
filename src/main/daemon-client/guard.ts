@@ -82,7 +82,7 @@ function pluginRelationMessage(detail: Record<string, unknown>): string | null {
   if (detail.error === REFUSAL_KIND.conflict && Array.isArray(detail.conflicts)) {
     const plugins = detail.conflicts.map(String)
 
-    return codedRefusal(REFUSAL_KIND.conflict, { plugins }, `Conflicts with installed plugin(s): ${plugins.join(', ')}`)
+    return codedRefusal(REFUSAL_KIND.conflict, { plugins }, `Conflicts with: ${plugins.join(', ')}`)
   }
   if (detail.error === REFUSAL_KIND.dependents && Array.isArray(detail.dependents)) {
     const plugins = detail.dependents.map(String)

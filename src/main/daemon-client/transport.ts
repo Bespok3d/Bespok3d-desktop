@@ -6,6 +6,7 @@ import type { PrinterRecord } from '../printers'
 import { DAEMON_PORT } from '../printers/ports'
 import { printerSaysItIsAtWork } from './printer-at-work'
 import { streamUpload } from './upload'
+import { READS_CODED_REFUSALS } from './coded-refusals-header'
 
 export type UploadProgressFn = (sentBytes: number, totalBytes: number) => void
 
@@ -122,6 +123,7 @@ function doRequestAt(record: PrinterRecord, requestOptions: DaemonRequestOptions
     const agent = makeAgent(record.daemonCert!)
     const headers: Record<string, string | number> = {
       Authorization: `Bearer ${record.daemonToken!}`,
+      ...READS_CODED_REFUSALS,
     }
     if (body && contentType) {
       headers['Content-Type'] = contentType

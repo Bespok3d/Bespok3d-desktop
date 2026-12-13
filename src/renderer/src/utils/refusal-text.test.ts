@@ -22,6 +22,15 @@ describe('codedRefusalText', () => {
     )
   })
 
+  it('writes the plural sentence when a plugin needs several users the printer lacks', () => {
+    const twoUsers = codedRefusal('runas_unmapped', { plugin: 'webcam-usb', users: ['klipper', 'root'] }, 'needs two users')
+
+    expect(codedRefusalText(en, twoUsers)).toBe(
+      'webcam-usb needs to run services as the "klipper", "root" users, which this printer does not offer. '
+      + "An update of the printer's adapter may add them.",
+    )
+  })
+
   it('finds the refusal behind the marker and the wrapper an error gets on its way to the window', () => {
     const errorMsg = `Error invoking remote method 'store:install': Error: ${PLACEMENT_REFUSED_PREFIX}${runasRefusal}`
 

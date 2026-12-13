@@ -8,6 +8,7 @@
 import WebSocket from 'ws'
 
 import { makeAgent } from '../client'
+import { READS_CODED_REFUSALS } from '../coded-refusals-header'
 import { loadPrinters } from '../../printers'
 import type { PrinterRecord } from '../../printers/record'
 import { DAEMON_PORT } from '../../printers/ports'
@@ -68,7 +69,7 @@ function connectWatch(watch: Watch): void {
   const url = watch.spec.endpoint(record, DAEMON_PORT)
   if (!url) return
   // Reuse the daemon-client's pinned agent (pinned cert, skip hostname check, verify chain).
-  const socket = new WebSocket(url, { agent: makeAgent(record.daemonCert), maxPayload: MAX_FRAME_BYTES })
+  const socket = new WebSocket(url, { agent: makeAgent(record.daemonCert), maxPayload: MAX_FRAME_BYTES, headers: READS_CODED_REFUSALS })
   watch.socket = socket
   socket.on('message', (data) => deliverFrame(watch, data))
   socket.on('close', () => scheduleReconnect(watch))

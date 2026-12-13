@@ -40,6 +40,7 @@ import { printerSaysItIsAtWork } from '../printer-at-work'
 import daemonContract from '@bespok3d/contract/fixtures/daemon-contract.json'
 import type { BatchProgressEvent } from './install-progress'
 import type { InstallLogPhase } from '@bespok3d/contract'
+import { CODED_REFUSALS_HEADER, codedRefusal } from '@bespok3d/contract'
 
 afterEach(() => {
   sockets.length = 0
@@ -102,6 +103,14 @@ describe('installPhaseMessage', () => {
     }
     expect(installPhaseMessage(phase)).toBe('Start failed: klipper did not come back')
   })
+
+  it('shows a printer refusal as its sentence, not its code', () => {
+    const phase: InstallLogPhase = {
+      id: 'kmodules', label: 'Kernel modules', ok: false,
+      items: [{ label: 'load', ok: false, output: codedRefusal('kernel_modules_unsupported', { script: 'S50usb' }, 'S50usb: kernel modules not supported on this printer') }],
+    }
+    expect(installPhaseMessage(phase)).toBe('Kernel modules failed: S50usb: kernel modules not supported on this printer')
+  })
 })
 
 describe('watchInstallProgress', () => {
@@ -135,6 +144,14 @@ describe('watchInstallProgress', () => {
     await close
 
     expect(vi.mocked(WebSocket)).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ handshakeTimeout: 10_000 }))
+  })
+
+  it('tells the daemon it reads coded refusals, so a refused step keeps the user\'s language', async () => {
+    const close = watchInstallProgress({ id: 'printer-1', ip: '192.0.2.1', daemonCert: 'C', daemonToken: 'T' }, vi.fn())
+    sockets[0].emit('error', new Error('no route'))
+    await close
+
+    expect(vi.mocked(WebSocket)).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ headers: { [CODED_REFUSALS_HEADER]: '1' } }))
   })
 })
 

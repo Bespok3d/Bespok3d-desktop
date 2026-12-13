@@ -55,6 +55,14 @@ describe('InstallLogView', () => {
     expect(screen.queryByText(/refusal: /)).toBeNull()
   })
 
+  it('names a step the printer refused in the user language', async () => {
+    const refusedStep: InstallLog = { ...REFUSED_BEFORE_UPLOAD, phases: [{ ...REFUSED_BEFORE_UPLOAD.phases[0], items: [{ label: DEPENDENCY_REFUSAL, ok: false, output: '' }] }] }
+    const { user } = setup(<InstallLogView log={refusedStep} />)
+    await user.click(screen.getByText('Package check'))
+    expect(screen.getByText(makeT('en')('refusal.dependency_not_installed', { plugin: 'spoolman' }))).toBeInTheDocument()
+    expect(screen.queryByText(/refusal: /)).toBeNull()
+  })
+
   it('keeps every line of a printer log that quotes a refusal', async () => {
     const { user } = setup(<InstallLogView log={refusedWith(`unpacked 3 files\n${DEPENDENCY_REFUSAL}`)} />)
     await user.click(screen.getByText('Package check'))

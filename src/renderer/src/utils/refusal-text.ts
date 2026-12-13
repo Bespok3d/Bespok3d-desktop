@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { decodedRefusal, isKnownRefusal, type RefusalParam } from '@bespok3d/contract'
+import { decodedRefusal, isKnownRefusal, type CodedRefusal, type RefusalCode, type RefusalParam } from '@bespok3d/contract'
 import type { TFunction } from '../i18n'
 import { blockedActionsSummary } from './blocked-actions'
 
@@ -40,13 +40,23 @@ function translatedParams(
   )
 }
 
+const RUNAS_UNMAPPED: RefusalCode = 'runas_unmapped'
+
+// Several users need the plural sentence; every other refusal reads one way whatever its params.
+function refusalKey(refusal: CodedRefusal): string {
+  const users = refusal.params.users
+  if (refusal.code === RUNAS_UNMAPPED && Array.isArray(users) && users.length > 1) return 'refusal.runas_unmapped_many'
+
+  return `refusal.${refusal.code}`
+}
+
 // The user's-language sentence of a coded refusal found in `text`, or null when `text` holds none.
 export function codedRefusalText(t: TFunction, text: string): string | null {
   const refusal = decodedRefusal(text)
   if (refusal === null) return null
   if (!isKnownRefusal(refusal)) return refusal.message
 
-  return t(`refusal.${refusal.code}`, translatedParams(t, refusal.params))
+  return t(refusalKey(refusal), translatedParams(t, refusal.params))
 }
 
 // The printer's own English sentence of a coded refusal in `text`, or `text` unchanged: for the

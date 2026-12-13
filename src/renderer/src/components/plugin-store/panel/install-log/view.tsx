@@ -6,7 +6,7 @@ import cx from '../../../../utils/cx'
 import { REFUSAL_PREFIX } from '@bespok3d/contract'
 import type { TFunction } from '../../../../i18n'
 import { appWrittenRefusalInUserWords } from '../../../../utils/app-refusals'
-import { refusalText } from '../../../../utils/refusal-text'
+import { codedRefusalText, refusalText } from '../../../../utils/refusal-text'
 import { IconCheckCircle, IconAlert, IconChevron } from '../../../../design-system/icons'
 
 const PHASE_LABELS: Record<string, string> = {
@@ -49,7 +49,7 @@ function LogItem({ item, itemKey, expanded, onToggle }: {
         disabled={!hasOutput}
       >
         <PhaseIcon ok={item.ok} />
-        <span className="log-item-label">{item.label}</span>
+        <span className="log-item-label">{codedRefusalText(t, item.label) ?? item.label}</span>
         {hasOutput && (
           <IconChevron size={10} style={{ transform: expanded ? 'rotate(180deg)' : undefined, flexShrink: 0 }} />
         )}

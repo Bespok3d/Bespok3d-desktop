@@ -38,7 +38,7 @@ describe('BatchFailedModal', () => {
   })
 
   it('offers no printer repair for a refusal that happens to quote a driver error', () => {
-    var reason = codedRefusal('conflict', { plugins: ['unknown verb: probe'] }, 'Conflicts with installed plugin(s): unknown verb: probe')
+    var reason = codedRefusal('conflict', { plugins: ['unknown verb: probe'] }, 'Conflicts with: unknown verb: probe')
     setup(<BatchFailedModal variant="uninstall" reason={reason} onRepairPrinter={vi.fn()} onClose={vi.fn()} />)
 
     expect(screen.getByText(en('refusal.conflict', { plugins: 'unknown verb: probe' }))).toBeInTheDocument()
