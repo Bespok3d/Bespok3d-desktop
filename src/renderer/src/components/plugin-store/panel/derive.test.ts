@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import { makePlugin, makeSource } from '../../../test/fixtures'
 import type { PluginConfigField } from '../../../data/types'
-import { daemonFloorVerdict, headRootFlag, pluginAsPickedVersion } from './derive'
+import { daemonFloorVerdict, headRootFlag, isSameChannelUpdate, isSideloadedSource, pluginAsPickedVersion } from './derive'
 
 const LISTED_FIELD: PluginConfigField = { key: 'port', label: 'Port', type: 'number', scope: 'printer' }
 const EXPERIMENTAL_FIELD: PluginConfigField = { key: 'exposure', label: 'Exposure', type: 'text', scope: 'printer' }
@@ -164,5 +164,50 @@ describe('the root chip beside the installed version', () => {
     const picked = pluginAsPickedVersion(plugin, rootNewer)
 
     expect(headRootFlag(plugin, picked, null)).toBe(true)
+  })
+})
+
+describe('which version files the user put on this machine', () => {
+  it('is a local file of unknown trust', () => {
+    expect(isSideloadedSource(makeSource({ local: true, trust: 'any' }))).toBe(true)
+  })
+
+  it('is not a build that ships inside the app', () => {
+    expect(isSideloadedSource(makeSource({ local: true, trust: 'project' }))).toBe(false)
+  })
+
+  it('is not a published version', () => {
+    expect(isSideloadedSource(makeSource({ trust: 'any' }))).toBe(false)
+  })
+})
+
+describe('whether the picked version is an update on the installed channel', () => {
+  const plugin = makePlugin({ sources: [makeSource({ version: '1.1.0' }), makeSource({ version: '1.2.0', channel: 'testing' })] })
+  const installedStable = { installedSource: plugin.sources[0].registryUrl, installedChannel: 'stable' as const, installedVersion: '1.0.0' }
+
+  it('is an update when it is newer on the same channel', () => {
+    expect(isSameChannelUpdate(plugin, plugin.sources[0], installedStable)).toBe(true)
+  })
+
+  it('is a switch, not an update, when it is on another channel', () => {
+    expect(isSameChannelUpdate(plugin, plugin.sources[1], installedStable)).toBe(false)
+  })
+
+  it('is no update when it is the installed version', () => {
+    expect(isSameChannelUpdate(plugin, plugin.sources[0], { ...installedStable, installedVersion: '1.1.0' })).toBe(false)
+  })
+
+  it('reads the channel from the installed list when the printer did not record it', () => {
+    expect(isSameChannelUpdate(plugin, plugin.sources[0], { installedSource: plugin.sources[0].registryUrl, installedVersion: '1.0.0' })).toBe(true)
+  })
+
+  it('is no update when the printer did not report its version, even if the picked one is newer than the list', () => {
+    const olderListed = makePlugin({ sources: [makeSource({ version: '1.0.0' }), makeSource({ version: '1.1.0', registryUrl: 'https://mirror.example/index.json' })] })
+
+    expect(isSameChannelUpdate(olderListed, olderListed.sources[1], { installedSource: olderListed.sources[0].registryUrl, installedChannel: 'stable' })).toBe(false)
+  })
+
+  it('is no update when nothing is picked', () => {
+    expect(isSameChannelUpdate(plugin, undefined, installedStable)).toBe(false)
   })
 })

@@ -8,7 +8,10 @@ import { IconDownload } from '../../../design-system/icons'
 import type { InstallBlock } from './install-gate'
 import type { UsePluginOpsResult } from '../../../hooks/pluginOps'
 
-function installLabel(t: TFunction, switching: boolean, hasUpdate: boolean): string {
+// A newer build on the channel the printer already follows is an update even from another list; any
+// other pick is a switch.
+function installLabel(t: TFunction, newerSameChannel: boolean, switching: boolean, hasUpdate: boolean): string {
+  if (newerSameChannel) return t('btn.update')
   if (switching) return t('btn.switch_version')
 
   return hasUpdate ? t('btn.update') : t('btn.reinstall')
@@ -29,8 +32,8 @@ function BlockNote({ block, onConfigure }: { block: InstallBlock; onConfigure: (
   )
 }
 
-export function PanelFoot({ ops, installed, systemPackage, hasUpdate, switching, canInstall, orphan, dependents, block, printActive, onInstall, onUninstall, onConfigure, onClose }: {
-  ops: UsePluginOpsResult; installed: boolean; systemPackage: boolean; hasUpdate: boolean; switching: boolean; canInstall: boolean; orphan: boolean
+export function PanelFoot({ ops, installed, systemPackage, hasUpdate, newerSameChannel, switching, canInstall, orphan, dependents, block, printActive, onInstall, onUninstall, onConfigure, onClose }: {
+  ops: UsePluginOpsResult; installed: boolean; systemPackage: boolean; hasUpdate: boolean; newerSameChannel: boolean; switching: boolean; canInstall: boolean; orphan: boolean
   dependents: string[]; block: InstallBlock | null; printActive: boolean
   onInstall: () => void; onUninstall: () => void; onConfigure: () => void; onClose: () => void
 }) {
@@ -63,7 +66,7 @@ export function PanelFoot({ ops, installed, systemPackage, hasUpdate, switching,
           )}
           {!orphan && (
             <Button variant="primary" disabled={!canInstall} onClick={onInstall}>
-              {installLabel(t, switching, hasUpdate)}
+              {installLabel(t, newerSameChannel, switching, hasUpdate)}
             </Button>
           )}
         </>

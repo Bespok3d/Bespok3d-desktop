@@ -616,13 +616,11 @@ button.install-zone:hover {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
 }
-.panel-versions > .segmented {
-  margin: var(--space-4) var(--space-6) 0;
-  max-width: calc(100% - 2 * var(--space-6));
-  overflow-x: auto;
-}
-.panel-versions > .segmented .seg { flex-shrink: 0; }
 
 /* The single scrollable region between the fixed head/tabs and the fixed footer. Owning the scroll
    here (instead of each tab managing its own) is what keeps a long tab from growing the modal past
@@ -639,15 +637,6 @@ button.install-zone:hover {
   flex: 0 0 auto;
   overflow: visible;
 }
-/* Per-plugin channel picker above the source rows. Without this the title/pill/hint touched the modal
-   edges and the pill stretched full width (the reported "margins all fucked up"). */
-.channel-selector {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-6) var(--space-3);
-}
-.channel-selector .filter-group { align-self: flex-start; }
 
 .panel-body.panel-doc { gap: var(--space-4); }
 .panel-doc-empty { color: var(--ink-3); }

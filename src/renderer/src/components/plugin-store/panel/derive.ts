@@ -3,10 +3,11 @@
 import type { Plugin, PluginSource, ReleaseChannel } from '../../../data/types'
 import type { TFunction } from '../../../i18n'
 import type { PortProblem } from '../../../data/ports'
-import { compareSemanticVersions, daemonMeetsFloor, reportedVersionOrNull } from '@bespok3d/contract'
+import { compareSemanticVersions, daemonMeetsFloor, isNewerVersion, reportedVersionOrNull } from '@bespok3d/contract'
 import { configAddressError } from '../../../data/address'
 import { effectiveVariant } from '../../../data/channels'
 import { isInstalledVariant } from './tabs/sources'
+import type { InstalledState } from './versions/rows'
 import { configComplete, missingRequiredFields } from '../config/config-form'
 import { installBlockReason, type InstallBlock, type UnmetDaemonFloor } from './install-gate'
 
@@ -16,10 +17,16 @@ export function isOrphan(plugin: Plugin): boolean {
   return plugin.sources.length === 0
 }
 
-// A sideloaded package (the Create tool's output takes the same path) is unverified-local: trust 'any'
-// + a disk source. Its docs are not build-bundled, so they are read from the local store at runtime.
+// A .b3 file the user put on this machine (the Create tool's output takes the same path): unverified
+// and local. It is the only kind of row the user can remove from the app.
+export function isSideloadedSource(source: PluginSource): boolean {
+  return source.local && source.trust === 'any'
+}
+
+// A plugin with such a file. Its docs are not build-bundled, so they are read from the local store at
+// runtime.
 export function isSideloaded(plugin: Plugin): boolean {
-  return plugin.sources.some((source) => source.local && source.trust === 'any')
+  return plugin.sources.some(isSideloadedSource)
 }
 
 // "Switch version" vs "Reinstall": selecting the exact variant already on the printer (same source +
@@ -41,6 +48,18 @@ function installedVariantOf(plugin: Plugin, installedSource?: string, installedC
   const exact = plugin.sources.find((source) => source.registryUrl === installedSource && source.channel === installedChannel)
 
   return exact ?? plugin.sources.find((source) => source.registryUrl === installedSource)
+}
+
+// An update, not a switch: the picked version is newer than what the printer runs AND on the channel the
+// printer's install came from. Older records name no channel, so the installed row fills it in; the version
+// is only ever the printer's own, since the list's version is the newest published, not what runs.
+export function isSameChannelUpdate(plugin: Plugin, selected: PluginSource | undefined, installed: InstalledState): boolean {
+  if (!selected) return false
+  const currentVersion = installed.installedVersion
+  const currentChannel = installed.installedChannel ?? installedVariantOf(plugin, installed.installedSource, installed.installedChannel)?.channel
+  if (!currentVersion || selected.channel !== currentChannel) return false
+
+  return isNewerVersion(selected.version, currentVersion)
 }
 
 // The Versions tab's initial selection: the installed variant, else what the channel ceiling installs,

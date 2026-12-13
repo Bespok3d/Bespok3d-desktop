@@ -5,8 +5,17 @@ import { useI18n } from '../../../../i18n/context'
 import { Explainer } from '../../../common/content/Explainer'
 import { Markdown } from '../../../common/content/Markdown'
 import { isOrphan } from '../derive'
+import { AutoUpdateRow } from './auto-update-row'
 
-export function PanelBody({ plugin, missingDeps, installed }: { plugin: Plugin; missingDeps: string[]; installed: boolean }) {
+interface PanelBodyProps {
+  plugin: Plugin
+  missingDeps: string[]
+  installed: boolean
+  autoUpdate?: boolean
+  onAutoUpdateChange?: (on: boolean) => void
+}
+
+export function PanelBody({ plugin, missingDeps, installed, autoUpdate, onAutoUpdateChange }: PanelBodyProps) {
   const { t } = useI18n()
 
   return (
@@ -14,6 +23,7 @@ export function PanelBody({ plugin, missingDeps, installed }: { plugin: Plugin; 
       {isOrphan(plugin) && (
         <Explainer brief={t('store.orphan.title')} detail={t('store.orphan.detail')} />
       )}
+      {installed && onAutoUpdateChange && <AutoUpdateRow on={autoUpdate === true} onChange={onAutoUpdateChange} />}
       {plugin.description && (
         <div>
           <h3>{t('store.about')}</h3>

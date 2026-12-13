@@ -6,6 +6,7 @@ import type { PluginVarsSave, ScopeChoice } from '../../../data/plugin-vars'
 import type { B3dEntityRef } from '../../../data/b3d-ref'
 import type { PluginHistoryEntry } from '../state'
 import type { ChannelPrefs } from '../../common/hooks/useChannelPrefs'
+import { useAutoUpdatePlugins } from '../../common/hooks/useAutoUpdatePlugins'
 import { hasUpdate, installedFromRecords, updateVariant } from '../../../data/channels/updates'
 import type { InstalledOnPrinter } from '../../../data/channels/updates'
 import { sourceKey } from '../panel/tabs/sources'
@@ -79,7 +80,8 @@ interface DetailPanelInputs {
 // The open plugin's detail modal, driven by the panelPlugin/tabRequest state PluginStore owns. hasUpdate
 // + the channel props are all resolved through the user's stability ceiling.
 export function StoreDetailPanel({ plugin, printer, view, channelPrefs, printActive, blockedActions, savedPluginVars, onSaveVars, scopeFor, onOperationDone, history, catalogPlugins, tabRequest, onSelectPlugin, onTabRequest }: DetailPanelInputs) {
-  const { primary, disabledChannels, ceilingFor, setPref } = channelPrefs
+  const { primary, disabledChannels, prefs, ceilingFor, setPref, clearPref } = channelPrefs
+  const autoUpdates = useAutoUpdatePlugins()
   const installedVersion = view.installedVersions[plugin.id]
   const installed = installedFromRecords(view.installedVersions, printer?.installedSources, ceilingFor, disabledChannels, printer?.installedFingerprints)
   const request = tabRequest?.id === plugin.id ? tabRequest : null
@@ -99,6 +101,8 @@ export function StoreDetailPanel({ plugin, printer, view, channelPrefs, printAct
         installedChannel={printer?.installedChannels?.[plugin.id]}
         primaryChannel={primary} channelCeiling={ceilingFor(plugin.id)} disabledChannels={disabledChannels}
         onChannelPref={(channel) => setPref(plugin.id, channel)}
+        channelOverride={prefs[plugin.id]} onResetChannelPref={() => clearPref(plugin.id)}
+        autoUpdate={autoUpdates.isAutoUpdated(plugin.id)} onAutoUpdateChange={(on) => autoUpdates.setAutoUpdate(plugin.id, on)}
         allInstalledIds={view.installedIds}
         savedPluginVars={savedPluginVars} onSaveVars={onSaveVars} scopeFor={scopeFor}
         appliedVars={printer?.appliedPluginVars?.[plugin.id]} appliedVarsAt={printer?.appliedPluginVarsAt?.[plugin.id]}

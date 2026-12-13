@@ -7,7 +7,9 @@ import { useI18n } from '../../i18n/context'
 import { Button } from '../common/Button'
 import { ConfirmActionDialog } from '../common/overlay/ConfirmActionDialog'
 import { LocalBadge } from '../common/badges/LocalBadge'
-import { SourcesSection, sourceKey } from '../plugin-store/panel/tabs/sources'
+import { sourceKey } from '../plugin-store/panel/tabs/sources'
+import { VersionsSection } from '../plugin-store/panel/versions/VersionsSection'
+import { sortNewestFirst } from '../plugin-store/panel/versions/rows'
 import type { UpdateConfirmRow, ReplacedRow } from './rows'
 import { replacedSentenceKey } from './rows'
 import { updateConfirmRows, specsWithPickedSource } from './rows'
@@ -36,13 +38,12 @@ export function UpdateConfirmDialog({ specs, replaced = [], plugins, installed, 
 
   function otherVersionsFor(row: UpdateConfirmRow) {
     return (
-      <SourcesSection
-        sources={row.otherSources}
-        selected={row.source ? sourceKey(row.source) : undefined}
-        installedSource={installed.sources?.[row.pluginId]}
-        installedVersion={installed.versions[row.pluginId]}
+      <VersionsSection
+        sources={sortNewestFirst(row.otherSources)}
+        allSources={row.otherSources}
+        selectedKey={row.source ? sourceKey(row.source) : undefined}
+        installed={{ installedSource: installed.sources?.[row.pluginId], installedVersion: installed.versions[row.pluginId] }}
         onSelect={(key) => pickSource(row.pluginId, row.otherSources, key)}
-        t={t}
       />
     )
   }

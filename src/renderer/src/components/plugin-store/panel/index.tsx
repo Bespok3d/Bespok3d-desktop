@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react'
 import type { Plugin, Printer, ReleaseChannel, PluginConfigField } from '../../../data/types'
 import type { PluginVarsSave, ScopeChoice } from '../../../data/plugin-vars'
-import type { TFunction } from '../../../i18n'
 import { useI18n } from '../../../i18n/context'
 import { IconClose } from '../../../design-system/icons'
 import { Markdown } from '../../common/content/Markdown'
@@ -15,13 +14,12 @@ import { InstallZone, HistoryZone, InstallLogView, InstallRunModal } from './ins
 import type { PluginHistoryEntry } from '../state'
 import { resolveMissingDeps, installedDependents, installedConflicts } from '../../../data/deps'
 import { httpPortError } from '../../../data/ports'
-import { SourcesSection, ChannelSelector, sourceKey, newestSourceOfChannel } from './tabs/sources'
+import { useVariantSelection } from './versions/selection'
+import { VersionsTab } from './versions/VersionsTab'
 import { usePanelActions } from './actions'
 import { PanelConfigArea } from '../config/config-form'
 import { usePanelConfigState } from './tabs/config-tab'
 import { Button } from '../../common/Button'
-import { Segmented } from '../../common/Segmented'
-import { effectiveVariant } from '../../../data/channels'
 import { Modal } from '../../common/overlay/Modal'
 import { CapturesView } from './tabs/CapturesView'
 import { PanelHead } from './head'
@@ -33,7 +31,7 @@ import { PanelLicence } from './tabs/licence'
 import { PanelFoot } from './foot'
 import { useReleasedDoc } from './released-doc'
 import { PanelGates, useLocalRemove } from './gates'
-import { isOrphan, isSideloaded, isSwitchingVariant, defaultSelectedVariant, installGate, daemonFloorVerdict, hasReleaseNotes, pluginAsPickedVersion, headRootFlag } from './derive'
+import { isOrphan, isSideloaded, isSwitchingVariant, isSameChannelUpdate, installGate, daemonFloorVerdict, hasReleaseNotes, pluginAsPickedVersion, headRootFlag } from './derive'
 
 interface PluginPanelProps {
   plugin: Plugin
@@ -54,6 +52,12 @@ interface PluginPanelProps {
   channelCeiling?: ReleaseChannel
   disabledChannels?: ReleaseChannel[]
   onChannelPref?: (channel: ReleaseChannel) => void
+  // The per-plugin channel when the user set one, and the way back to the default.
+  channelOverride?: ReleaseChannel
+  onResetChannelPref?: () => void
+  // Whether new versions of this plugin install on their own, and its setter.
+  autoUpdate?: boolean
+  onAutoUpdateChange?: (on: boolean) => void
   allInstalledIds?: string[]
   // The printer-resolved flat view of the saved vars (reads), the scope-aware save path (writes),
   // and the per-field effective-scope resolver (presets the scope control); all bound to the
@@ -185,63 +189,35 @@ function CapturedTab({ printerId, plugin, installed }: { printerId?: string; plu
   return <CapturesView captures={usePluginLog(printerId, plugin, installed)} />
 }
 
-// The Versions-tab selection state: which variant (registryUrl x channel) is chosen, defaulting to the
-// requested variant when the plugin offers it, else the installed-then-ceiling variant, plus the
-// channel-chip picker that re-selects a channel's newest variant.
-function useVariantSelection(plugin: Plugin, ceiling: ReleaseChannel, disabledChannels: ReleaseChannel[], installedSource: string | undefined, installedChannel: ReleaseChannel | undefined, requestedKey: string | undefined, onChannelPref?: (channel: ReleaseChannel) => void) {
-  const requestedVariant = plugin.sources.find((source) => sourceKey(source) === requestedKey)
-  const startVariant = requestedVariant ?? defaultSelectedVariant(plugin, ceiling, disabledChannels, installedSource, installedChannel)
-  const [selectedKey, setSelectedKey] = useState(startVariant ? sourceKey(startVariant) : undefined)
-  // The channel chips filter which source rows show (a view), independent of selectedKey (what installs).
-  // 'all' shows every row in the active source; a specific channel selects its newest variant.
-  const [channelFilter, setChannelFilter] = useState<ReleaseChannel | 'all'>('all')
-  const selectedVariant = plugin.sources.find((source) => sourceKey(source) === selectedKey)
-  function pickChannel(channel: ReleaseChannel | 'all') {
-    setChannelFilter(channel)
-    if (channel === 'all') return
-    onChannelPref?.(channel)
-    const variant = newestSourceOfChannel(plugin, channel)
-    if (variant) setSelectedKey(sourceKey(variant))
-  }
-
-  function pickSource(sourceUrl: string) {
-    const sourceVariants = plugin.sources.filter((source) => source.registryUrl === sourceUrl)
-    const sourcePlugin = { ...plugin, sources: sourceVariants }
-    const offered = effectiveVariant(sourcePlugin, ceiling, disabledChannels) ?? sourceVariants[0]
-    if (offered) setSelectedKey(sourceKey(offered))
-    setChannelFilter('all')
-  }
-
-  return { selectedKey, setSelectedKey, selectedVariant, channelFilter, pickChannel, pickSource }
+interface PanelLogs {
+  sessionLog?: InstallLog
+  activeLog?: InstallLog
+  hasLog: boolean
+  showHistoryZone: boolean
 }
 
-function VersionsTab({ plugin, ceiling, selectedKey, channelFilter, installedSource, installedChannel, installedVersion, onPickChannel, onPickSource, onSelect, onRemoveLocal, t }: {
-  plugin: Plugin; ceiling: ReleaseChannel; selectedKey?: string; channelFilter: ReleaseChannel | 'all'
-  installedSource?: string; installedChannel?: ReleaseChannel; installedVersion?: string; onPickChannel: (channel: ReleaseChannel | 'all') => void
-  onPickSource: (url: string) => void; onSelect: (key: string) => void; onRemoveLocal?: () => void; t: TFunction
-}) {
-  const sourceTabs = [...new Map(plugin.sources.map((source) => [source.registryUrl, { value: source.registryUrl, label: source.label }])).values()]
-  const activeSource = plugin.sources.find((source) => sourceKey(source) === selectedKey)?.registryUrl ?? sourceTabs[0]?.value
-  const shownSources = plugin.sources.filter((source) => source.registryUrl === activeSource
-    && (channelFilter === 'all' || source.channel === channelFilter))
-  const installedVariant = plugin.sources.find((source) => source.registryUrl === installedSource)
-  const installedSourceLabel = installedVariant?.label
+// sessionLog is this session's fresh install (drives the one-off "View report" strip on overview);
+// activeLog adds the persisted log so the Log TAB still has content after an app restart.
+function panelLogs(ops: UsePluginOpsResult, history: PluginHistoryEntry[] | undefined, installedLog: InstallLog | undefined, installed: boolean): PanelLogs {
+  const lastInstallEntry = [...(history ?? [])].reverse().find((historyEntry) => historyEntry.action === 'install')
+  const sessionLog = ops.log ?? lastInstallEntry?.log
+  const activeLog = sessionLog ?? installedLog
 
-  return (
-    <div className="panel-versions">
-      {sourceTabs.length > 1 && sourceTabs.every((source) => source.label) && activeSource && <Segmented value={activeSource} options={sourceTabs} onChange={onPickSource} />}
-      <ChannelSelector plugin={plugin} ceiling={ceiling} channelFilter={channelFilter} onPick={onPickChannel} t={t} />
-      <SourcesSection sources={shownSources} selected={selectedKey} installedSource={installedSource} installedChannel={installedChannel} installedVersion={installedVersion} installedSourceLabel={installedSourceLabel} onSelect={onSelect} onRemoveLocal={onRemoveLocal} t={t} />
-    </div>
-  )
+  return {
+    sessionLog,
+    activeLog,
+    hasLog: installed && activeLog != null,
+    showHistoryZone: !installed && (history?.length ?? 0) > 0 && ops.phase === 'idle',
+  }
 }
 
-export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate, printerId, printActive, blockedActions, daemonVersion, installedSource, installedVersion, installedChannel, primaryChannel, channelCeiling, disabledChannels, onChannelPref, allInstalledIds, savedPluginVars, onSaveVars, scopeFor, appliedVars, appliedVarsAt, onClose, onOperationDone, history, installedLog, initialTab, initialVariantKey }: PluginPanelProps) {
+export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate, printerId, printActive, blockedActions, daemonVersion, installedSource, installedVersion, installedChannel, primaryChannel, channelCeiling, disabledChannels, onChannelPref, channelOverride, onResetChannelPref, autoUpdate, onAutoUpdateChange, allInstalledIds, savedPluginVars, onSaveVars, scopeFor, appliedVars, appliedVarsAt, onClose, onOperationDone, history, installedLog, initialTab, initialVariantKey }: PluginPanelProps) {
   const { t } = useI18n()
   const { plugins, refresh } = useCatalog()
   const localRemove = useLocalRemove(plugin.id, () => { refresh(); onClose() })
   const ceiling = channelCeiling ?? primaryChannel ?? 'stable'
-  const { selectedKey, setSelectedKey, selectedVariant, channelFilter, pickChannel, pickSource } = useVariantSelection(plugin, ceiling, disabledChannels ?? [], installedSource, installedChannel, initialVariantKey, onChannelPref)
+  const installedState = { installedSource, installedChannel, installedVersion }
+  const { selectedKey, selectedVariant, selectKey, selectVariant } = useVariantSelection(plugin, ceiling, disabledChannels ?? [], installedSource, installedChannel, initialVariantKey)
   // Everything about settings reads the picked version, not the merged listing: the fields shown, the
   // install gate's "is it filled in", and whether there is a Config tab at all.
   const picked = pluginWithPrinterName(pluginAsPickedVersion(plugin, selectedVariant), printer?.nick)
@@ -268,13 +244,8 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
   const [runOpen, setRunOpen] = useRunModalState(ops.phase)
   const actions = usePanelActions({ ops, printerId, pluginId: plugin.id, installVars, missingDeps, dependents, warnDaemonUnknown: daemonFloor.versionUnknown, selectedSource: selectedVariant?.registryUrl, selectedChannel: selectedVariant?.channel, beforeInstall: () => configState.claimFormPort(installVars ?? {}) })
   const switching = isSwitchingVariant(installed, selectedVariant, installedSource, installedChannel, installedVersion)
-  const lastInstallEntry = [...(history ?? [])].reverse().find((historyEntry) => historyEntry.action === 'install')
-  // sessionLog is this session's fresh install (drives the one-off "View report" strip on overview);
-  // activeLog adds the persisted log so the Log TAB still has content after an app restart.
-  const sessionLog = ops.log ?? lastInstallEntry?.log
-  const activeLog = sessionLog ?? installedLog
-  const hasLog = installed && activeLog != null
-  const showHistoryZone = !installed && (history?.length ?? 0) > 0 && ops.phase === 'idle'
+  const newerSameChannel = installed && isSameChannelUpdate(plugin, selectedVariant, installedState)
+  const { sessionLog, activeLog, hasLog, showHistoryZone } = panelLogs(ops, history, installedLog, installed)
   const hasUnseenSettings = configState.unseenSettings.length > 0 || configState.heldValuesPending
   function clickInstall() {
     const step = installStep(plugin, [...openedTabs, activeTab], hasUnseenSettings)
@@ -294,9 +265,10 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
         <PanelHead plugin={plugin} declaresRoot={headRootFlag(plugin, picked, installed ? { version: installedVersion, source: installedSource } : null)} installed={installed} deactivated={deactivated} hasUpdate={hasUpdate} installedVersion={installedVersion} packageTrust={printer?.installedPackageTrust?.[plugin.id]} />
         {showTabs && <PanelTabs tabs={tabs} active={activeTab} onTab={openTab} />}
         <div className="panel-scroll">
-          {activeTab === 'overview' && <PanelBody plugin={picked} missingDeps={missingDeps} installed={installed} />}
+          {activeTab === 'overview' && <PanelBody plugin={picked} missingDeps={missingDeps} installed={installed} autoUpdate={autoUpdate} onAutoUpdateChange={onAutoUpdateChange} />}
           {activeTab === 'versions' && (
-            <VersionsTab plugin={plugin} ceiling={ceiling} selectedKey={selectedKey} channelFilter={channelFilter} installedSource={installedSource} installedChannel={installedChannel} installedVersion={installedVersion} onPickChannel={pickChannel} onPickSource={pickSource} onSelect={setSelectedKey} onRemoveLocal={isSideloaded(plugin) ? localRemove.request : undefined} t={t} />
+            <VersionsTab plugin={plugin} selectedKey={selectedKey} installed={installedState} ceiling={ceiling} primaryChannel={primaryChannel ?? 'stable'} disabledChannels={disabledChannels ?? []} channelOverride={channelOverride}
+              onSelect={selectKey} onSelectVariant={selectVariant} onChannelPref={onChannelPref} onResetChannelPref={onResetChannelPref} onRemoveLocal={isSideloaded(plugin) ? localRemove.request : undefined} />
           )}
           {activeTab === 'doc' && <PanelDoc plugin={picked} />}
           {activeTab === 'config' && (
@@ -316,7 +288,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
           />
         </div>
         <PanelFoot
-          ops={ops} installed={installed} systemPackage={plugin.systemPackage === true} hasUpdate={hasUpdate} switching={switching} canInstall={canInstall}
+          ops={ops} installed={installed} systemPackage={plugin.systemPackage === true} hasUpdate={hasUpdate} newerSameChannel={newerSameChannel} switching={switching} canInstall={canInstall}
           orphan={isOrphan(plugin)} dependents={dependents} block={block} printActive={!!printActive}
           onInstall={clickInstall} onUninstall={actions.uninstall}
           onConfigure={() => openTab('config')} onClose={onClose}

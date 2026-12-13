@@ -22,6 +22,10 @@
   flex-wrap: wrap;
 }
 
+.update-confirm-row > .panel-sources {
+  margin-top: var(--space-2);
+}
+
 .update-confirm-name {
   font-weight: 600;
 }

@@ -8,21 +8,24 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-316 exported components + hooks across 22 areas.
+329 exported components + hooks across 22 areas.
 
 ## Common primitives
 
 - `B3dRefProvider` (component) - [components/common/content/b3d-ref-provider.tsx](../src/renderer/src/components/common/content/b3d-ref-provider.tsx) - Wrap any subtree that renders Markdown so its b3d:// entity links resolve through `onRef`,
 - `Button` (component) - [components/common/Button.tsx](../src/renderer/src/components/common/Button.tsx)
+- `ChannelMark` (component) - [components/common/badges/ChannelMark.tsx](../src/renderer/src/components/common/badges/ChannelMark.tsx)
 - `ChannelPill` (component) - [components/common/badges/ChannelPill.tsx](../src/renderer/src/components/common/badges/ChannelPill.tsx)
 - `ConfirmActionDialog` (component) - [components/common/overlay/ConfirmActionDialog.tsx](../src/renderer/src/components/common/overlay/ConfirmActionDialog.tsx)
 - `EditableIcon` (component) - [components/common/editable-icon/index.tsx](../src/renderer/src/components/common/editable-icon/index.tsx)
 - `Explainer` (component) - [components/common/content/Explainer.tsx](../src/renderer/src/components/common/content/Explainer.tsx)
+- `FilterChip` (component) - [components/common/FilterChip.tsx](../src/renderer/src/components/common/FilterChip.tsx) - A chip in a filter or sort row, pressed while its choice is on. The caller passes the localized label.
 - `Flyout` (component) - [components/common/overlay/Flyout.tsx](../src/renderer/src/components/common/overlay/Flyout.tsx)
 - `Group` (component) - [components/common/Group.tsx](../src/renderer/src/components/common/Group.tsx)
 - `HueRing` (component) - [components/common/editable-icon/HueRing.tsx](../src/renderer/src/components/common/editable-icon/HueRing.tsx)
 - `IconBody` (component) - [components/common/editable-icon/IconBody.tsx](../src/renderer/src/components/common/editable-icon/IconBody.tsx) - The colour is always painted behind the artwork so a transparent PNG/WebP/SVG shows the chosen
 - `IconPicker` (component) - [components/common/editable-icon/IconPicker.tsx](../src/renderer/src/components/common/editable-icon/IconPicker.tsx)
+- `LocalBadge` (component) - [components/common/badges/LocalBadge.tsx](../src/renderer/src/components/common/badges/LocalBadge.tsx) - A version built from a .b3 file on this machine, not served by any list.
 - `Markdown` (component) - [components/common/content/Markdown.tsx](../src/renderer/src/components/common/content/Markdown.tsx)
 - `Modal` (component) - [components/common/overlay/Modal.tsx](../src/renderer/src/components/common/overlay/Modal.tsx) - The one modal scaffold: a dismiss-aware backdrop wrapping a focus-trapped dialog surface. Callers
 - `PanelSpinner` (component) - [components/common/feedback/PanelSpinner.tsx](../src/renderer/src/components/common/feedback/PanelSpinner.tsx)
@@ -38,6 +41,7 @@ as you touch the file.
 - `useAsyncAction` (hook) - [components/common/hooks/useAsyncAction.ts](../src/renderer/src/components/common/hooks/useAsyncAction.ts) - Wraps an async event handler with busy/error state and a re-entrancy guard, the shape several forms
 - `useAsyncEffect` (hook) - [components/common/hooks/useAsyncEffect.ts](../src/renderer/src/components/common/hooks/useAsyncEffect.ts) - Runs an async effect whose result must be ignored once the component unmounts (or the deps change)
 - `useAsyncResource` (hook) - [components/common/hooks/useAsyncResource.ts](../src/renderer/src/components/common/hooks/useAsyncResource.ts) - Loads a one-shot resource (a window.b3d.* fetch) into state, re-running when `deps` change. Built on
+- `useAutoUpdatePlugins` (hook) - [components/common/hooks/useAutoUpdatePlugins.ts](../src/renderer/src/components/common/hooks/useAutoUpdatePlugins.ts)
 - `useChannelPrefs` (hook) - [components/common/hooks/useChannelPrefs.ts](../src/renderer/src/components/common/hooks/useChannelPrefs.ts) - The channel prefs are read by both the plugin store and the header's update badges, so the hook lives
 - `useClickOutside` (hook) - [components/common/hooks/useClickOutside.ts](../src/renderer/src/components/common/hooks/useClickOutside.ts) - Closes a popover/menu when a pointer press lands outside `ref`. `enabled` gates the listener so a
 - `useClipboard` (hook) - [components/common/hooks/useClipboard.ts](../src/renderer/src/components/common/hooks/useClipboard.ts) - Copies text to the clipboard and flips `copied` true briefly so a button can show feedback. The
@@ -54,6 +58,7 @@ as you touch the file.
 - `IconAlert` (component) - [design-system/icons/status.tsx](../src/renderer/src/design-system/icons/status.tsx)
 - `IconArrow` (component) - [design-system/icons/navigation.tsx](../src/renderer/src/design-system/icons/navigation.tsx)
 - `IconArrowUp` (component) - [design-system/icons/status.tsx](../src/renderer/src/design-system/icons/status.tsx)
+- `IconB3File` (component) - [design-system/icons/status.tsx](../src/renderer/src/design-system/icons/status.tsx) - The file mark of a .b3 package: a filled tile with "b3" cut out in the page background, so a version
 - `IconBell` (component) - [design-system/icons/status.tsx](../src/renderer/src/design-system/icons/status.tsx)
 - `IconBolt` (component) - [design-system/icons/hardware.tsx](../src/renderer/src/design-system/icons/hardware.tsx)
 - `IconBox` (component) - [design-system/icons/navigation.tsx](../src/renderer/src/design-system/icons/navigation.tsx)
@@ -215,10 +220,12 @@ as you touch the file.
 
 - `AddressField` (component) - [components/plugin-store/config/address-field.tsx](../src/renderer/src/components/plugin-store/config/address-field.tsx) - A host or host:port field. Whatever is in it is tried from the printer as soon as it stands still
 - `AddressInput` (component) - [components/plugin-store/config/address-input.tsx](../src/renderer/src/components/plugin-store/config/address-input.tsx) - The text box every address is typed into. It shows exactly what is in the field and hands back
+- `AutoUpdateRow` (component) - [components/plugin-store/panel/tabs/auto-update-row.tsx](../src/renderer/src/components/plugin-store/panel/tabs/auto-update-row.tsx) - The per-plugin "Update automatically" switch. It only records the choice; the updates themselves
 - `BatchConfigModal` (component) - [components/plugin-store/select/BatchConfigModal.tsx](../src/renderer/src/components/plugin-store/select/BatchConfigModal.tsx) - Collect the values the selected plugins need before a batch install. Install stays disabled until
 - `BugReportModal` (component) - [components/plugin-store/safety/BugReportModal.tsx](../src/renderer/src/components/plugin-store/safety/BugReportModal.tsx) - The shared scaffold for the two "something went wrong, here is a shareable report" modals (an
 - `CapturesView` (component) - [components/plugin-store/panel/tabs/CapturesView.tsx](../src/renderer/src/components/plugin-store/panel/tabs/CapturesView.tsx) - Captured strings (URLs/regex matches the plugin's service logged), newest first so the most recent
-- `ChannelSelector` (component) - [components/plugin-store/panel/tabs/channel-selector.tsx](../src/renderer/src/components/plugin-store/panel/tabs/channel-selector.tsx) - The per-plugin channel picker shown above the source rows when the plugin publishes more than one
+- `ChannelChips` (component) - [components/plugin-store/panel/versions/ChannelChips.tsx](../src/renderer/src/components/plugin-store/panel/versions/ChannelChips.tsx) - Filters the version rows by channel.
+- `ChannelFollow` (component) - [components/plugin-store/panel/versions/ChannelFollow.tsx](../src/renderer/src/components/plugin-store/panel/versions/ChannelFollow.tsx) - Which channel this plugin follows, a picker to change it for this plugin only, and the way back to the
 - `CollectionCard` (component) - [components/plugin-store/browse/CollectionCard.tsx](../src/renderer/src/components/plugin-store/browse/CollectionCard.tsx) - A 2x-wide store tile for a collection (`.collection-card` spans two grid columns). It reuses the
 - `CollectionDetailPanel` (component) - [components/plugin-store/detail/CollectionDetailPanel.tsx](../src/renderer/src/components/plugin-store/detail/CollectionDetailPanel.tsx) - The collection detail modal: a brief readme, the member list with installed members marked, and one
 - `CollectionSection` (component) - [components/plugin-store/browse/CollectionSection.tsx](../src/renderer/src/components/plugin-store/browse/CollectionSection.tsx) - The leading "Collections" shelf at the top of the store (mirrors CategorySection). Each collection is
@@ -231,12 +238,14 @@ as you touch the file.
 - `InstallLogModal` (component) - [components/plugin-store/panel/install-log/log-modal.tsx](../src/renderer/src/components/plugin-store/panel/install-log/log-modal.tsx) - The structured report in a dismissable modal, opened from the history list and the install zone.
 - `InstallLogShell` (component) - [components/plugin-store/panel/install-log/shell.tsx](../src/renderer/src/components/plugin-store/panel/install-log/shell.tsx) - Shared frame for the install-log modals (the structured report and the live run): the install-log
 - `InstallLogView` (component) - [components/plugin-store/panel/install-log/view.tsx](../src/renderer/src/components/plugin-store/panel/install-log/view.tsx) - The phase list, shared by the post-install modal and the installed-plugin Log tab.
+- `InstallPick` (component) - [components/plugin-store/panel/versions/InstallPick.tsx](../src/renderer/src/components/plugin-store/panel/versions/InstallPick.tsx) - The version Install takes when the user picks nothing, with its channel.
 - `InstallRunModal` (component) - [components/plugin-store/panel/install-log/run-modal.tsx](../src/renderer/src/components/plugin-store/panel/install-log/run-modal.tsx) - The install run modal: live phases while installing, then the structured result log. It stays open
 - `InstallZone` (component) - [components/plugin-store/panel/install-log/zone.tsx](../src/renderer/src/components/plugin-store/panel/install-log/zone.tsx)
 - `LocalRemoveDialog` (component) - [components/plugin-store/panel/gates/LocalRemoveDialog.tsx](../src/renderer/src/components/plugin-store/panel/gates/LocalRemoveDialog.tsx) - The explained, multi-action removal of a sideloaded package. When it is installed on printer(s) the
 - `NeedsNewerAppLine` (component) - [components/plugin-store/browse/NeedsNewerAppLine.tsx](../src/renderer/src/components/plugin-store/browse/NeedsNewerAppLine.tsx)
 - `NeedsNewerAppNotice` (component) - [components/plugin-store/browse/NeedsNewerApp.tsx](../src/renderer/src/components/plugin-store/browse/NeedsNewerApp.tsx) - Items this app is too old for are left out of the store, so without this line they would just be
 - `NewSettingsNote` (component) - [components/plugin-store/config/new-settings-note.tsx](../src/renderer/src/components/plugin-store/config/new-settings-note.tsx) - The "good news" of an update: the settings its new version added that the user may leave as they
+- `OnPrinterRow` (component) - [components/plugin-store/panel/versions/OnPrinterRow.tsx](../src/renderer/src/components/plugin-store/panel/versions/OnPrinterRow.tsx) - What is on the printer when no list offers that exact build any more. Read only: the user can
 - `PanelBody` (component) - [components/plugin-store/panel/tabs/overview.tsx](../src/renderer/src/components/plugin-store/panel/tabs/overview.tsx)
 - `PanelConfigArea` (component) - [components/plugin-store/config/config-form.tsx](../src/renderer/src/components/plugin-store/config/config-form.tsx) - The plugin detail panel's Config tab body: the pre-install editable form feeding the install vars,
 - `PanelDoc` (component) - [components/plugin-store/panel/tabs/doc.tsx](../src/renderer/src/components/plugin-store/panel/tabs/doc.tsx)
@@ -256,13 +265,12 @@ as you touch the file.
 - `SectionHead` (component) - [components/plugin-store/browse/SectionHead.tsx](../src/renderer/src/components/plugin-store/browse/SectionHead.tsx) - The heading every store shelf wears: icon + title + item count on the left, one subtitle line on the
 - `SelectActionBar` (component) - [components/plugin-store/select/ActionBar.tsx](../src/renderer/src/components/plugin-store/select/ActionBar.tsx) - The floating bar shown while the store is in a select mode (install or uninstall): how many plugins
 - `SelectModeBars` (component) - [components/plugin-store/select/ModeBars.tsx](../src/renderer/src/components/plugin-store/select/ModeBars.tsx) - The select-mode overlay layer: the install/uninstall action bar for the active mode, the cascade
-- `SourcesSection` (component) - [components/plugin-store/panel/tabs/sources.tsx](../src/renderer/src/components/plugin-store/panel/tabs/sources.tsx) - Each source row shows the version that source OFFERS (never the installed version): a source that has
 - `StoreDetailPanel` (component) - [components/plugin-store/detail/StoreDetailPanel.tsx](../src/renderer/src/components/plugin-store/detail/StoreDetailPanel.tsx) - The open plugin's detail modal, driven by the panelPlugin/tabRequest state PluginStore owns. hasUpdate
 - `StoreMain` (component) - [components/plugin-store/browse/grid.tsx](../src/renderer/src/components/plugin-store/browse/grid.tsx) - The store body: a flat grid (search/category-filtered) or the grouped category sections plus a
 - `Toolbar` (component) - [components/plugin-store/browse/Toolbar.tsx](../src/renderer/src/components/plugin-store/browse/Toolbar.tsx)
 - `UrlField` (component) - [components/plugin-store/config/url-field.tsx](../src/renderer/src/components/plugin-store/config/url-field.tsx) - The whole address of a service, protocol and all, kept exactly as it is typed: some of these live
 - `useAddressCheckPrinter` (hook) - [components/plugin-store/config/address-check-printer.ts](../src/renderer/src/components/plugin-store/config/address-check-printer.ts)
-- `useAssetInfo` (hook) - [components/plugin-store/panel/tabs/sources.tsx](../src/renderer/src/components/plugin-store/panel/tabs/sources.tsx) - Real, fetched-from-GitHub stats for a source's release asset (download count + actual upload
+- `useAssetInfo` (hook) - [components/plugin-store/panel/tabs/sources.ts](../src/renderer/src/components/plugin-store/panel/tabs/sources.ts) - Real, fetched-from-GitHub stats for a source's release asset (download count + actual upload
 - `useBatchInstall` (hook) - [components/plugin-store/select/useBatchInstall.ts](../src/renderer/src/components/plugin-store/select/useBatchInstall.ts) - The multi-select-and-install flow as one hook: track the selection, and on "Install selected" either
 - `useBatchUninstall` (hook) - [components/plugin-store/select/useBatchUninstall.ts](../src/renderer/src/components/plugin-store/select/useBatchUninstall.ts) - The multi-select-and-uninstall flow as one hook, the removal twin of useBatchInstall (both share the
 - `useBugReport` (hook) - [components/plugin-store/safety/useBugReport.ts](../src/renderer/src/components/plugin-store/safety/useBugReport.ts) - Shared "send this report" behaviour for the two bug-report modals (install-failed, safety-disabled):
@@ -282,6 +290,11 @@ as you touch the file.
 - `useSelectMode` (hook) - [components/plugin-store/select/useSelectMode.ts](../src/renderer/src/components/plugin-store/select/useSelectMode.ts) - The pick state shared by the store's two mutually-exclusive batch modes (install-select and
 - `useServiceReach` (hook) - [components/plugin-store/config/use-service-reach.ts](../src/renderer/src/components/plugin-store/config/use-service-reach.ts) - Whether the web address behind a field answers the printer, asked again every time it stops
 - `useUpdateAll` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts) - Builds the batch update specs and hands them to the App-level handler, which runs a single
+- `useVariantSelection` (hook) - [components/plugin-store/panel/versions/selection.ts](../src/renderer/src/components/plugin-store/panel/versions/selection.ts) - Which variant (registryUrl x channel) the panel installs: the requested one when the plugin offers it,
+- `VersionList` (component) - [components/plugin-store/panel/versions/VersionList.tsx](../src/renderer/src/components/plugin-store/panel/versions/VersionList.tsx) - The plugin's versions as one radio group: the arrow keys move the choice and wrap at the ends. Keys
+- `VersionRow` (component) - [components/plugin-store/panel/versions/VersionRow.tsx](../src/renderer/src/components/plugin-store/panel/versions/VersionRow.tsx) - One version the plugin offers. The row shows what that list OFFERS, never the installed version:
+- `VersionsSection` (component) - [components/plugin-store/panel/versions/VersionsSection.tsx](../src/renderer/src/components/plugin-store/panel/versions/VersionsSection.tsx) - The list of versions a plugin offers, titled, with the build on the printer when no row offers it.
+- `VersionsTab` (component) - [components/plugin-store/panel/versions/VersionsTab.tsx](../src/renderer/src/components/plugin-store/panel/versions/VersionsTab.tsx) - The detail window's Versions tab: what Install picks, the channel this plugin follows, and every
 
 ## Feature: settings
 

@@ -616,7 +616,7 @@ textarea {
 }
 
 /* Channel filter chips carry the channel mark, the same one every version row shows */
-.filter-chip > .chan-mark {
+.filter-chip .chan-mark {
   margin-right: 6px;
   vertical-align: middle;
 }
@@ -1691,38 +1691,61 @@ textarea {
   white-space: nowrap;
 }
 
-/* Detail-view "Sources & versions" picker: one selectable row per source offering the plugin. */
+/* The list of versions a plugin offers (detail Versions tab, update confirm): one selectable row each. */
 .panel-sources {
-  padding: var(--space-4) var(--space-6);
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.panel-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 .panel-sources-title {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: var(--weight-semi);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 .panel-sources-hint {
   font-size: var(--text-xs);
   color: var(--ink-3);
-  margin-bottom: var(--space-2);
+}
+.panel-sources .filter-group {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+.version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .source-row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   width: 100%;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--bg-elev);
   cursor: pointer;
   text-align: left;
 }
-.source-row + .source-row {
-  margin-top: var(--space-1);
+.source-row:not(.on-printer):hover {
+  border-color: var(--line-strong);
 }
 .source-row.selected {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  background: color-mix(in oklch, var(--accent-tint) 45%, var(--bg-elev));
+}
+.source-row.on-printer {
+  cursor: default;
+  border-style: dashed;
+  color: var(--ink-3);
 }
 .source-radio {
   width: 12px;
@@ -1736,22 +1759,78 @@ textarea {
   background: var(--accent);
   box-shadow: inset 0 0 0 2px var(--bg-elev);
 }
-.source-label {
+.source-main {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.source-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.source-version {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  color: var(--ink);
+}
+.source-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+.source-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.source-installed {
-  font-size: 10px;
-  font-weight: var(--weight-semi);
-  color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+
+/* What Install takes on its own, and the channel this plugin follows, above the version list. */
+.install-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--accent-tint);
 }
-.source-date {
+.install-pick-text,
+.channel-follow-text {
+  display: flex;
+  flex-direction: column;
+}
+.install-pick-title,
+.channel-follow-label {
+  font-weight: var(--weight-semi);
+}
+.install-pick-hint,
+.channel-follow-hint {
   font-size: var(--text-xs);
   color: var(--ink-3);
+}
+.channel-follow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.channel-follow-text {
+  flex: 1;
+  min-width: 180px;
+}
+.chip-above {
+  margin-left: 6px;
+  font-weight: var(--weight-medium);
+  color: var(--warn-fg);
 }
 
 /* ── Empty / scanning state ──────────────────────────────────────────── */
