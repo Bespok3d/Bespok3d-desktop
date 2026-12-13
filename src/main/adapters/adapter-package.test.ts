@@ -167,4 +167,12 @@ describe('openAdapterPackage, on the description it must carry', () => {
     await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('carries no readable adapter description')
   })
 
+  it('hands back the discovery rules the manifest carries', async () => {
+    const discovery = [{ model: 'acme' }]
+    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { discovery } }, orgKey)
+
+    const opened = await openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)
+
+    expect(opened.discovery).toEqual(discovery)
+  })
 })

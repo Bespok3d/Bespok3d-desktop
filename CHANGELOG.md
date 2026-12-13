@@ -132,6 +132,27 @@ A plugin you add from a .b3 file, or one that ships with the app, now says wheth
 read from the plugin itself. Before, it said the app could not tell. Installing one also stops before
 it is sent when your printer has no user for it.
 
+### New printer kinds need no app update
+
+When you add a printer the scan found, the app picks its adapter from what each adapter says
+about its own printers. A new kind of printer is recognized as soon as its adapter is out, with
+no app update.
+
+The scan list also asks the adapters which devices are printers, so a new kind shows there
+without an app update too. A printer that answers on several network services is recognized by
+any of them.
+
+A printer that announces OctoPrint, PrusaLink, Repetier or Moonraker, or that carries a printer
+brand or OctoPi, MainsailOS or FluiddPi in its name, still shows in the scan list even when no
+adapter knows it yet, and even when its name holds a word gadgets use. Adding it asks you to choose
+its adapter, instead of guessing one that could set it up as another printer. A known gadget that
+only runs printer software gets no adapter picked either.
+
+Adding a printer by hand no longer picks the first adapter for you: you choose it.
+
+While the adapter list loads, the first screen and the Add Printer window show it is loading
+instead of saying no printer was found. If the list cannot be read, they say so, with a Retry.
+
 ### Plugin settings are asked before install
 
 Pressing Install on a plugin that needs settings now opens its settings first, so you can fill

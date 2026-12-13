@@ -445,6 +445,8 @@
   "add.nick_label": "별명",
   "add.nick_placeholder": "내 프린터",
   "add.adapter_label": "어댑터",
+  "add.adapter_choose": "이 프린터의 어댑터를 선택하세요",
+  "add.adapters_unreadable": "어댑터 목록을 읽을 수 없습니다.",
   "add.scanning": "네트워크 검색 중…",
   "add.scan_complete": "검색 완료",
   "add.found_count": "{count}개 발견",

@@ -60,7 +60,7 @@ describe('buildIndex adapters section', () => {
     expect(index).not.toHaveProperty('adapters')
   })
 
-  it('writes the entry the app opens offline: no kind, its sdk, its .b3 and its packed fingerprint', () => {
+  it('writes the entry the app opens offline: no kind, no step_labels copy, its sdk, its .b3 and its packed fingerprint', () => {
     const packedFingerprints = { 'sample-printer-1.2.0-pre.b3': 'sha256:adapter' }
     const index: BuiltIndex = buildIndex([ADAPTER_MANIFEST], undefined, packedFingerprints)
     const adapterEntry = (index.adapters ?? [])[0]
@@ -74,8 +74,8 @@ describe('buildIndex adapters section', () => {
       fingerprint: 'sha256:adapter',
       picker: ADAPTER_MANIFEST.picker,
       discovery: ADAPTER_MANIFEST.discovery,
-      step_labels: ADAPTER_MANIFEST.step_labels,
     })
+    expect(adapterEntry).not.toHaveProperty('step_labels')
   })
 
   it('counts the adapter when it names the newest update', () => {

@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-339 exported components + hooks across 23 areas.
+341 exported components + hooks across 23 areas.
 
 ## Common primitives
 
@@ -111,8 +111,9 @@ as you touch the file.
 
 ## Feature: add-printer
 
+- `AdapterListGate` (component) - [components/add-printer/AdapterListGate.tsx](../src/renderer/src/components/add-printer/AdapterListGate.tsx) - A screen sorting devices or offering adapters waits for the list: without it every device reads as
 - `AdapterSelect` (component) - [components/add-printer/AdapterSelect.tsx](../src/renderer/src/components/add-printer/AdapterSelect.tsx)
-- `AddPrinter` (component) - [components/add-printer/index.tsx](../src/renderer/src/components/add-printer/index.tsx)
+- `AddPrinter` (component) - [components/add-printer/index.tsx](../src/renderer/src/components/add-printer/index.tsx) - The form opens once the adapter list is in: the adapters this build registered, straight from the
 - `DeviceList` (component) - [components/add-printer/discovery/DeviceList.tsx](../src/renderer/src/components/add-printer/discovery/DeviceList.tsx)
 - `DeviceRow` (component) - [components/add-printer/discovery/DeviceRow.tsx](../src/renderer/src/components/add-printer/discovery/DeviceRow.tsx)
 - `DiscoveryCloudHint` (component) - [components/add-printer/discovery/DiscoveryCloudHint.tsx](../src/renderer/src/components/add-printer/discovery/DiscoveryCloudHint.tsx)
@@ -375,14 +376,15 @@ as you touch the file.
 
 ## Hooks
 
-- `useAdapterSet` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts)
+- `useAdapterListRead` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts) - Undefined adapters until a read lands, so a screen sorting devices by the adapters' rules can wait
+- `useAdapterSet` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts) - The adapters as the last catalog read left them, read again after every read, since a read brings
 - `useAdaptersList` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts)
 - `useAdapterViews` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts)
 - `useDisplayPrefs` (hook) - [hooks/displayPrefs.ts](../src/renderer/src/hooks/displayPrefs.ts) - The shell's display preferences, backed by the main settings store so they survive a reload (theme,
 - `useEnrollment` (hook) - [hooks/enrollment.ts](../src/renderer/src/hooks/enrollment.ts) - forced: the user launched this from the Force menu, which waives the check that refuses to put a
+- `useFreshAdapterListRead` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts)
 - `useGatedInstall` (hook) - [hooks/installGate.ts](../src/renderer/src/hooks/installGate.ts)
 - `useInstallGate` (hook) - [hooks/installGate.ts](../src/renderer/src/hooks/installGate.ts)
-- `useListedAdapters` (hook) - [hooks/adapters.ts](../src/renderer/src/hooks/adapters.ts) - A screen that lists adapters asks the lists again when it opens, so what was published, updated or
 - `useMdnsDiscovery` (hook) - [hooks/printers.ts](../src/renderer/src/hooks/printers.ts)
 - `usePluginOps` (hook) - [hooks/pluginOps.ts](../src/renderer/src/hooks/pluginOps.ts)
 - `usePrinterSync` (hook) - [hooks/printers.ts](../src/renderer/src/hooks/printers.ts)

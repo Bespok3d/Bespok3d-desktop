@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect } from 'react'
 import type { Printer } from '../../data/types'
-import type { DiscoveredPrinterRecord } from '../../env'
-import { guessAdapter } from '../../data/printerDiscovery'
+import { scanPickedAdapterId, type NetworkDevice } from '../../data/printerDiscovery'
 import { buildPrinter } from '../../data/printers'
 import { useScanPick } from './discovery/useScanPick'
+import { NO_ADAPTER, isListedAdapter } from './adapterChoice'
 import type { Tab } from './TabBar'
 
 export interface AddPrinterForm {
   tab: Tab
   switchTab: (next: Tab) => void
   scanning: boolean
-  picked: DiscoveredPrinterRecord | null
-  setPicked: (device: DiscoveredPrinterRecord | null) => void
+  picked: NetworkDevice | null
+  setPicked: (device: NetworkDevice | null) => void
   onRescan: () => void
   manualIp: string
   setManualIp: (value: string) => void
@@ -27,21 +27,19 @@ export interface AddPrinterForm {
   buildEntry: () => Printer
 }
 
-function canSubmit(tab: Tab, picked: DiscoveredPrinterRecord | null, manualIp: string, nick: string): boolean {
+function canSubmit(tab: Tab, picked: NetworkDevice | null, manualIp: string, nick: string): boolean {
   if (nick.trim() === '') return false
 
   return tab === 'scan' ? picked !== null : manualIp.trim() !== ''
 }
 
-function firstAdapterId(adapters: AdapterInfo[]): string {
-  return adapters[0]?.id ?? ''
-}
+// Each adapter's own discovery rules say which devices are its kind, so a new printer kind needs no
+// app release. A device no adapter recognizes, or a typed address, gets none: the user picks one,
+// since a wrong guess would run another printer's enrollment on it.
+function prefilledAdapterId(adapters: AdapterInfo[], picked: NetworkDevice | null): string {
+  if (!picked) return NO_ADAPTER
 
-// The guess is only a pre-selection, so it never survives being wrong: an id this build did not
-// register is not offered in the list, and picking it would enroll against an adapter that is not
-// there. The first registered adapter is the honest fallback.
-function offeredAdapterId(adapters: AdapterInfo[], guessed: string): string {
-  return adapters.some((adapter) => adapter.id === guessed) ? guessed : firstAdapterId(adapters)
+  return scanPickedAdapterId(picked, adapters) ?? NO_ADAPTER
 }
 
 // Owns the whole "add a printer" form: the scan-vs-manual tab, the manual fields, and the
@@ -50,45 +48,40 @@ function offeredAdapterId(adapters: AdapterInfo[], guessed: string): string {
 export function useAddPrinterForm(
   initialTab: Tab,
   initialPickedId: string | undefined,
-  discovered: DiscoveredPrinterRecord[],
+  discovered: NetworkDevice[],
   adapters: AdapterInfo[],
 ): AddPrinterForm {
   const [tab, setTab] = useState<Tab>(initialTab)
   const [manualIp, setManualIp] = useState('')
   const [nick, setNick] = useState('')
-  const [adapterId, setAdapterId] = useState(firstAdapterId(adapters))
+  const [handChosenAdapterId, setHandChosenAdapterId] = useState<string | null>(null)
   const [customSshCredentials, setCustomSshCredentials] = useState(false)
   const { scanning, picked, setPicked, onRescan } = useScanPick(initialPickedId, discovered)
+  // The adapter follows the picked device's match until the user chooses one by hand; a later sighting
+  // then never overrides that choice.
+  const adapterId = handChosenAdapterId ?? prefilledAdapterId(adapters, picked)
 
-  // The list arrives over IPC a tick after the modal opens, so the first render has nothing to
-  // select. This fills the empty field in once it does, and leaves a real choice alone.
-  function adoptFirstAdapter() {
-    if (adapterId === '') setAdapterId(firstAdapterId(adapters))
-  }
-  useEffect(adoptFirstAdapter, [adapters])
-
-  function adaptFormToPick() {
+  // A later sighting of the same device must not wipe what the user typed, so this runs on a new pick only.
+  function startFreshOnNewPick() {
     if (!picked) return
     setNick('')
-    setAdapterId(offeredAdapterId(adapters, guessAdapter(picked.vendor, picked.model, picked.host)))
+    setHandChosenAdapterId(null)
   }
-  // Keyed on the list too: a device picked before the list arrived over IPC gets its guess re-applied
-  // against the real list instead of being left on whatever was first.
-  useEffect(adaptFormToPick, [picked, adapters])
+  useEffect(startFreshOnNewPick, [picked?.id])
 
   function switchTab(next: Tab) {
     setTab(next)
     setPicked(null)
     setNick('')
     setManualIp('')
-    setAdapterId(firstAdapterId(adapters))
+    setHandChosenAdapterId(null)
   }
 
   return {
     tab, switchTab, scanning, picked, setPicked, onRescan,
-    manualIp, setManualIp, nick, setNick, adapterId, setAdapterId,
+    manualIp, setManualIp, nick, setNick, adapterId, setAdapterId: setHandChosenAdapterId,
     customSshCredentials, setCustomSshCredentials,
-    canAdd: canSubmit(tab, picked, manualIp, nick),
+    canAdd: isListedAdapter(adapters, adapterId) && canSubmit(tab, picked, manualIp, nick),
     buildEntry: () => buildPrinter(tab, picked, manualIp, nick, adapterId, customSshCredentials),
   }
 }

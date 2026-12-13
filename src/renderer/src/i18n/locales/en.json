@@ -444,6 +444,8 @@
   "add.nick_label": "Nickname",
   "add.nick_placeholder": "My printer",
   "add.adapter_label": "Adapter",
+  "add.adapter_choose": "Choose the adapter for this printer",
+  "add.adapters_unreadable": "The adapter list could not be read.",
   "add.scanning": "Scanning network…",
   "add.scan_complete": "Scan complete",
   "add.found_count": "{count} found",

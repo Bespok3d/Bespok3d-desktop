@@ -120,6 +120,7 @@ export function openedAdapterFixture(id = 'acme-printer', version = '1.0.0'): Op
     title: `Title of ${id}`,
     fingerprint: `fingerprint-of-${id}-${version}`,
     metadata,
+    discovery: [{ model: 'acme' }],
     sdkVersion: 1,
     clientSource,
     archiveBytes: Buffer.from(`archive of ${id} ${version}`),

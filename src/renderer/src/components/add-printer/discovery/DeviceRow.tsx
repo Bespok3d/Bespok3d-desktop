@@ -1,19 +1,19 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import cx from '../../../utils/cx'
-import type { DiscoveredPrinterRecord } from '../../../env'
-import { looksLikePrinter } from '../../../data/printerDiscovery'
+import type { NetworkDevice } from '../../../data/printerDiscovery'
 import { IconPrinter, IconServer } from '../../../design-system/icons'
 import { useI18n } from '../../../i18n/context'
 import '../add-printer.css'
 
 interface DeviceRowProps {
-  device: DiscoveredPrinterRecord
+  device: NetworkDevice
+  isPrinter: boolean
   added: boolean
   onPick: () => void
 }
 
-export function DeviceRow({ device, added, onPick }: DeviceRowProps) {
+export function DeviceRow({ device, isPrinter, added, onPick }: DeviceRowProps) {
   const { t } = useI18n()
 
   return (
@@ -23,7 +23,7 @@ export function DeviceRow({ device, added, onPick }: DeviceRowProps) {
       onClick={() => !added && onPick()}
     >
       <div className="ap-row-avatar">
-        {looksLikePrinter(device) ? <IconPrinter size={18} /> : <IconServer size={18} />}
+        {isPrinter ? <IconPrinter size={18} /> : <IconServer size={18} />}
       </div>
       <div className="ap-row-info">
         <div className="ap-row-title">

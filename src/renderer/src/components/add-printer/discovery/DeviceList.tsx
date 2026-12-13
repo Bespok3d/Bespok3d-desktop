@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { DiscoveredPrinterRecord } from '../../../env'
+import { looksLikePrinter } from '../../../data/printerDiscovery'
+import type { NetworkDevice } from '../../../data/printerDiscovery'
 import { useI18n } from '../../../i18n/context'
 import { DiscoveryCloudHint } from './DiscoveryCloudHint'
 import { Button } from '../../common/Button'
@@ -9,15 +10,16 @@ import { useDiscoveryList } from './useDiscoveryList'
 import '../add-printer.css'
 
 interface DeviceListProps {
-  discovered: DiscoveredPrinterRecord[]
+  adapters: AdapterInfo[]
+  discovered: NetworkDevice[]
   scanning: boolean
-  isAlreadyAdded: (device: DiscoveredPrinterRecord) => boolean
-  onPick: (device: DiscoveredPrinterRecord) => void
+  isAlreadyAdded: (device: NetworkDevice) => boolean
+  onPick: (device: NetworkDevice) => void
 }
 
-export function DeviceList({ discovered, scanning, isAlreadyAdded, onPick }: DeviceListProps) {
+export function DeviceList({ adapters, discovered, scanning, isAlreadyAdded, onPick }: DeviceListProps) {
   const { t } = useI18n()
-  const { showAll, setShowAll, visible, hiddenN, total } = useDiscoveryList(discovered)
+  const { showAll, setShowAll, visible, hiddenN, total } = useDiscoveryList(discovered, adapters)
 
   if (visible.length === 0 && !scanning) {
     return (
@@ -45,6 +47,7 @@ export function DeviceList({ discovered, scanning, isAlreadyAdded, onPick }: Dev
           <DeviceRow
             key={device.host}
             device={device}
+            isPrinter={looksLikePrinter(device, adapters)}
             added={isAlreadyAdded(device)}
             onPick={() => onPick(device)}
           />

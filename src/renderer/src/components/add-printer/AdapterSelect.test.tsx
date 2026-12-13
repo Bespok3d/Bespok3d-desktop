@@ -36,10 +36,15 @@ describe('AdapterSelect', () => {
     expect(screen.getByText(english('adapters.none'))).toBeInTheDocument()
   })
 
-  it('says nothing about adapters before the app has read them', () => {
-    setup(<AdapterSelect adapters={null} adapterId="" onChange={vi.fn()} />)
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-    expect(screen.queryByText(english('adapters.none'))).not.toBeInTheDocument()
+  // An unclaimed printer gets no adapter: the select must not show the first one as if it were chosen.
+  it('asks for an adapter when none is chosen', () => {
+    setup(<AdapterSelect adapters={registeredAdapters()} adapterId="" onChange={vi.fn()} />)
+    expect(screen.getByRole('combobox')).toHaveDisplayValue('Choose the adapter for this printer')
+  })
+
+  it('asks for an adapter when the chosen one is no longer listed', () => {
+    setup(<AdapterSelect adapters={[makeAdapterInfo()]} adapterId="voron-24" onChange={vi.fn()} />)
+    expect(screen.getByRole('combobox')).toHaveDisplayValue('Choose the adapter for this printer')
   })
 
   it('shows the description of the selected adapter', () => {

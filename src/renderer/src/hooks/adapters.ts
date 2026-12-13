@@ -35,33 +35,54 @@ function jinniOffers(adapters: AdapterInfo[]): Record<string, JinniOffer> {
   return Object.fromEntries(offered)
 }
 
-// The adapters as the last catalog read left them, read again after every read, since a read brings
-// in an adapter newly listed, an update or a pulled version. Null until the first read comes back, so
-// a screen can tell "no adapters" from "not read yet". A first read that fails loaded none; a later one
-// keeps the adapters the last good read brought.
-function useAdapterRead(): AdapterInfo[] | null {
-  const { revision } = useCatalog()
-  const { value, error } = useAsyncResource(() => window.b3d.printers.adaptersList(), [revision])
-
-  return value ?? (error ? [] : null)
+// What a screen waiting for the adapters shows: the list once a read brought one, the failure when no
+// read has yet, and a way to ask again. A later read never takes a list away again.
+export interface AdapterListRead {
+  adapters: AdapterInfo[] | undefined
+  failed: boolean
+  retry: () => void
 }
 
+// One shared empty list, so a screen keying an effect on the adapters does not rerun on every render
+// while the list loads or after a failed read.
+const NO_ADAPTERS: AdapterInfo[] = []
+
+// The adapters as the last catalog read left them, read again after every read, since a read brings
+// in an adapter newly listed, an update or a pulled version. A failed read stays an empty list here.
 export function useAdapterSet(): AdapterInfo[] {
-  return useAdapterRead() ?? []
+  return useAdapterListRead().adapters ?? NO_ADAPTERS
+}
+
+// Undefined adapters until a read lands, so a screen sorting devices by the adapters' rules can wait
+// rather than call every device "not a printer" off a list that has not arrived.
+export function useAdapterListRead(): AdapterListRead {
+  const { revision } = useCatalog()
+  const { value, error, reload } = useAsyncResource(() => window.b3d.printers.adaptersList(), [revision])
+  // Each screen reading the list reports its own failure, so one broken read can show more than once.
+  function reportAFailedRead() { if (error !== null) console.error('[adapters] the adapter list could not be read', error) }
+  useEffect(reportAFailedRead, [error])
+
+  return { adapters: value ?? undefined, failed: error !== null && value === null, retry: reload }
 }
 
 // A screen that lists adapters asks the lists again when it opens, so what was published, updated or
 // pulled since shows without a trip to the store.
-export function useListedAdapters(): AdapterInfo[] | null {
+function useListsAskedAgainOnOpen() {
   const { refresh } = useCatalog()
   function askTheListsAgain() { refresh() }
   useEffect(askTheListsAgain, [])
-
-  return useAdapterRead()
 }
 
 export function useAdaptersList(): AdapterInfo[] {
-  return useListedAdapters() ?? []
+  useListsAskedAgainOnOpen()
+
+  return useAdapterSet()
+}
+
+export function useFreshAdapterListRead(): AdapterListRead {
+  useListsAskedAgainOnOpen()
+
+  return useAdapterListRead()
 }
 
 export function useAdapterViews(): AdapterViews {

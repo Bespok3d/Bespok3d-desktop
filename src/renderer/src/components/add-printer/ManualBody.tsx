@@ -6,7 +6,7 @@ import './add-printer.css'
 
 export interface ManualBodyProps {
   // Null until the app has read them.
-  adapters: AdapterInfo[] | null
+  adapters: AdapterInfo[]
   manualIp: string
   nick: string
   adapterId: string

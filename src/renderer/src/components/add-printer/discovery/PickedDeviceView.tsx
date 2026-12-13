@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import cx from '../../../utils/cx'
-import type { DiscoveredPrinterRecord } from '../../../env'
+import type { NetworkDevice } from '../../../data/printerDiscovery'
 import { looksLikePrinter } from '../../../data/printerDiscovery'
 import { AdapterSelect } from '../AdapterSelect'
 import { IconPrinter, IconServer } from '../../../design-system/icons'
@@ -9,12 +9,11 @@ import { useI18n } from '../../../i18n/context'
 import '../add-printer.css'
 
 interface PickedDeviceViewProps {
-  // Null until the app has read them.
-  adapters: AdapterInfo[] | null
-  picked: DiscoveredPrinterRecord
+  adapters: AdapterInfo[]
+  picked: NetworkDevice
   nick: string
   adapterId: string
-  onPick: (device: DiscoveredPrinterRecord | null) => void
+  onPick: (device: NetworkDevice | null) => void
   onNickChange: (value: string) => void
   onAdapterChange: (value: string) => void
 }
@@ -35,7 +34,7 @@ export function PickedDeviceView({
       <div className="ap-list">
         <button className={cx('ap-row', 'picked')} onClick={() => onPick(null)}>
           <div className="ap-row-avatar">
-            {looksLikePrinter(picked) ? <IconPrinter size={18} /> : <IconServer size={18} />}
+            {looksLikePrinter(picked, adapters) ? <IconPrinter size={18} /> : <IconServer size={18} />}
           </div>
           <div className="ap-row-info">
             <div className="ap-row-title">

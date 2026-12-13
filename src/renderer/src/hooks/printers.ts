@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import type { Printer } from '../data/types'
-import type { DiscoveredPrinterRecord } from '../env'
 import { toPrinter, reconcileDiscoveredAddress, pingAndUpdate, resetPrinterProbe, patchAndSave } from '../data/printers'
-import { mergeDiscovered } from '../data/printerDiscovery'
+import { mergeDiscovered, networkDeviceOf } from '../data/printerDiscovery'
+import type { NetworkDevice } from '../data/printerDiscovery'
 import { useActiveWatch, removeRebootNoticesOf } from '../data/active-watch'
 import { forgetAllKeptFor } from '../components/batch-ops/kept-over-a-quit'
 
@@ -83,7 +83,7 @@ export function usePrinterSync() {
 }
 
 export function useMdnsDiscovery(setPrinters: Dispatch<SetStateAction<Printer[]>>) {
-  const [discovered, setDiscovered] = useState<DiscoveredPrinterRecord[]>([])
+  const [discovered, setDiscovered] = useState<NetworkDevice[]>([])
 
   function subscribeToMdns() {
     window.b3d.mdns.start()
@@ -91,7 +91,7 @@ export function useMdnsDiscovery(setPrinters: Dispatch<SetStateAction<Printer[]>
       if (!found.ip) return
       setDiscovered((prev) => {
         const existing = prev.find((device) => device.ip === found.ip)
-        if (!existing) return [...prev, found]
+        if (!existing) return [...prev, networkDeviceOf(found)]
         const merged = mergeDiscovered(existing, found)
         if (merged === existing) return prev
 

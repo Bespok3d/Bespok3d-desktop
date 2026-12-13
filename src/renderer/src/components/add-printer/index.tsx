@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Printer } from '../../data/types'
-import type { DiscoveredPrinterRecord } from '../../env'
+import type { NetworkDevice } from '../../data/printerDiscovery'
 import { useI18n } from '../../i18n/context'
 import { Modal } from '../common/overlay/Modal'
 import { Button } from '../common/Button'
 import { TabBar } from './TabBar'
 import type { Tab } from './TabBar'
-import { useListedAdapters } from '../../hooks/adapters'
+import { useFreshAdapterListRead } from '../../hooks/adapters'
+import { AdapterListGate } from './AdapterListGate'
 import { ScanBody } from './discovery/ScanBody'
 import { ManualBody } from './ManualBody'
 import { useAddPrinterForm } from './useAddPrinterForm'
@@ -16,13 +17,14 @@ import './add-printer.css'
 interface AddPrinterProps {
   initialTab: Tab
   initialPickedId?: string
-  discovered: DiscoveredPrinterRecord[]
+  discovered: NetworkDevice[]
   existingPrinters: Printer[]
   onAdd: (printer: Printer) => void
   onClose: () => void
 }
 
-function AddPrinterFoot({ canAdd, onClose, onAdd }: { canAdd: boolean; onClose: () => void; onAdd: () => void }) {
+// The foot stays while the adapter list loads, so the window does not change size when the list lands.
+function AddPrinterFoot({ canAdd, onClose, onAdd }: { canAdd: boolean; onClose: () => void; onAdd?: () => void }) {
   const { t } = useI18n()
 
   return (
@@ -49,21 +51,40 @@ function CustomCredentialsCheckbox({ checked, onChange }: { checked: boolean; on
   )
 }
 
-export function AddPrinter({
+// The form opens once the adapter list is in: the adapters this build registered, straight from the
+// main process, so the picker can never offer one that is not there to enroll with.
+export function AddPrinter(props: AddPrinterProps) {
+  const { t } = useI18n()
+  const adapterListRead = useFreshAdapterListRead()
+
+  return (
+    <Modal onClose={props.onClose} className="add-printer">
+      <div className="modal-head">
+        <h2>{t('header.add_printer')}</h2>
+        <p>{t('add.subtitle')}</p>
+      </div>
+
+      <AdapterListGate read={adapterListRead}>
+        {(adapters) => <AddPrinterForm {...props} adapters={adapters} />}
+      </AdapterListGate>
+
+      {!adapterListRead.adapters && <AddPrinterFoot canAdd={false} onClose={props.onClose} />}
+    </Modal>
+  )
+}
+
+function AddPrinterForm({
   initialTab,
   initialPickedId,
   discovered,
   existingPrinters,
   onAdd,
   onClose,
-}: AddPrinterProps) {
-  const { t } = useI18n()
-  // The adapters this build registered, straight from the main process: the picker can then never
-  // offer one that is not there to enroll with.
-  const listedAdapters = useListedAdapters()
-  const form = useAddPrinterForm(initialTab, initialPickedId, discovered, listedAdapters ?? [])
+  adapters,
+}: AddPrinterProps & { adapters: AdapterInfo[] }) {
+  const form = useAddPrinterForm(initialTab, initialPickedId, discovered, adapters)
 
-  function isAlreadyAdded(device: DiscoveredPrinterRecord) {
+  function isAlreadyAdded(device: NetworkDevice) {
     return existingPrinters.some((existing) => existing.ip === device.ip)
   }
 
@@ -76,17 +97,12 @@ export function AddPrinter({
   }
 
   return (
-    <Modal onClose={onClose} className="add-printer">
-      <div className="modal-head">
-        <h2>{t('header.add_printer')}</h2>
-        <p>{t('add.subtitle')}</p>
-      </div>
-
+    <>
       <TabBar tab={form.tab} count={available.length} onSwitch={form.switchTab} />
 
       {form.tab === 'scan' && (
         <ScanBody
-          adapters={listedAdapters}
+          adapters={adapters}
           scanning={form.scanning}
           discovered={discovered}
           picked={form.picked}
@@ -102,7 +118,7 @@ export function AddPrinter({
 
       {form.tab === 'manual' && (
         <ManualBody
-          adapters={listedAdapters}
+          adapters={adapters}
           manualIp={form.manualIp}
           nick={form.nick}
           adapterId={form.adapterId}
@@ -117,6 +133,6 @@ export function AddPrinter({
       )}
 
       <AddPrinterFoot canAdd={form.canAdd} onClose={onClose} onAdd={handleAdd} />
-    </Modal>
+    </>
   )
 }
