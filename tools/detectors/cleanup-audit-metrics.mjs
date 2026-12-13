@@ -17,6 +17,14 @@ const SRC = join(APP, 'src/renderer/src')
 // component NOT listed here that renders JSX with zero t() is a real unlocalized component and is
 // counted. Keep this list honest: only add a component that genuinely emits no prose of its own.
 const TEXT_FREE_COMPONENTS = new Set([
+  'src/renderer/src/components/plugin-store/config/scope-control.tsx', // lays out ScopeSwitch and ScopeNotes; every word is theirs
+  'src/renderer/src/components/common/feedback/Spinner.tsx', // an animated ring, decorative and aria-hidden
+  'src/renderer/src/components/common/feedback/ProgressBar.tsx', // a bar whose accessible name is the caller's label prop
+  'src/renderer/src/components/common/content/Disclosure.tsx', // toggle around a caller-supplied label and children
+  'src/renderer/src/components/batch-ops/ResultRow.tsx', // one result line from caller-supplied title and children
+  'src/renderer/src/components/plugin-store/browse/card/StoreCard.tsx', // wires ops state into PluginCard and its modals; every word is theirs
+  'src/renderer/src/components/plugin-store/config/config-note.tsx', // a note frame around caller-supplied children
+  'src/renderer/src/components/plugin-store/ops/context.tsx', // React context provider and hook, renders only children
   'src/renderer/src/App.tsx', // app shell composition root; renders only child components, no prose of its own
   'src/renderer/src/components/add-printer/AdapterSelect.tsx', // renders adapter records (data), no prose
   'src/renderer/src/components/common/Button.tsx', // renders children + variant props

@@ -13,14 +13,14 @@ See also: [browse-plugins.md](browse-plugins.md) (catalog browsing is a separate
 - [x] The main app view shows a browsable/searchable plugin catalog - see [browse-plugins.md](browse-plugins.md)
 - [x] Each plugin entry shows: name, description, publisher identity tier, install count, version - see [browse-plugins.md](browse-plugins.md)
 - [x] Clicking a plugin shows its detail panel - see [view-plugin-detail.md](view-plugin-detail.md)
-- [ ] Clicking "Install" on a compatible plugin installs it to the selected printer
+- [ ] Clicking "Install" on a compatible plugin card installs it to the selected printer and shows progress on the card; while the printer prints, the install is queued and can be cancelled
 - [ ] Installation: daemon downloads the `.b3p` bundle, verifies the GPG signature, unpacks to the printer's plugin directory, applies Klipper config, restarts relevant services
 - [ ] Install success/failure is shown in the app
 - [ ] Installed plugins are listed per-printer with their version
 
 ## Flags
 
-> 🔲 **UNKNOWN** - The install flow is not implemented. The Install button exists in the UI but is disabled with a "coming in the next update" tooltip. The daemon-side install route (`/packages/install`) is missing.
+> ℹ️ **Behaviour** - The Install button on the plugin card is enabled for a compatible plugin and installs it from the card, with the install progress shown on the card. While the printer is printing, the install is queued instead and the card offers a cancel. Updates run the same way. The auto-update runner waits while any card or panel install or update is running.
 
 > 🔲 **UNKNOWN** - The catalog data source is not fully implemented. The app ships a bundled in-memory list. The signed-list decision specifies federated signed lists; the mechanism to fetch, cache, and merge multiple external sources is not built.
 
