@@ -45,6 +45,11 @@ can try again.
 - A plugin setting you must fill but that comes with a default now takes that default when the plugin
   is installed without a form, as the form itself shows it, and Update all no longer stops to ask for
   it. Before, that install was refused.
+- A plugin setting marked as required in any way the printer reads as required, such as "true" written
+  as text, is now asked for on the install form. Before, the app could skip it and the printer then
+  refused the install.
+- A setting whose default the plugin marks as not set now keeps the value the rest of the plugin gives
+  it, as the printer does. Before, the app could wipe that value, or send an empty one for a switch.
 - Adding a printer when the app has no printer adapters now says "No adapters loaded." Before, it showed an
   empty list.
 - Retrying after a plugin it needs failed now sends that plugin its own settings, so the retry can work.

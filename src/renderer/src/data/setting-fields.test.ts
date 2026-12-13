@@ -68,11 +68,30 @@ describe('settingFields defaults, as main sends them', () => {
     expect(field.default).toBe('')
   })
 
-  it('writes a null variable default as an empty value, not the word null', () => {
-    const nullDefault = [{ name: 'PANDA_HOST', default: null }] as unknown as { name: string }[]
+  it('lets the config field default stand when the variable default is null, as the printer reads it', () => {
+    const nullDefault = [{ name: 'PANDA_HOST', default: null }]
 
-    expect(settingFields(undefined, nullDefault)?.[0].default).toBe('')
-    expect(settingFields([HOST_FIELD], nullDefault)?.[0].default).toBe('')
+    expect(settingFields([{ ...HOST_FIELD, default: 'box.local' }], nullDefault)?.[0].default).toBe('box.local')
+    expect(settingFields(undefined, nullDefault)?.[0].default).toBeUndefined()
+  })
+
+  it('reads a null config default as no default', () => {
+    const [field] = settingFields([{ ...HOST_FIELD, default: null }], undefined) ?? []
+
+    expect(field).not.toHaveProperty('default')
+  })
+})
+
+describe('settingFields required marks, as the printer reads them', () => {
+  it.each([[true], ['true'], [1], ['false'], [[]], [{}]])('asks for a setting marked required with %j', (requiredMarker) => {
+    expect(settingFields(undefined, [{ name: 'PANDA_HOST', required: requiredMarker }])?.[0].required).toBe(true)
+    expect(settingFields([{ ...HOST_FIELD, required: requiredMarker }], undefined)?.[0].required).toBe(true)
+    expect(settingFields([HOST_FIELD], [{ name: 'PANDA_HOST', required: requiredMarker }])?.[0].required).toBe(true)
+  })
+
+  it.each([[false], [null], [0], [''], [Number.NaN]])('leaves a setting marked %s optional', (requiredMarker) => {
+    expect(settingFields(undefined, [{ name: 'PANDA_HOST', required: requiredMarker }])?.[0]).not.toHaveProperty('required')
+    expect(settingFields([{ ...HOST_FIELD, required: requiredMarker }], undefined)?.[0]).not.toHaveProperty('required')
   })
 })
 

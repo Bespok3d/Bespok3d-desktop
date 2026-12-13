@@ -4,7 +4,7 @@ import type { MergedEntry } from '../registry/model'
 import { isRecord } from '../is-record'
 import type { PluginVars } from './vars-to-send'
 import { PRINTER_NAME_DEFAULT, printerNameDefault } from './printer-name-default'
-import { settingAsText } from './setting-as-text'
+import { declaresDefault, settingAsText } from './setting-as-text'
 
 function recordsIn(list: unknown): Record<string, unknown>[] {
   return Array.isArray(list) ? list.filter(isRecord) : []
@@ -21,7 +21,7 @@ function hasTextKey(field: Record<string, unknown>, keyName: string): boolean {
 // A required setting's default counts like any other: the form starts from it, so an install with no
 // form gets the same value. The user is asked only for a required setting with no default.
 function settingDefaults(entry: MergedEntry): PluginVars {
-  const fields = recordsIn(entry.config).filter((field) => hasTextKey(field, 'key') && 'default' in field)
+  const fields = recordsIn(entry.config).filter((field) => hasTextKey(field, 'key') && declaresDefault(field.default))
 
   return Object.fromEntries(fields.map((field) => [String(field.key), settingAsText(field.default)]))
 }
@@ -39,7 +39,7 @@ function printerNameDefaults(entry: MergedEntry, printerName: string): PluginVar
 }
 
 function variableDefaults(entry: MergedEntry): PluginVars {
-  const variables = declaredVariables(entry).filter((variable) => hasTextKey(variable, 'name') && 'default' in variable)
+  const variables = declaredVariables(entry).filter((variable) => hasTextKey(variable, 'name') && declaresDefault(variable.default))
 
   return Object.fromEntries(variables.map((variable) => [String(variable.name), settingAsText(variable.default)]))
 }

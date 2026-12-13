@@ -3,6 +3,7 @@
 // The plugin config-field types: what a manifest's `config[]` declares, passed through the
 // index untouched and consumed by the store's config forms. Split from types.ts by concern.
 import { PRINTER_NAME_DEFAULT } from '../../../main/store/printer-name-default'
+import { declaresDefault } from '../../../main/store/setting-as-text'
 import type { HOSTNAME_TYPE } from '../../../main/store/hostname-label'
 
 // 'address' is a host and a port; 'url' is a whole address, protocol and all, kept exactly as typed
@@ -64,8 +65,19 @@ export function toggleOffValue(field: PluginConfigField): string {
 }
 
 // The wire shape of a config field as an index entry carries it: `scope` stays optional there
-// because published manifests predate the key. Normalized to the strict domain shape below.
-export type IndexConfigField = Omit<PluginConfigField, 'scope' | 'portSetting'> & { scope?: PluginConfigScope }
+// because published manifests predate the key, and `required` and `default` are whatever the manifest
+// wrote. Normalized to the strict domain shape below.
+export type IndexConfigField = Omit<PluginConfigField, 'scope' | 'portSetting' | 'required' | 'default'> & {
+  scope?: PluginConfigScope
+  required?: unknown
+  default?: PluginConfigField['default'] | null
+}
+
+// A manifest marks a setting required with any value JavaScript reads as true, "true" or 1 as much as
+// true, and the printer refuses an install without it by the same reading (required_settings).
+export function marksRequired(requiredMarker: unknown): boolean {
+  return Boolean(requiredMarker)
+}
 
 // Published manifests declare a server address as plain 'text', and a released plugin cannot be
 // edited from here, so the key endings we actually ship are what marks a field as an address. '_URL'
@@ -111,8 +123,19 @@ function implicitScope(wireField: IndexConfigField): PluginConfigScope {
   return wireField.defaultFrom === PRINTER_NAME_DEFAULT ? 'printer' : 'global'
 }
 
+function requiredMark(requiredMarker: unknown): Pick<PluginConfigField, 'required'> {
+  return marksRequired(requiredMarker) ? { required: true } : {}
+}
+
+function declaredDefault(wireDefault: IndexConfigField['default']): Pick<PluginConfigField, 'default'> {
+  return declaresDefault(wireDefault) ? { default: wireDefault } : {}
+}
+
 export function withExplicitScope(wireField: IndexConfigField): PluginConfigField {
-  return { ...wireField, scope: wireField.scope ?? implicitScope(wireField), type: domainType(wireField) }
+  const { required: requiredMarker, default: wireDefault, ...plainField } = wireField
+  const scope = wireField.scope ?? implicitScope(wireField)
+
+  return { ...plainField, ...requiredMark(requiredMarker), ...declaredDefault(wireDefault), scope, type: domainType(wireField) }
 }
 
 // A manifest's whole config list in the domain shape: each field on its own, then each address field
@@ -129,8 +152,8 @@ export function domainConfig(wireFields: IndexConfigField[] | undefined): Plugin
 export interface IndexVariable {
   name: string
   description?: string
-  required?: boolean
-  default?: string | number | boolean
+  required?: unknown
+  default?: string | number | boolean | null
   secret?: boolean
 }
 

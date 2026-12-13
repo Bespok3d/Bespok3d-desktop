@@ -10,3 +10,9 @@ export function settingAsText(value: unknown): string {
 
   return String(value)
 }
+
+// A null default says nothing, as the daemon reads it (user_vars): the setting starts as one with no
+// default. Main and the renderer both decide by this rule which defaults a manifest declares.
+export function declaresDefault<Declared>(manifestDefault: Declared | null | undefined): manifestDefault is Declared {
+  return manifestDefault !== undefined && manifestDefault !== null
+}

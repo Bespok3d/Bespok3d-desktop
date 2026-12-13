@@ -54,6 +54,17 @@ describe('declaredDefaults', () => {
   })
 })
 
+describe('declaredDefaults with a null default', () => {
+  it('reads a null default as no default, so the config field default stands as the daemon keeps it', () => {
+    const entry = entryWith({
+      config: [{ key: 'PORT', type: 'text', default: '7125' }, { key: 'HOST', type: 'text', default: null }],
+      requires: { variables: [{ name: 'PORT', default: null }] },
+    } as Partial<MergedEntry>)
+
+    expect(declaredDefaults(entry, '')).toEqual({ PORT: '7125' })
+  })
+})
+
 describe('declaredDefaults with the printer name', () => {
   it('starts a setting that asks for the printer name from the name this computer gave the printer', () => {
     const entry = entryWith({

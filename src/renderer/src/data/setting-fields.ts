@@ -4,8 +4,8 @@
 // `requires.variables` is what the printer refuses to install without. The store asks for both, so
 // they are folded into one list of fields here, at the wire boundary, and every form reads that list.
 import type { IndexConfigField, IndexVariable, PluginConfigField } from './plugin-config'
-import { domainConfig, withExplicitScope } from './plugin-config'
-import { settingAsText } from '../../../main/store/setting-as-text'
+import { domainConfig, marksRequired, withExplicitScope } from './plugin-config'
+import { declaresDefault, settingAsText } from '../../../main/store/setting-as-text'
 
 // The variables arrive unchecked from a package or a list; one with no name cannot be asked or saved.
 function isNamedVariable(variable: IndexVariable): boolean {
@@ -21,9 +21,10 @@ function variablesByName(variables: IndexVariable[]): Map<string, IndexVariable>
 }
 
 // The default the variable declares wins over the config entry's, as main and the daemon apply it
-// (declaredDefaults), so the form starts from the value an install with no form would get.
+// (declaredDefaults), so the form starts from the value an install with no form would get. A null
+// default declares nothing, so the config entry's stands.
 function variableDefault(variable: IndexVariable): Pick<PluginConfigField, 'default'> {
-  return variable.default !== undefined ? { default: settingAsText(variable.default) } : {}
+  return declaresDefault(variable.default) ? { default: settingAsText(variable.default) } : {}
 }
 
 // The printer refuses an install without a required variable, so its field is required on the form
@@ -31,7 +32,7 @@ function variableDefault(variable: IndexVariable): Pick<PluginConfigField, 'defa
 // with no help line of its own takes the manifest's description, so every setting shown is explained.
 function withVariableDemands(field: PluginConfigField, variable: IndexVariable | undefined): PluginConfigField {
   if (!variable) return field
-  const required = field.required === true || variable.required === true
+  const required = field.required === true || marksRequired(variable.required)
   const secret = field.secret === true || variable.secret === true
   const hint = field.hint ?? variable.description
 
@@ -47,7 +48,7 @@ function variableAsField(variable: IndexVariable): PluginConfigField {
     type: 'text',
     ...variableDefault(variable),
     ...(variable.description ? { hint: variable.description } : {}),
-    ...(variable.required ? { required: true } : {}),
+    required: variable.required,
     ...(variable.secret ? { secret: true } : {}),
   }
 
