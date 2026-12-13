@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useI18n } from '../../../../i18n/context'
 import { Explainer } from '../../../common/content/Explainer'
 import { Button } from '../../../common/Button'
+import { IconBox } from '../../../../design-system/icons'
 import { Modal } from '../../../common/overlay/Modal'
 
 export interface LocalRemoveContext {
@@ -34,34 +35,26 @@ export function LocalRemoveDialog({ pluginTitle, context, removing, onRemove, on
   const keepDetail = context.hasOtherSource ? t('store.local_remove.keep_switch') : t('store.local_remove.keep_orphan')
 
   return (
-    <Modal onClose={onCancel} dismissable={!removing}>
+    <Modal onClose={onCancel} dismissable={!removing} surfaceClassName="modal modal-sm">
       <div className="modal-head">
-        <h2 className="dialog-title">
-          {t('store.local_remove.title', { plugin: pluginTitle })}
-        </h2>
-        {installed && (
-          <p className="dialog-subtitle">
-            <Explainer brief={t('store.local_remove.installed_on', { printers: printerNames })} detail={keepDetail} />
-          </p>
-        )}
+        <span className="modal-icon" data-tone="info"><IconBox size={18} /></span>
+        <h3 className="modal-title">{t('store.local_remove.title', { plugin: pluginTitle })}</h3>
       </div>
-      <div className="dialog-body snug">
-        {installed ? (
-          <>
-            <Button variant="outline" size="sm" busy={removing && !alsoFromPrinters} disabled={removing} onClick={() => onRemove([])}>
-              {t('store.local_remove.keep')}
-            </Button>
-            <Button variant="danger" size="sm" busy={removing && alsoFromPrinters} disabled={removing} onClick={removeFromPrinters}>
-              {t('store.local_remove.remove_all')}
-            </Button>
-            <Button variant="ghost" size="sm" disabled={removing} onClick={onCancel}>{t('btn.cancel')}</Button>
-          </>
-        ) : (
-          <div className="dialog-actions">
-            <Button variant="outline" size="sm" disabled={removing} onClick={onCancel}>{t('btn.cancel')}</Button>
-            <Button variant="danger" size="sm" busy={removing} onClick={() => onRemove([])}>{t('btn.remove')}</Button>
-          </div>
+      {installed && (
+        <div className="modal-scroll">
+          <p><Explainer brief={t('store.local_remove.installed_on', { printers: printerNames })} detail={keepDetail} /></p>
+        </div>
+      )}
+      <div className="modal-foot">
+        <Button variant="ghost" disabled={removing} onClick={onCancel}>{t('btn.cancel')}</Button>
+        {installed && (
+          <Button variant="outline" busy={removing && !alsoFromPrinters} disabled={removing} onClick={() => onRemove([])}>
+            {t('store.local_remove.keep')}
+          </Button>
         )}
+        <Button variant="danger" busy={removing && (alsoFromPrinters || !installed)} disabled={removing} onClick={installed ? removeFromPrinters : () => onRemove([])}>
+          {installed ? t('store.local_remove.remove_all') : t('btn.remove')}
+        </Button>
       </div>
     </Modal>
   )

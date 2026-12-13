@@ -48,4 +48,26 @@ describe('ConfirmActionDialog', () => {
     renderDialog({})
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
+
+  it('keeps the detail behind the Details toggle', async () => {
+    var { user } = renderDialog({})
+    expect(screen.queryByText('The files are deleted from the printer.')).toBeNull()
+    await user.click(screen.getByRole('button', { name: en('btn.details') }))
+    expect(screen.getByText('The files are deleted from the printer.')).toBeInTheDocument()
+  })
+
+  it('marks a danger confirm as danger with the error tone, and any other as primary with the info tone', () => {
+    var { container, unmount } = renderDialog({ danger: true })
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveClass('btn-danger')
+    expect(container.ownerDocument.querySelector('.modal-icon')).toHaveAttribute('data-tone', 'err')
+    unmount()
+    renderDialog({})
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveClass('btn-primary')
+    expect(document.querySelector('.modal-icon')).toHaveAttribute('data-tone', 'info')
+  })
+
+  it('locks the confirm while it is busy', () => {
+    renderDialog({ busy: true })
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+  })
 })
