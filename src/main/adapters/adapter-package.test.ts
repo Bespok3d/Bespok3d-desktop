@@ -3,6 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import AdmZip from 'adm-zip'
 import { ADAPTER_PAYLOAD_PREFIX } from '@bespok3d/contract/adapter-sdk'
+import { appRefusalOf, type AppRefusal } from '../store/app-refusals'
 import { PACKAGE_REFUSED_PREFIX } from '../store/package-refused'
 import { PAYLOAD_PREFIX } from '../store/payload-entries'
 import { openAdapterPackage } from './adapter-package'
@@ -17,6 +18,16 @@ beforeAll(async () => {
   orgKey = await throwawayKey('Org')
   strangerKey = await throwawayKey('Stranger')
 })
+
+async function refusalOfOpening(archive: Buffer): Promise<AppRefusal | null> {
+  const failure: unknown = await openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey).then(
+    () => null,
+    (error: unknown) => error,
+  )
+  if (!(failure instanceof Error)) throw new Error('the adapter package opened instead of being refused')
+
+  return appRefusalOf(failure.message.slice(PACKAGE_REFUSED_PREFIX.length))
+}
 
 describe('openAdapterPackage, on its signature and files', () => {
   it('opens a package signed by the org key and hands back its client and description', async () => {
@@ -56,23 +67,32 @@ describe('openAdapterPackage, on its signature and files', () => {
   })
 })
 
-describe('openAdapterPackage, on a signed package it cannot use', () => {
-  it('refuses a signed package that is not an adapter', async () => {
-    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { kind: 'plugin' } }, orgKey)
+describe('openAdapterPackage, on a broken adapter description', () => {
+  it.each([
+    ['an SDK this app cannot serve', { sdk_version: 99 }, { id: 'adapter_unsupported_sdk', params: { adapter: 'acme-printer', sdk: '99' } }],
+    ['no SDK version', { sdk_version: undefined }, { id: 'adapter_unreadable_sdk', params: { adapter: 'acme-printer' } }],
+    ['an unreadable discovery list', { discovery: { vendor: 'acme' } }, { id: 'adapter_unreadable_discovery', params: { adapter: 'acme-printer' } }],
+    ['a plugin package', { kind: 'plugin' }, { id: 'adapter_not_an_adapter', params: { adapter: 'acme-printer' } }],
+    ['a client bundle outside its files', { client: 'client.js' }, { id: 'adapter_no_client', params: { adapter: 'acme-printer' } }],
+  ])('refuses %s with its own refusal, so the window says it in the user language', async (_case, manifestOverrides, refusal) => {
+    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides }, orgKey)
 
-    await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('package is not an adapter')
+    await expect(refusalOfOpening(archive)).resolves.toEqual(refusal)
   })
 
+  it('names the step its client does not serve in its own refusal', async () => {
+    const lifecycle = { deactivate: ['wipe-printer'], reactivate: [], remove: [], reboot: [] }
+    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { adapter: { ...adapterDescriptionKey(), lifecycle } } }, orgKey)
+
+    await expect(refusalOfOpening(archive)).resolves.toEqual({ id: 'adapter_unserved_step', params: { adapter: 'acme-printer', step: 'wipe-printer' } })
+  })
+})
+
+describe('openAdapterPackage, on a signed package it cannot use', () => {
   it('refuses a signed package of another version than the one chosen', async () => {
     const archive = await signedAdapterPackage({ ...CHOSEN, version: '1.1.0' }, orgKey)
 
     await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('not the chosen 1.2.0')
-  })
-
-  it('refuses an adapter needing an SDK this app cannot serve', async () => {
-    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { sdk_version: 99 } }, orgKey)
-
-    await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('needs adapter SDK 99')
   })
 
   it('names a package of another adapter as such, before anything else wrong with it', async () => {
@@ -147,10 +167,4 @@ describe('openAdapterPackage, on the description it must carry', () => {
     await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('carries no readable adapter description')
   })
 
-  it('refuses a package whose jobs name a step its client does not serve', async () => {
-    const lifecycle = { deactivate: ['wipe-printer'], reactivate: [], remove: [], reboot: [] }
-    const archive = await signedAdapterPackage({ ...CHOSEN, manifestOverrides: { adapter: { ...adapterDescriptionKey(), lifecycle } } }, orgKey)
-
-    await expect(openAdapterPackage(archive, CHOSEN, orgKey.armoredPublicKey)).rejects.toThrow('names a step wipe-printer its client does not serve')
-  })
 })

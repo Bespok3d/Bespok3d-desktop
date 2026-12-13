@@ -7,7 +7,7 @@
 import { createHash } from 'crypto'
 import type AdmZip from 'adm-zip'
 import { checkAdapterManifest } from '@bespok3d/contract/adapter-sdk'
-import type { AdapterMetadata, CheckedAdapterManifest } from '@bespok3d/contract/adapter-sdk'
+import type { AdapterManifestProblemCode, AdapterMetadata, CheckedAdapterManifest } from '@bespok3d/contract/adapter-sdk'
 import type { PackageFileSource } from '../adapter-sandbox/sdk-handlers'
 import { isRecord } from '../is-record'
 import { fingerprintOfValidSigner, OFFICIAL_LIST_PUBLIC_KEY } from '../registry/resolve/verify'
@@ -187,10 +187,21 @@ function isMemberWithHash(members: Map<string, Buffer>, path: string, sha256: st
   return bytes !== undefined && sha256Hex(bytes) === sha256
 }
 
+const MANIFEST_PROBLEM_REFUSALS: Readonly<Record<AdapterManifestProblemCode, AppRefusalId>> = {
+  unreadable_manifest: 'adapter_unreadable_manifest',
+  not_an_adapter: 'adapter_not_an_adapter',
+  no_client: 'adapter_no_client',
+  unreadable_sdk: 'adapter_unreadable_sdk',
+  unsupported_sdk: 'adapter_unsupported_sdk',
+  unreadable_discovery: 'adapter_unreadable_discovery',
+  no_description: 'adapter_no_description',
+  unserved_step: 'adapter_unserved_step',
+}
+
 // The rules the adapters repo also checks on every pull request come from the SDK, so both agree.
 function sdkCheckedManifest(manifest: AdapterManifest): CheckedAdapterManifest {
   const check = checkAdapterManifest(manifest.fields)
-  if ('problem' in check) return refuse('adapter_rejected', { adapter: manifest.id, problem: check.problem })
+  if ('problem' in check) return refuse(MANIFEST_PROBLEM_REFUSALS[check.code], { ...check.params, adapter: manifest.id })
 
   return check.checked
 }

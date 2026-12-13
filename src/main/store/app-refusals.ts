@@ -26,8 +26,12 @@ export const APP_REFUSALS = {
   adapter_file_mismatch: 'the adapter "{adapter}" file {file} does not match its signed sha256, so it was not loaded',
   adapter_no_client: 'the adapter "{adapter}" names no client bundle in its files, so it was not loaded',
   adapter_no_title: 'the adapter "{adapter}" carries no title or fingerprint, so it was not loaded',
-  // Matches every adapter refusal, so it stays last: the specific ones above are tried first.
-  adapter_rejected: 'the adapter "{adapter}" {problem}, so it was not loaded',
+  adapter_not_an_adapter: 'the adapter "{adapter}" package is not an adapter, so it was not loaded',
+  adapter_unreadable_sdk: 'the adapter "{adapter}" has no readable adapter SDK version, so it was not loaded',
+  adapter_unsupported_sdk: 'the adapter "{adapter}" needs adapter SDK {sdk}, which this app cannot serve, so it was not loaded',
+  adapter_unreadable_discovery: 'the adapter "{adapter}" has an unreadable discovery list, so it was not loaded',
+  adapter_no_description: 'the adapter "{adapter}" carries no readable adapter description, so it was not loaded',
+  adapter_unserved_step: 'the adapter "{adapter}" names a step {step} its client does not serve, so it was not loaded',
 } as const
 
 export type AppRefusalId = keyof typeof APP_REFUSALS
