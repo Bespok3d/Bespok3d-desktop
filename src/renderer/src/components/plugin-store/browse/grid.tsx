@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { useI18n } from '../../../i18n/context'
 import type { Plugin, PluginSource, ReleaseChannel } from '../../../data/types'
-import { effectiveVariant, type CeilingResolver } from '../../../data/channels'
+import { listedVariant, type CeilingResolver } from '../../../data/channels'
 import { hasUpdate, installedFromRecords, updateVariant } from '../../../data/channels/updates'
 import type { InstalledOnPrinter } from '../../../data/channels/updates'
 import { BUNDLED_CATEGORIES } from '../../../data/catalog/bundled'
@@ -55,7 +55,7 @@ function cardSelectProps(plugin: Plugin, selection: CardSelection | undefined) {
 // What the card says this plugin is at. An installed copy is read at its own source, so a card for a
 // locally packed build shows that build and not the published one it is never going to be updated to.
 function cardVariant(plugin: Plugin, ctx: StoreCardContext, installed: InstalledOnPrinter): PluginSource | undefined {
-  const winner = effectiveVariant(plugin, ctx.ceilingFor(plugin.id), ctx.disabledChannels)
+  const winner = listedVariant(plugin, ctx.ceilingFor(plugin.id), ctx.disabledChannels)
   if (!installed.versions[plugin.id]) return winner
 
   return updateVariant(plugin, installed) ?? winner

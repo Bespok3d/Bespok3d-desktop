@@ -9,7 +9,7 @@ import { IconPlus } from '../../../design-system/icons'
 import { Toggle } from '../../common/Toggle'
 import { CHANNELS } from '../../../data/catalog/bundled'
 import { useCatalog } from '../../../data/catalog'
-import { allowsChannel, DEFAULT_PRIMARY_CHANNEL } from '../../../data/channels'
+import { DEFAULT_PRIMARY_CHANNEL } from '../../../data/channels'
 import type { Channel, ReleaseChannel } from '../../../data/types'
 import cx from '../../../utils/cx'
 import { RepositorySourceRow } from './source-row'
@@ -17,7 +17,7 @@ import { useAsyncResource } from '../../common/hooks/useAsyncResource'
 import { ChannelMark } from '../../common/badges/ChannelMark'
 
 function useRepoSettings() {
-  // primaryChannel is the stability CEILING; disabledChannels are explicit opt-outs within it.
+  // primaryChannel is what plain Install picks; disabledChannels are the channels switched off.
   const [primaryChannel, setPrimaryChannel] = useState<ReleaseChannel>(DEFAULT_PRIMARY_CHANNEL)
   const [disabledChannels, setDisabledChannels] = useState<ReleaseChannel[]>([])
   useEffect(() => {
@@ -27,12 +27,11 @@ function useRepoSettings() {
     })
   }, [])
 
-  // The primary is always on: choosing a switched-off channel as primary also switches it on, or the
-  // user would be left on a channel they can neither use nor switch on (the primary's toggle is locked).
+  // Only a channel that is on can be made primary (its Set primary is disabled while off), and the
+  // primary's own switch is locked, so the primary is never left switched off.
   function selectPrimary(id: ReleaseChannel) {
     setPrimaryChannel(id)
-    window.b3d.settings.set({ primaryReleaseChannel: id, disabledChannels: disabledChannels.filter((channel) => channel !== id) })
-      .then((settings) => setDisabledChannels(settings.disabledChannels ?? []))
+    void window.b3d.settings.set({ primaryReleaseChannel: id })
   }
 
   function toggleChannel(id: ReleaseChannel, enabled: boolean) {
@@ -52,12 +51,11 @@ interface ChannelRowProps {
 }
 
 function ChannelRow({ channel, primary, disabledChannels, t, onSetPrimary, onToggle }: ChannelRowProps) {
-  const withinCeiling = allowsChannel(primary, channel.id)
   const isPrimary = primary === channel.id
-  const active = withinCeiling && !disabledChannels.includes(channel.id)
+  const active = !disabledChannels.includes(channel.id)
 
   return (
-    <div className={cx('set-row repo-chan-row', !withinCeiling && 'disabled')}>
+    <div className={cx('set-row repo-chan-row', !active && 'disabled')}>
       <ChannelMark channel={channel.id} size="lg" />
       <div className="set-row-text">
         <div className="set-row-label">
@@ -68,9 +66,9 @@ function ChannelRow({ channel, primary, disabledChannels, t, onSetPrimary, onTog
       </div>
       <div className="set-row-control">
         {!isPrimary && (
-          <Button variant="ghost" size="sm" onClick={() => onSetPrimary(channel.id)}>{t('repos.set_primary')}</Button>
+          <Button variant="ghost" size="sm" disabled={!active} onClick={() => onSetPrimary(channel.id)}>{t('repos.set_primary')}</Button>
         )}
-        <Toggle on={active} disabled={isPrimary || !withinCeiling} onChange={(next) => onToggle(channel.id, next)} />
+        <Toggle on={active} disabled={isPrimary} onChange={(next) => onToggle(channel.id, next)} />
       </div>
     </div>
   )

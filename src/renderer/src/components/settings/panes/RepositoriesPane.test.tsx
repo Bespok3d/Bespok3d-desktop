@@ -95,23 +95,32 @@ describe('RepositoriesPane release channels', () => {
     var { user, b3d } = renderPane()
     var ltsRow = (await screen.findByText('LTS')).closest('.repo-chan-row') as HTMLElement
     await user.click(within(ltsRow).getByRole('button', { name: /set primary/i }))
-    expect(b3d.settings.set).toHaveBeenCalledWith({ primaryReleaseChannel: 'lts', disabledChannels: [] })
+    expect(b3d.settings.set).toHaveBeenCalledWith({ primaryReleaseChannel: 'lts' })
   })
 
-  it('switches a channel on when it is made primary, so the primary is never left switched off', async () => {
+  it('keeps Set primary off on a switched-off channel, so the primary is never a channel that is off', async () => {
     var newInstall = { primaryReleaseChannel: 'rc' as const, disabledChannels: ['testing', 'experiment'] as ReleaseChannel[] }
-    var { user, b3d } = setup(<RepositoriesPane />, {
-      withCatalog: true,
-      b3d: { settings: { get: vi.fn().mockResolvedValue(newInstall) } },
-    })
+    setup(<RepositoriesPane />, { withCatalog: true, b3d: { settings: { get: vi.fn().mockResolvedValue(newInstall) } } })
     var testingRow = (await screen.findByText('Testing')).closest('.repo-chan-row') as HTMLElement
-    expect(within(testingRow).getByRole('switch')).toHaveAttribute('aria-checked', 'false')
-    await user.click(within(testingRow).getByRole('button', { name: /set primary/i }))
-    expect(b3d.settings.set).toHaveBeenCalledWith({ primaryReleaseChannel: 'testing', disabledChannels: ['experiment'] })
-    expect(await within(testingRow).findByRole('switch', { checked: true })).toBeInTheDocument()
+    expect(await within(testingRow).findByRole('switch', { checked: false })).toBeInTheDocument()
+    expect(within(testingRow).getByRole('button', { name: /set primary/i })).toBeDisabled()
   })
 
-  it('opts a within-ceiling channel out through setChannelEnabled', async () => {
+  it('switches on a channel less stable than the primary', async () => {
+    var newInstall = { primaryReleaseChannel: 'rc' as const, disabledChannels: ['testing', 'experiment'] as ReleaseChannel[] }
+    var { user, b3d } = setup(<RepositoriesPane />, { withCatalog: true, b3d: { settings: { get: vi.fn().mockResolvedValue(newInstall) } } })
+    var experimentRow = (await screen.findByText('Experiment')).closest('.repo-chan-row') as HTMLElement
+    await user.click(await within(experimentRow).findByRole('switch', { checked: false }))
+    expect(b3d.registry.setChannelEnabled).toHaveBeenCalledWith('experiment', true)
+  })
+
+  it('keeps the primary channel switched on', async () => {
+    renderPane()
+    var rcRow = (await screen.findByText('RC')).closest('.repo-chan-row') as HTMLElement
+    expect(within(rcRow).getByRole('switch')).toBeDisabled()
+  })
+
+  it('switches a channel off through setChannelEnabled', async () => {
     var { user, b3d } = renderPane()
     var ltsRow = (await screen.findByText('LTS')).closest('.repo-chan-row') as HTMLElement
     await user.click(within(ltsRow).getByRole('switch'))

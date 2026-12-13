@@ -43,29 +43,51 @@ function sourceWins(candidate: PluginSource, current: PluginSource): boolean {
   return SOURCE_TRUST_RANK[candidate.trust] > SOURCE_TRUST_RANK[current.trust]
 }
 
-// A sideloaded .b3 (a source on this machine) is outside the channel rule: the user put that file
-// there on purpose, so neither the ceiling nor a switched-off channel may hide it or refuse it.
+// A switched-off channel hides its builds from the store. A sideloaded .b3 (a source on this machine)
+// is outside the channel rule: the user put that file there on purpose, so nothing may hide it.
+export function isChannelVisible(source: PluginSource, disabledChannels: ReleaseChannel[]): boolean {
+  return source.local || !disabledChannels.includes(source.channel)
+}
+
+// What Install may pick on its own: a visible build at the ceiling or stabler. A sideloaded .b3 is
+// outside the ceiling too.
 export function isChannelEligible(source: PluginSource, ceiling: ReleaseChannel, disabledChannels: ReleaseChannel[]): boolean {
   if (source.local) return true
 
-  return allowsChannel(ceiling, source.channel) && !disabledChannels.includes(source.channel)
+  return allowsChannel(ceiling, source.channel) && isChannelVisible(source, disabledChannels)
+}
+
+function newestSource(sources: PluginSource[]): PluginSource | undefined {
+  return sources.reduce<PluginSource | undefined>(
+    (best, source) => (!best || sourceWins(source, best) ? source : best),
+    undefined,
+  )
+}
+
+function visibleSources(plugin: Plugin, disabledChannels: ReleaseChannel[]): PluginSource[] {
+  return (plugin.sources ?? []).filter((source) => isChannelVisible(source, disabledChannels))
+}
+
+// The store lists a plugin only while one of its builds is on a channel the user switched on.
+export function isListed(plugin: Plugin, disabledChannels: ReleaseChannel[]): boolean {
+  return visibleSources(plugin, disabledChannels).length > 0
 }
 
 // The single source (version + channel) the store would display and install for this plugin at the
 // given ceiling: the newest variant at-or-stabler than the ceiling, with trust breaking a version
-// tie. Returns undefined when the plugin publishes nothing within the ceiling, in which case the
-// caller hides the card unless a channel filter facet explicitly surfaces it.
+// tie. Returns undefined when the plugin publishes nothing visible within the ceiling.
 export function effectiveVariant(
   plugin: Plugin,
   ceiling: ReleaseChannel,
   disabledChannels: ReleaseChannel[] = [],
 ): PluginSource | undefined {
-  const eligible = (plugin.sources ?? []).filter((source) => isChannelEligible(source, ceiling, disabledChannels))
+  return newestSource((plugin.sources ?? []).filter((source) => isChannelEligible(source, ceiling, disabledChannels)))
+}
 
-  return eligible.reduce<PluginSource | undefined>(
-    (best, source) => (!best || sourceWins(source, best) ? source : best),
-    undefined,
-  )
+// The build the store shows and Install picks: the ceiling's pick, else, for a plugin that publishes
+// only on switched-on channels above the ceiling, the newest of those.
+export function listedVariant(plugin: Plugin, ceiling: ReleaseChannel, disabledChannels: ReleaseChannel[]): PluginSource | undefined {
+  return effectiveVariant(plugin, ceiling, disabledChannels) ?? newestSource(visibleSources(plugin, disabledChannels))
 }
 
 export function publishedChannels(plugin: Plugin): ReleaseChannel[] {

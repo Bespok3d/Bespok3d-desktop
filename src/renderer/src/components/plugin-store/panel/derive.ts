@@ -5,7 +5,7 @@ import type { TFunction } from '../../../i18n'
 import type { PortProblem } from '../../../data/ports'
 import { compareSemanticVersions, daemonMeetsFloor, isNewerVersion, reportedVersionOrNull } from '@bespok3d/contract'
 import { configAddressError } from '../../../data/address'
-import { effectiveVariant } from '../../../data/channels'
+import { listedVariant } from '../../../data/channels'
 import { isInstalledVariant } from './tabs/sources'
 import type { InstalledState } from './versions/rows'
 import { configComplete, missingRequiredFields } from '../config/config-form'
@@ -66,7 +66,7 @@ export function isSameChannelUpdate(plugin: Plugin, selected: PluginSource | und
 // else the published (non-local) source, else the first listed.
 export function defaultSelectedVariant(plugin: Plugin, ceiling: ReleaseChannel, disabledChannels: ReleaseChannel[], installedSource?: string, installedChannel?: ReleaseChannel): PluginSource | undefined {
   return installedVariantOf(plugin, installedSource, installedChannel)
-    ?? effectiveVariant(plugin, ceiling, disabledChannels)
+    ?? listedVariant(plugin, ceiling, disabledChannels)
     ?? plugin.sources.find((source) => !source.local)
     ?? plugin.sources[0]
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Plugin, ReleaseChannel, TrustTier } from '../../../data/types'
 import type { CeilingResolver } from '../../../data/channels'
-import { publishedChannels } from '../../../data/channels'
+import { isListed, publishedChannels } from '../../../data/channels'
 import { hasUpdate, installedFromRecords } from '../../../data/channels/updates'
 
 export type StatusFacet = 'installed' | 'not-installed' | 'needs-updating'
@@ -56,7 +56,14 @@ function queryPass(plugin: Plugin, query: string): boolean {
   return !query || (plugin.title + ' ' + plugin.name + ' ' + plugin.tagline).toLowerCase().includes(query.toLowerCase())
 }
 
+// A plugin publishing only on channels the user switched off is not offered; an installed one stays,
+// so the user can still manage it.
+function listedPass(plugin: Plugin, opts: MatchOpts): boolean {
+  return opts.installedIds.includes(plugin.id) || isListed(plugin, opts.disabledChannels ?? [])
+}
+
 export function matchesPlugin(plugin: Plugin, opts: MatchOpts): boolean {
+  if (!listedPass(plugin, opts)) return false
   if (!queryPass(plugin, opts.query)) return false
   if (opts.printerOnly && !plugin.printerSpecific) return false
   if (!facetPass(opts.categories, plugin.category)) return false
