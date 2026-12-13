@@ -133,6 +133,15 @@ describe('settingFields address fields', () => {
 
     expect(server.portSetting).toBeUndefined()
   })
+
+  it('pairs a host field with a port the plugin declares only among its variables', () => {
+    const [hostField] = settingFields([
+      { key: 'PANDA_HOST', label: 'Host', type: 'text' },
+    ], [{ name: 'PANDA_PORT', default: 8080 }]) ?? []
+
+    expect(hostField.portSetting).toEqual({ key: 'PANDA_PORT', default: '8080' })
+    expect(addressFieldWebAddress(hostField, '192.168.1.50', pluginPortValue(hostField, {}))).toBe('http://192.168.1.50:8080')
+  })
 })
 
 describe('addressFieldError', () => {

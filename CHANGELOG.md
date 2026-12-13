@@ -58,6 +58,8 @@ can try again.
   true/false now reaches the form as the same text the printer stores.
 - A plugin address is now checked at the port the plugin will use. Before, when the plugin gave its port a
   second default, the check could try a different port from the one the plugin uses.
+- A plugin address is now checked at the plugin's port also when the plugin lists that port only among
+  the values it needs. Before, the check ignored that port.
 - Adding a printer when the app has no printer adapters now says "No adapters loaded." Before, it showed an
   empty list.
 - Retrying after a plugin it needs failed now sends that plugin its own settings, so the retry can work.
