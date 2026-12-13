@@ -7,6 +7,7 @@ import type { TrustTier, ReleaseChannel } from '../../../data/types'
 import { BUNDLED_CATEGORIES, CHANNELS } from '../../../data/catalog/bundled'
 import { CAT_CLASS } from './PluginCard'
 import { ChannelMark } from '../../common/badges/ChannelMark'
+import { FilterChip } from '../../common/FilterChip'
 import { selectFacet, toggleFacet } from './filters'
 import type { StatusFacet } from './filters'
 
@@ -39,10 +40,10 @@ function FacetGroup<Selectable extends string>({ title, options, selected, label
       <div className="shoulder-group-title">{title}</div>
       <div className="filter-group">
         {options.map((option) => (
-          <button key={option} className={cx('filter-chip', selected.includes(option) && 'active')} onClick={() => onToggle(option)}>
+          <FilterChip key={option} active={selected.includes(option)} onClick={() => onToggle(option)}>
             {mark?.(option)}
             {label(option)}
-          </button>
+          </FilterChip>
         ))}
       </div>
     </div>
@@ -64,7 +65,7 @@ export function FilterShoulder({ open, channels, categories, trusts, statuses, p
         <div className="shoulder-group">
           <div className="shoulder-group-title">{t('filter.group_printer')}</div>
           <div className="filter-group">
-            <button className={cx('filter-chip', printerOnly && 'active')} onClick={() => setPrinterOnly(!printerOnly)}>{t('filter.printer_specific')}</button>
+            <FilterChip active={printerOnly} onClick={() => setPrinterOnly(!printerOnly)}>{t('filter.printer_specific')}</FilterChip>
           </div>
         </div>
       </div>

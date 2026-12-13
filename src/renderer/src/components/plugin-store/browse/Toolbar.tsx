@@ -7,6 +7,7 @@ import cx from '../../../utils/cx'
 import type { TrustTier, ReleaseChannel } from '../../../data/types'
 import { IconSearch, IconGrid, IconListView, IconFilter, IconArrowUp, IconRefresh, IconCheckCircle, IconClose } from '../../../design-system/icons'
 import { Button } from '../../common/Button'
+import { FilterChip } from '../../common/FilterChip'
 import { Flyout } from '../../common/overlay/Flyout'
 import type { InstallBlock } from '../panel/install-gate'
 import type { SortKey, SortDir, StatusFacet } from './filters'
@@ -63,12 +64,12 @@ function SortGroup({ sortKey, sortDir, onSort }: { sortKey: SortKey; sortDir: So
   return (
     <div className="filter-group sort-group">
       {SORT_KEYS.map((key) => (
-        <button key={key} className={cx('filter-chip', key === sortKey && 'active')} onClick={() => onSort(key)}>
+        <FilterChip key={key} active={key === sortKey} onClick={() => onSort(key)}>
           {t(`sort.${key}`)}
           {key === sortKey && (
             <span className={cx('sort-arrow', sortDir === 'desc' && 'desc')}><IconArrowUp size={11} /></span>
           )}
-        </button>
+        </FilterChip>
       ))}
     </div>
   )
