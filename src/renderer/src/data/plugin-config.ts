@@ -138,12 +138,8 @@ export function withExplicitScope(wireField: IndexConfigField): PluginConfigFiel
   return { ...plainField, ...requiredMark(requiredMarker), ...declaredDefault(wireDefault), scope, type: domainType(wireField) }
 }
 
-// A manifest's whole config list in the domain shape: each field on its own, then each address field
-// told about the port setting beside it, which only the whole list knows.
-export function domainConfig(wireFields: IndexConfigField[] | undefined): PluginConfigField[] | undefined {
-  if (!wireFields) return undefined
-  const fields = wireFields.map(withExplicitScope)
-
+// Each address field told about the port setting beside it, which only the whole list knows.
+export function withPortSettings(fields: PluginConfigField[]): PluginConfigField[] {
   return fields.map((field) => withPortSetting(field, fields))
 }
 

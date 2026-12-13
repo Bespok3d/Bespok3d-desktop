@@ -50,6 +50,8 @@ can try again.
   refused the install.
 - A setting whose default the plugin marks as not set now keeps the value the rest of the plugin gives
   it, as the printer does. Before, the app could wipe that value, or send an empty one for a switch.
+- A plugin address is now checked at the port the plugin will use. Before, when the plugin gave its port a
+  second default, the check could try a different port from the one the plugin uses.
 - Adding a printer when the app has no printer adapters now says "No adapters loaded." Before, it showed an
   empty list.
 - Retrying after a plugin it needs failed now sends that plugin its own settings, so the retry can work.

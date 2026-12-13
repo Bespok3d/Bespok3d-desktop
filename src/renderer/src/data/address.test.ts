@@ -12,7 +12,8 @@ import {
   serviceWebAddress,
   tidiedAddress,
 } from './address'
-import { domainConfig, withExplicitScope } from './plugin-config'
+import { withExplicitScope } from './plugin-config'
+import { settingFields } from './setting-fields'
 import type { PluginConfigField } from './types'
 
 describe('serviceAddress', () => {
@@ -115,20 +116,20 @@ describe('withExplicitScope', () => {
 
 // The Panda Breath manifest as published: the host and the port are two settings, and the plugin
 // joins them itself.
-const pandaBreathConfig = domainConfig([
+const pandaBreathConfig = settingFields([
   { key: 'PANDA_HOST', label: 'Host', type: 'text', default: 'PandaBreath.local' },
   { key: 'PANDA_PORT', label: 'Port', type: 'number', default: '80' },
-]) ?? []
+], undefined) ?? []
 const pandaHost = pandaBreathConfig[0]
 const spoolmanServer = withExplicitScope({ key: 'SPOOLMAN_SERVER', label: 'Server', type: 'text' })
 
-describe('domainConfig', () => {
+describe('settingFields address fields', () => {
   it('pairs a host field with the port setting beside it', () => {
     expect(pandaHost.portSetting).toEqual({ key: 'PANDA_PORT', default: '80' })
   })
 
   it('leaves an address with no port setting beside it unpaired', () => {
-    const [server] = domainConfig([{ key: 'SPOOLMAN_SERVER', label: 'Server', type: 'text' }]) ?? []
+    const [server] = settingFields([{ key: 'SPOOLMAN_SERVER', label: 'Server', type: 'text' }], undefined) ?? []
 
     expect(server.portSetting).toBeUndefined()
   })
@@ -191,13 +192,25 @@ describe('addressFieldWebAddress', () => {
   })
 
   it('reads a port default that arrives as a JSON number', () => {
-    const [numberDefaultHost] = domainConfig([
+    const [numberDefaultHost] = settingFields([
       { key: 'PANDA_HOST', label: 'Host', type: 'text' },
       { key: 'PANDA_PORT', label: 'Port', type: 'number', default: 8080 as unknown as string },
-    ]) ?? []
+    ], undefined) ?? []
 
     expect(addressFieldWebAddress(numberDefaultHost, '192.168.1.50', pluginPortValue(numberDefaultHost, {})))
       .toBe('http://192.168.1.50:8080')
+  })
+
+  // A plugin's variable default for the port wins over its config entry's, as main sends it, so a check
+  // of a form that does not show the port must use that port, not the config entry's.
+  it('checks at the port the port field starts from when the variable default overrides the config one', () => {
+    const [hostField, portField] = settingFields([
+      { key: 'PANDA_HOST', label: 'Host', type: 'text' },
+      { key: 'PANDA_PORT', label: 'Port', type: 'number', default: '80' },
+    ], [{ name: 'PANDA_PORT', default: 8080 }]) ?? []
+
+    expect(portField.default).toBe('8080')
+    expect(addressFieldWebAddress(hostField, '192.168.1.50', pluginPortValue(hostField, {}))).toBe('http://192.168.1.50:8080')
   })
 
   it('asks nothing while the port setting is empty', () => {
@@ -214,10 +227,10 @@ describe('addressFieldWebAddress', () => {
 })
 
 describe('tidiedAddress', () => {
-  const [pandaHostField] = domainConfig([
+  const [pandaHostField] = settingFields([
     { key: 'PANDA_HOST', label: 'Host', type: 'text' },
     { key: 'PANDA_PORT', label: 'Port', type: 'number', default: '80' },
-  ]) ?? []
+  ], undefined) ?? []
 
   it('cuts a pasted link with no port down to the host when the port has its own setting', () => {
     expect(tidiedAddress(pandaHostField, 'https://PandaBreath.local/')).toBe('pandabreath.local')

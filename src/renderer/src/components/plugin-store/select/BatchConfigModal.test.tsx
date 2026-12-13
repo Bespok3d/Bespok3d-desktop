@@ -7,7 +7,7 @@ import { setup } from '../../../test/harness'
 import { makePlugin } from '../../../test/fixtures'
 import { BatchConfigModal } from './BatchConfigModal'
 import { AddressCheckPrinterContext } from '../config/address-check-printer'
-import { domainConfig } from '../../../data/plugin-config'
+import { settingFields } from '../../../data/setting-fields'
 
 function noop() {}
 
@@ -116,10 +116,10 @@ describe('BatchConfigModal scope treatment', () => {
 })
 
 describe('BatchConfigModal host checked at its own port', () => {
-  const pandaBreath = makePlugin({ id: 'panda-breath', title: 'Panda Breath', config: domainConfig([
+  const pandaBreath = makePlugin({ id: 'panda-breath', title: 'Panda Breath', config: settingFields([
     { key: 'PANDA_HOST', label: 'Host', type: 'address', scope: 'global', required: true },
     { key: 'PANDA_PORT', label: 'Port', type: 'number', scope: 'global', default: '80' },
-  ]) })
+  ], undefined) })
 
   it('asks the printer at the port the printer already runs the plugin on', async () => {
     const askPrinterToReach = vi.fn().mockResolvedValue({ asked: true, httpCode: 200 })

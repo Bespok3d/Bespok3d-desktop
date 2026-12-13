@@ -4,7 +4,7 @@
 // `requires.variables` is what the printer refuses to install without. The store asks for both, so
 // they are folded into one list of fields here, at the wire boundary, and every form reads that list.
 import type { IndexConfigField, IndexVariable, PluginConfigField } from './plugin-config'
-import { domainConfig, marksRequired, withExplicitScope } from './plugin-config'
+import { marksRequired, withExplicitScope, withPortSettings } from './plugin-config'
 import { declaresDefault, settingAsText } from '../../../main/store/setting-as-text'
 
 // The variables arrive unchecked from a package or a list; one with no name cannot be asked or saved.
@@ -62,7 +62,9 @@ export function settingFields(
   const declaredVariables = (variables ?? []).filter(isNamedVariable)
   if (!config && declaredVariables.length === 0) return undefined
   const byName = variablesByName(declaredVariables)
-  const configFields = (domainConfig(config) ?? []).map((field) => withDemandsFrom(byName, field))
+  const demandedFields = (config ?? []).map(withExplicitScope).map((field) => withDemandsFrom(byName, field))
+  // Paired only once the variable defaults are in, so a host field's port fallback is the one its port field shows.
+  const configFields = withPortSettings(demandedFields)
   const configKeys = new Set(configFields.map((field) => field.key))
   const variableOnlyFields = declaredVariables.filter((variable) => !configKeys.has(variable.name)).map(variableAsField)
 
