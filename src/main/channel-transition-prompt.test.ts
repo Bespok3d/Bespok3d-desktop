@@ -57,6 +57,38 @@ afterEach(() => {
 
 afterAll(() => rmSync(testRoot, { recursive: true, force: true }))
 
+describe('the Beta transition prompt in a headless run', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('shows no dialog and leaves both profiles unchanged, like dismissing it', async () => {
+    vi.stubEnv('B3D_HEADLESS', '1')
+    writeBetaSettings()
+    transitionHarness.choices = [{ response: 0 }]
+
+    expect(await prepareBetaProfileTransition('Bespok3d Beta', stagingProfile)).toBe(false)
+    expect(transitionHarness.showMessageBox).not.toHaveBeenCalled()
+    expect(existsSync(join(stagingProfile, 'settings.json'))).toBe(false)
+    expect(readFileSync(join(betaProfile, 'settings.json'), 'utf8')).toBe('{"theme":"dark"}')
+  })
+
+  it('still opens straight away when there is nothing to transition', async () => {
+    vi.stubEnv('B3D_HEADLESS', '1')
+    rmSync(betaProfile, { recursive: true, force: true })
+
+    expect(await prepareBetaProfileTransition('Bespok3d Beta', stagingProfile)).toBe(true)
+    expect(transitionHarness.showMessageBox).not.toHaveBeenCalled()
+  })
+
+  it('asks the owner as before when the run is not headless', async () => {
+    vi.stubEnv('B3D_HEADLESS', '')
+    writeBetaSettings()
+    transitionHarness.choices = [{ response: 1 }]
+
+    expect(await prepareBetaProfileTransition('Bespok3d Beta', stagingProfile)).toBe(true)
+    expect(transitionHarness.showMessageBox).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('the owner-chosen Beta transition prompt', () => {
   it('leaves Beta unchanged when the owner cancels', async () => {
     writeBetaSettings()
