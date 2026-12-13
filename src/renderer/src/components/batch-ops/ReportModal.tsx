@@ -3,6 +3,7 @@
 import { useI18n } from '../../i18n/context'
 import { Button } from '../common/Button'
 import { Modal } from '../common/overlay/Modal'
+import { IconAlert, IconCheck } from '../../design-system/icons'
 import './batch-ops.css'
 import type { ReactNode } from 'react'
 
@@ -11,8 +12,9 @@ import type { ReactNode } from 'react'
 // refusal both render through here, so the two endings of the same operation cannot drift apart.
 export function BatchReportModal({ title, summary, summaryTone, size, children, action, onClose }: {
   title: string
-  summary: string
-  // The colour the one-line verdict is read in: green when the printer did the work, red when it did not.
+  // The one-line verdict under the title; absent when the title already says how it went.
+  summary?: string
+  // The colour the verdict is read in: green when the printer did the work, red when it did not.
   summaryTone: 'ok' | 'bad'
   size: 'size-sm' | 'size-md'
   children?: ReactNode
@@ -22,17 +24,21 @@ export function BatchReportModal({ title, summary, summaryTone, size, children, 
   onClose: () => void
 }) {
   const { t } = useI18n()
+  const ReportIcon = summaryTone === 'ok' ? IconCheck : IconAlert
 
   return (
-    <Modal onClose={onClose} className={size}>
+    <Modal onClose={onClose} surfaceClassName="modal modal-sm batch-report" className={size}>
       <div className="modal-head">
-        <h2>{title}</h2>
-        <p className={`batch-report-${summaryTone}`}>{summary}</p>
+        <span className="modal-icon" data-tone={summaryTone === 'ok' ? 'ok' : 'warn'}><ReportIcon size={18} /></span>
+        <h3 className="modal-title">{title}</h3>
       </div>
-      {children}
-      <div className="recovery-foot">
+      <div className="modal-scroll">
+        {summary && <p className={`batch-report-${summaryTone}`}>{summary}</p>}
+        {children}
+      </div>
+      <div className="modal-foot">
         {action}
-        <Button size="sm" onClick={onClose}>{t('btn.close')}</Button>
+        <Button variant="ghost" onClick={onClose}>{t('btn.close')}</Button>
       </div>
     </Modal>
   )

@@ -144,4 +144,36 @@ describe('InstallErrorModal for a coded printer refusal', () => {
     expect(writeText.mock.calls[0][0]).toContain('The printer is busy printing.')
     expect(writeText.mock.calls[0][0]).not.toContain('refusal: ')
   })
+
+  describe('the five kinds', () => {
+    function wrap(message: string): string {
+      return `Error invoking remote method 'store:install': Error: ${message}`
+    }
+    const refusedSentence = `${PACKAGE_REFUSED_PREFIX}the signature on the package for "webcam-usb" does not check out against any key this app trusts, so it was not installed`
+    const kinds = [
+      { kind: 'generic', errorMsg: 'boom', retry: true },
+      { kind: 'refused', errorMsg: wrap(`PackageRefusedError: ${refusedSentence}`), retry: true },
+      { kind: 'malformed', errorMsg: wrap(malformedPackageMessage('undeclared_member', ['files/a.pyc'])), retry: false },
+      { kind: 'missing_setting', errorMsg: wrap(missingSettingMessage(['API_KEY'])), retry: false },
+      { kind: 'placement', errorMsg: wrap(`${PLACEMENT_REFUSED_PREFIX}The printer does not offer that.`), retry: false },
+    ]
+
+    it.each(kinds)('renders the $kind kind with its own head and the Retry only when it can help', ({ kind, errorMsg, retry }) => {
+      const { container } = setup(<InstallErrorModal plugin={plugin} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />)
+      expect(container.ownerDocument.querySelector(`.modal-head[data-kind="${kind}"]`)).not.toBeNull()
+      expect(screen.queryByRole('button', { name: en('btn.retry') }) !== null).toBe(retry)
+      expect(screen.getByRole('button', { name: en('btn.close') })).toBeInTheDocument()
+    })
+
+    it('gives the five kinds five different headlines or guidance', () => {
+      const heads = kinds.map(({ errorMsg }) => {
+        const view = setup(<InstallErrorModal plugin={plugin} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />)
+        const text = view.container.ownerDocument.querySelector('.modal-scroll')?.textContent ?? ''
+        view.unmount()
+
+        return text
+      })
+      expect(new Set(heads).size).toBe(kinds.length)
+    })
+  })
 })
