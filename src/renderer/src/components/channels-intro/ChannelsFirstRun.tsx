@@ -33,12 +33,12 @@ export function ChannelsFirstRun(props: ChannelsFirstRunProps) {
 
   return (
     <Modal onClose={props.onDismiss} surfaceClassName="modal firstrun-modal">
-      <div className="modal-head">
-        <span className="firstrun-eyebrow">{t('chan.firstrun.eyebrow')}</span>
-        <h2 className="dialog-title">{t('chan.firstrun.title')}</h2>
-        <p className="dialog-subtitle">{t('chan.firstrun.body')}</p>
+      <div className="modal-head modal-head-stack">
+        <span className="eyebrow">{t('chan.firstrun.eyebrow')}</span>
+        <h3 className="modal-title">{t('chan.firstrun.title')}</h3>
+        <p className="ink-3">{t('chan.firstrun.body')}</p>
       </div>
-      <ul className="chan-list" role="radiogroup" aria-label={t('chan.firstrun.default_label')}>
+      <ul className="modal-scroll chan-list" role="radiogroup" aria-label={t('chan.firstrun.default_label')}>
         {CHANNEL_ORDER.map((channel) => (
           <ChannelChoiceRow
             key={channel}
@@ -51,7 +51,7 @@ export function ChannelsFirstRun(props: ChannelsFirstRunProps) {
         ))}
       </ul>
       <div className="modal-foot">
-        <span className="firstrun-later">{t('chan.firstrun.later')}</span>
+        <span className="ink-3 small grow">{t('chan.firstrun.later')}</span>
         <Button variant="ghost" size="sm" onClick={props.onDismiss}>{t('btn.not_now')}</Button>
         <Button variant="primary" size="sm" disabled={noneOn} onClick={() => props.onSave(enabledChannels, defaultChannel)}>{t('btn.save')}</Button>
       </div>
