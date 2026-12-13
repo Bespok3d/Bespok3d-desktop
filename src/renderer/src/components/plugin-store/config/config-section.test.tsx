@@ -37,7 +37,7 @@ function installedSection(onValuesChange: (values: Record<string, string>) => vo
 }
 
 async function pickHttps(user: ReturnType<typeof setup>['user'], container: HTMLElement): Promise<void> {
-  await user.click(container.querySelector('.config-value') as HTMLButtonElement)
+  await user.click(container.querySelector('.cfg-field button.input') as HTMLButtonElement)
   await user.selectOptions(screen.getByRole('combobox'), 'https')
 }
 
@@ -147,7 +147,7 @@ describe('an installed toggle setting', () => {
   function shownFor(saved: string): string {
     var { container } = setup(<PluginConfigSection fields={[freezeRecovery]} current={{ CAMERA_FREEZE_RECOVERY: saved }} installed printerId="printer-1" pluginId="u1-hw-camera" />)
 
-    return container.querySelector('.config-value')?.textContent ?? ''
+    return container.querySelector('.cfg-field button.input')?.textContent ?? ''
   }
 
   it('reads On for the plugin word for on', () => {
@@ -166,7 +166,7 @@ describe('a toggle whose manifest writes its values as numbers', () => {
   it('reads Off for the off value', () => {
     var { container } = setup(<PluginConfigSection fields={[numberToggle]} current={{ FREEZE_RECOVERY: '0' }} installed printerId="printer-1" pluginId="u1-hw-camera" />)
 
-    expect(container.querySelector('.config-value')).toHaveTextContent(en('store.config_off'))
+    expect(container.querySelector('.cfg-field button.input')).toHaveTextContent(en('store.config_off'))
   })
 
   it('saves the off value as text', async () => {
@@ -189,7 +189,7 @@ describe('PluginConfigSection secret settings', () => {
     )
 
     expect(screen.queryByText('hunter2')).toBeNull()
-    await user.click(container.querySelector('.config-value') as HTMLButtonElement)
+    await user.click(container.querySelector('.cfg-field button.input') as HTMLButtonElement)
 
     expect(container.querySelector('input[type="password"]')).toHaveValue('hunter2')
   })
@@ -210,7 +210,7 @@ describe('a locked setting', () => {
   function rowFor(current: Record<string, string>, tier: ConfigTruthTier): HTMLButtonElement {
     var { container } = setup(<PluginConfigSection fields={[lockedField]} current={current} tier={tier} installed printerId="printer-1" pluginId="locked-plugin" />)
 
-    return container.querySelector('.config-value') as HTMLButtonElement
+    return container.querySelector('.cfg-field button.input') as HTMLButtonElement
   }
 
   it('cannot be changed once the printer holds a value for it', () => {
@@ -224,5 +224,38 @@ describe('a locked setting', () => {
   it('stays locked when only this computer can say what was sent', () => {
     expect(rowFor({}, 'applied')).toBeDisabled()
     expect(rowFor({}, 'unknown')).toBeDisabled()
+  })
+})
+
+describe('a field row', () => {
+  const documentedField: PluginConfigField = { key: 'TOKEN', label: 'Token', type: 'text', scope: 'global', required: true, hint: 'Found in the service settings.' }
+
+  it('marks a required field, shows its hint and no new tag', () => {
+    const { container } = setup(<PluginConfigSection fields={[documentedField]} current={{ TOKEN: 'abc' }} installed={false} pluginId="notify" />)
+
+    expect(container.querySelector('.cfg-label .req')).toHaveTextContent('*')
+    expect(container.querySelector('.cfg-field .ink-3')).toHaveTextContent('Found in the service settings.')
+    expect(container.querySelector('.pick-tag')).toBeNull()
+  })
+
+  it('tags a setting the new version added', () => {
+    const { container } = setup(<PluginConfigSection fields={[{ ...documentedField, isNew: true }]} current={{ TOKEN: 'abc' }} installed={false} pluginId="notify" />)
+
+    expect(container.querySelector('.cfg-label-row .pick-tag')).toHaveTextContent('New')
+  })
+
+  it('puts the scope switch in the label row and reports a flip with the shown value', async () => {
+    var onScopeChange = vi.fn()
+    var { user, container } = setup(
+      <PluginConfigSection
+        fields={[documentedField]} current={{ TOKEN: 'abc' }} installed={false} printerId="printer-1" pluginId="notify"
+        scopes={{ TOKEN: 'global' }} onScopeChange={onScopeChange}
+      />,
+    )
+
+    expect(container.querySelector('.cfg-label-row .seg-sm')).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'This printer' }))
+
+    expect(onScopeChange).toHaveBeenCalledWith('TOKEN', 'printer', 'abc')
   })
 })

@@ -10,6 +10,8 @@ import { PluginConfigSection } from './config-section'
 import { configTruth } from './config-truth'
 import { NewSettingsNote } from './new-settings-note'
 import { newOptionalSettings } from './values'
+import type { ConfiguredField } from './values'
+import { ConfigNote } from './config-note'
 
 export { FieldInput } from './field-input'
 export { PluginConfigSection } from './config-section'
@@ -27,17 +29,23 @@ interface InstalledConfigProps {
   scopes?: Record<string, ScopeChoice>
   onScopeChange?: ScopeFlipHandler
   portClaim?: PortClaim
+  // Keys of the settings the installed plugin's new version added; their rows carry the new tag.
+  newSettingKeys: string[]
   // What is on screen right now, so the panel's own buttons judge that and not the values the plugin
   // was installed with: an address corrected here must free the version switch straight away.
   onValuesChange: (values: Record<string, string>) => void
   onApplied: (values: Record<string, string>) => void
 }
 
+function markNewSettings(fields: PluginConfigField[], newSettingKeys: string[]): ConfiguredField[] {
+  return fields.map((field) => ({ ...field, isNew: newSettingKeys.includes(field.key) }))
+}
+
 // The installed Config tab: displays what the printer actually runs, never the app-global defaults
 // map (which is what this computer would send NEXT, not what was applied). Reads the daemon's
 // persisted vars as tier 1; a same-session apply immediately becomes the freshest tier-2 record
 // while the live value is re-read.
-function InstalledConfigArea({ plugin, printerId, printerSelected, appliedVars, appliedVarsAt, scopes, onScopeChange, portClaim, onValuesChange, onApplied }: InstalledConfigProps) {
+function InstalledConfigArea({ plugin, printerId, printerSelected, appliedVars, appliedVarsAt, scopes, onScopeChange, portClaim, newSettingKeys, onValuesChange, onApplied }: InstalledConfigProps) {
   const { t } = useI18n()
   const pluginId = plugin.id
   const [sessionApplied, setSessionApplied] = useState<{ values: Record<string, string>; at: string } | null>(null)
@@ -47,9 +55,9 @@ function InstalledConfigArea({ plugin, printerId, printerSelected, appliedVars, 
   )
   if (liveConfig.loading) {
     return (
-      <div className="panel-config-section">
+      <div className="cfg-form">
         <h3>{t('store.config_required')}</h3>
-        <p className="config-truth-note">{t('store.config_loading')}</p>
+        <ConfigNote tone="info">{t('store.config_loading')}</ConfigNote>
       </div>
     )
   }
@@ -57,7 +65,7 @@ function InstalledConfigArea({ plugin, printerId, printerSelected, appliedVars, 
 
   return (
     <PluginConfigSection
-      fields={plugin.config ?? []}
+      fields={markNewSettings(plugin.config ?? [], newSettingKeys)}
       current={truth.values}
       tier={truth.tier}
       appliedAt={truth.appliedAt}
@@ -96,12 +104,15 @@ export function PanelConfigArea({ plugin, installed, printerId, printerSelected,
   const multiFields = plugin.config
   if (!multiFields) return null
   if (installed) {
+    const newOptional = newOptionalSettings(newSettings)
+
     return (
       <>
-        <NewSettingsNote fields={newOptionalSettings(newSettings)} />
+        <NewSettingsNote fields={newOptional} />
         <InstalledConfigArea
           plugin={plugin} printerId={printerId} printerSelected={printerSelected} appliedVars={appliedVars} appliedVarsAt={appliedVarsAt}
           scopes={scopes} onScopeChange={onScopeChange} onValuesChange={onMultiVars}
+          newSettingKeys={newOptional.map((field) => field.key)}
           portClaim={portClaim} onApplied={onApplied}
         />
       </>

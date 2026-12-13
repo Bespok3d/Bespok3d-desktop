@@ -20,7 +20,7 @@ function Field({ start }: { start: string }) {
   const [value, setValue] = useState(start)
 
   return (
-    <div className="config-field">
+    <div className="cfg-field">
       <AddressField field={SPOOLMAN_SERVER} value={value} formValues={{}} onChange={setValue} />
     </div>
   )

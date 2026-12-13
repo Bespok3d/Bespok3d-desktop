@@ -12,8 +12,8 @@ function Field({ field }: { field: PluginConfigField }) {
   const [value, setValue] = useState(field.default ?? '')
 
   return (
-    <div className="config-field">
-      <label>{field.label}</label>
+    <div className="cfg-field">
+      <label className="cfg-label">{field.label}</label>
       <FieldInput field={field} value={value} formValues={{}} onChange={setValue} />
     </div>
   )
