@@ -20,6 +20,9 @@ import { useAdapterNotices } from './useAdapterNotices'
 import { useLinkRefusalNotices } from './useLinkRefusalNotices'
 import { isLinkRefusalNoticeId } from './link-refusal-notices'
 import { useUnreadableSecretNotices } from './useUnreadableSecretNotices'
+import { useNotificationPrefs } from './notification-prefs'
+import { useCatalogNotices } from './useCatalogNotices'
+import { NewPluginNotice } from './NewPluginNotice'
 
 interface NoticeItemProps {
   notice: Notice
@@ -83,6 +86,13 @@ function NoticeItem({ notice, isRead, seenAt, now, onAct, onMarkRead, onDismiss 
   )
 }
 
+function NoticeEntry(props: NoticeItemProps) {
+  const card = props.notice.newPlugin
+  if (!card) return <NoticeItem {...props} />
+
+  return <NewPluginNotice title={card.title} tagline={card.tagline} category={card.category} channel={card.channel} onOpen={() => props.onAct(props.notice)} onDismiss={props.onDismiss} />
+}
+
 export interface NotificationCenterProps {
   onOpenSettings: (pane: Section) => void
   onOpenPlugin: (pluginId: string, view?: PluginPageView) => void
@@ -97,7 +107,7 @@ function startsFreshEachSession(noticeId: string): boolean {
 
 export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVersions, installedSources, installedFingerprints }: NotificationCenterProps) {
   const { t } = useI18n()
-  const { plugins, sources } = useCatalog()
+  const { plugins, sources, loading: catalogLoading } = useCatalog()
   const { ceilingFor, disabledChannels } = useChannelPrefs()
   const { state, markRead, dismiss, markAllRead, dismissAll, markSeen, rearm } = useNoticeState()
   const [open, setOpen] = useState(false)
@@ -105,8 +115,10 @@ export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVers
   const { adapterNotices, applyAdapterOffer } = useAdapterNotices()
   const linkRefusalNotices = useLinkRefusalNotices()
   const unreadableSecretNotices = useUnreadableSecretNotices()
+  const prefs = useNotificationPrefs()
+  const catalogNotices = useCatalogNotices({ plugins, catalogReady: !catalogLoading, installedVersions, ceilingFor, disabledChannels, prefs })
 
-  const notices = [...buildNotices({ sources, plugins, installedVersions, installedSources, installedFingerprints, ceilingFor, disabledChannels }), ...rebootNoticeItems(rebootNotices), ...adapterNotices, ...unreadableSecretNotices, ...linkRefusalNotices]
+  const notices = [...buildNotices({ sources, plugins, installedVersions, installedSources, installedFingerprints, ceilingFor, disabledChannels, showUpdates: prefs.updateAvailable }), ...catalogNotices, ...rebootNoticeItems(rebootNotices), ...adapterNotices, ...unreadableSecretNotices, ...linkRefusalNotices]
   const visible = visibleNotices(notices, state.dismissed)
   const unread = unreadCount(notices, state)
   const visibleIds = visible.map((notice) => notice.id)
@@ -161,7 +173,7 @@ export function NotificationCenter({ onOpenSettings, onOpenPlugin, installedVers
               <div className="notif-empty">{t('notif.empty')}</div>
             ) : (
               visible.map((notice) => (
-                <NoticeItem
+                <NoticeEntry
                   key={notice.id}
                   notice={notice}
                   isRead={state.read.includes(notice.id)}
