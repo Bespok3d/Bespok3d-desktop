@@ -1486,33 +1486,6 @@
           "model": "snapmaker"
         }
       ],
-      "step_labels": {
-        "preflight": "Checking the printer",
-        "unlock-overlay": "Preparing the printer for changes",
-        "fix-wifi-persistence": "Persisting WiFi credentials",
-        "reboot-and-reconnect": "Rebooting to activate the write layer",
-        "create-workspace": "Creating the bespok3d workspace",
-        "patch-s90lmd": "Wiring bespok3d into the boot sequence",
-        "stable-network": "Keeping network settings stable across reboots",
-        "patch-nginx": "Setting up the web server for plugins",
-        "klipper-includes": "Connecting Klipper and Moonraker to the plugin system",
-        "deploy-daemon": "Deploying the bespok3d daemon",
-        "deploy-s99": "Installing the startup manager",
-        "generate-daemon-cert": "Generating daemon TLS certificate",
-        "enroll-daemon-key": "Enrolling access credentials",
-        "start-daemon": "Starting the daemon",
-        "verify": "Verifying the installation",
-        "deploy-jinni": "Updating the adapter jinni",
-        "refresh-daemon-venv": "Checking the daemon packages",
-        "remove-boot-hook": "Removing boot hook",
-        "remove-marker": "Removing deactivated marker",
-        "restore-includes": "Restoring plugin includes",
-        "restore-boot-hook": "Restoring boot hook",
-        "remove-files": "Removing bespok3d from the printer",
-        "power-cycle": "Rebooting your printer",
-        "verify-enrolled": "Checking the write layer",
-        "diagnose-daemon": "Diagnosing the daemon"
-      },
       "fingerprint": "working-copy",
       "changelog_url": "snapmaker-u1/doc/CHANGELOG.md"
     }
