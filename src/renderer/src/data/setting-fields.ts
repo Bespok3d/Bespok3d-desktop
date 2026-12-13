@@ -62,11 +62,11 @@ export function settingFields(
   const declaredVariables = (variables ?? []).filter(isNamedVariable)
   if (!config && declaredVariables.length === 0) return undefined
   const byName = variablesByName(declaredVariables)
-  const demandedFields = (config ?? []).map(withExplicitScope).map((field) => withDemandsFrom(byName, field))
-  // Paired only once the variable defaults are in, so a host field's port fallback is the one its port field shows.
-  const configFields = withPortSettings(demandedFields)
+  const configFields = (config ?? []).map(withExplicitScope).map((field) => withDemandsFrom(byName, field))
   const configKeys = new Set(configFields.map((field) => field.key))
   const variableOnlyFields = declaredVariables.filter((variable) => !configKeys.has(variable.name)).map(variableAsField)
 
-  return [...configFields, ...variableOnlyFields]
+  // Paired over the whole list once the variable defaults are in, so a host field finds its port field
+  // wherever the plugin declared it, and falls back to the port that field shows.
+  return withPortSettings([...configFields, ...variableOnlyFields])
 }
