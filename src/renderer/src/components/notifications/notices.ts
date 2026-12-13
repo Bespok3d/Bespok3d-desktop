@@ -35,6 +35,16 @@ export interface Notice {
   happenedAt?: number
   // A notice the user cannot dismiss: it goes away when they act on it or the thing it reports is over.
   persistent?: boolean
+  // Set on a plugin the store just got: the center shows it as a card with the plugin's own icon.
+  newPlugin?: NewPluginCard
+}
+
+export interface NewPluginCard {
+  pluginId: string
+  title: string
+  tagline: string
+  category: string
+  channel: ReleaseChannel
 }
 
 export interface NoticeInputs {
@@ -46,6 +56,8 @@ export interface NoticeInputs {
   installedFingerprints?: Record<string, string>
   ceilingFor?: CeilingResolver
   disabledChannels?: ReleaseChannel[]
+  // The "update available" choice in Settings; a missing value counts as on.
+  showUpdates?: boolean
 }
 
 // Live-condition notices reflect an ongoing state, not a one-off event, so the NotificationCenter
@@ -118,7 +130,7 @@ function updateNotices(plugins: Plugin[], installed: InstalledOnPrinter): Notice
 
 export function buildNotices(inputs: NoticeInputs): Notice[] {
   const auth = authNotice(inputs.sources)
-  const updates = updateNotices(inputs.plugins, installedFromRecords(inputs.installedVersions, inputs.installedSources, inputs.ceilingFor, inputs.disabledChannels, inputs.installedFingerprints))
+  const updates = inputs.showUpdates === false ? [] : updateNotices(inputs.plugins, installedFromRecords(inputs.installedVersions, inputs.installedSources, inputs.ceilingFor, inputs.disabledChannels, inputs.installedFingerprints))
 
   return auth ? [auth, ...updates] : updates
 }

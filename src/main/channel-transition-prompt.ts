@@ -2,6 +2,7 @@
 import { execFileSync } from 'child_process'
 import { app, dialog, safeStorage } from 'electron'
 import { join } from 'path'
+import { runsHeadless } from './headless'
 import { channelTransitionText } from './channel-transition-copy'
 import {
   betaTransitionState,
@@ -142,6 +143,7 @@ export async function prepareBetaProfileTransition(
   }
   const state = betaTransitionState(paths.betaProfile, stagingProfile)
   if (state === 'absent' || state === 'complete') return true
+  if (runsHeadless()) return false
   if (state === 'staging-conflict') return openExistingStagingProfile(paths)
   if (state === 'interrupted') return recoverBetaProfileTransition(paths, safeStorage as SafeStorageReader)
 

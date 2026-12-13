@@ -6,19 +6,19 @@ interface SettingRowProps {
   label: React.ReactNode
   hint?: React.ReactNode
   controls?: React.ReactNode
-  // Extra set-row modifiers (e.g. 'vertical'). Unlike common/Row this carries no icon column; it is
+  // Extra settings-row modifiers (e.g. 'vertical'). Unlike common/Row this carries no icon column; it is
   // the labelled settings row: a label + optional hint on the left, optional controls on the right.
   className?: string
 }
 
 export function SettingRow({ label, hint, controls, className }: SettingRowProps) {
   return (
-    <div className={cx('set-row', className)}>
-      <div className="set-row-text">
-        <div className="set-row-label">{label}</div>
-        {hint && <div className="set-row-hint">{hint}</div>}
+    <div className={cx('settings-row', className)}>
+      <div className="settings-row-text">
+        <span className="settings-row-label">{label}</span>
+        {hint && <span className="settings-row-hint">{hint}</span>}
       </div>
-      {controls && <div className="set-row-control">{controls}</div>}
+      {controls && <div className="settings-row-control">{controls}</div>}
     </div>
   )
 }
