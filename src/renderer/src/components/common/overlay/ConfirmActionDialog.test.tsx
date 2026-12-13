@@ -58,11 +58,11 @@ describe('ConfirmActionDialog', () => {
 
   it('marks a danger confirm as danger with the error tone, and any other as primary with the info tone', () => {
     var { container, unmount } = renderDialog({ danger: true })
-    expect(screen.getByRole('button', { name: 'Remove' })).toHaveClass('btn-danger')
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveClass('btn', 'danger')
     expect(container.ownerDocument.querySelector('.modal-icon')).toHaveAttribute('data-tone', 'err')
     unmount()
     renderDialog({})
-    expect(screen.getByRole('button', { name: 'Remove' })).toHaveClass('btn-primary')
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveClass('btn', 'primary')
     expect(document.querySelector('.modal-icon')).toHaveAttribute('data-tone', 'info')
   })
 

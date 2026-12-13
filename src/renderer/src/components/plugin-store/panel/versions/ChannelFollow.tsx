@@ -3,6 +3,7 @@
 import type { ReleaseChannel } from '../../../../data/types'
 import { useI18n } from '../../../../i18n/context'
 import cx from '../../../../utils/cx'
+import { Button } from '../../../common/Button'
 import { ChannelMark } from '../../../common/badges/ChannelMark'
 import { followChoices } from './rows'
 
@@ -45,7 +46,7 @@ export function ChannelFollow({ ceiling, disabledChannels, overridden, onFollow,
           ))}
         </div>
       )}
-      {overridden && onReset && <button type="button" className="btn btn-link btn-sm" onClick={onReset}>{t('panel.follow.reset')}</button>}
+      {overridden && onReset && <Button variant="ghost" size="sm" className="btn-link" onClick={onReset}>{t('panel.follow.reset')}</Button>}
     </div>
   )
 }

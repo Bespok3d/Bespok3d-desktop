@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { compareSemanticVersions } from '@bespok3d/contract'
 import { useI18n } from '../../../../i18n/context'
+import { Button } from '../../../common/Button'
 import { updateStepLabel, versionLabel } from '../../../../utils/version'
 import { IconAlert, IconCheck, IconDownload, IconSliders } from '../../../../design-system/icons'
 import { CardProgress } from './CardProgress'
@@ -40,10 +41,10 @@ function FootAction({ installed, hasUpdate, onOpen, onInstall, onUpdate }: Pick<
       action?.()
     }
   }
-  if (hasUpdate) return <button type="button" className="btn btn-primary btn-sm" onClick={stop(onUpdate)}>{t('btn.update')}</button>
-  if (installed) return <button type="button" className="btn btn-ghost btn-sm" onClick={stop(onOpen)}>{t('btn.manage')}</button>
+  if (hasUpdate) return <Button variant="primary" size="sm" onClick={stop(onUpdate)}>{t('btn.update')}</Button>
+  if (installed) return <Button variant="ghost" size="sm" onClick={stop(onOpen)}>{t('btn.manage')}</Button>
 
-  return <button type="button" className="btn btn-primary btn-sm" onClick={stop(onInstall)}><IconDownload size={14} />{t('btn.install')}</button>
+  return <Button variant="primary" size="sm" onClick={stop(onInstall)}><IconDownload size={14} />{t('btn.install')}</Button>
 }
 
 export function CardFoot(props: CardFootProps) {
@@ -57,7 +58,7 @@ export function CardFoot(props: CardFootProps) {
       <div className="card-foot card-note" data-tone="err">
         <IconAlert size={14} />
         <span className="card-note-text">{t('store.card.failed')}</span>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={(event) => { event.stopPropagation(); onShowError?.() }}>{t('btn.details')}</button>
+        <Button variant="ghost" size="sm" onClick={(event) => { event.stopPropagation(); onShowError?.() }}>{t('btn.details')}</Button>
       </div>
     )
   }

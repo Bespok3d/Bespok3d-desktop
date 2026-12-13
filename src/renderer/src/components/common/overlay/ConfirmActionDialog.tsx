@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { useI18n } from '../../../i18n/context'
 import { Modal } from './Modal'
+import { Button } from '../Button'
 import { IconAlert, IconInfo, IconTrash } from '../../../design-system/icons'
 import type { IconProps } from '../../../design-system/icons'
 import { Disclosure } from '../content/Disclosure'
@@ -72,8 +73,8 @@ export function ConfirmActionDialog({ title, summary, detail, confirmLabel, dang
         )}
       </div>
       <div className="modal-foot">
-        <button type="button" className="btn btn-ghost" onClick={onCancel}>{t('btn.cancel')}</button>
-        <button type="button" className={danger ? 'btn btn-danger' : 'btn btn-primary'} disabled={busy} aria-busy={busy || undefined} onClick={onConfirm}>{confirmLabel}</button>
+        <Button variant="ghost" onClick={onCancel}>{t('btn.cancel')}</Button>
+        <Button variant={danger ? 'danger' : 'primary'} disabled={busy} aria-busy={busy || undefined} onClick={onConfirm}>{confirmLabel}</Button>
       </div>
     </Modal>
   )

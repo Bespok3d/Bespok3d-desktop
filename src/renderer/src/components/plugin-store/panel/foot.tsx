@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useI18n } from '../../../i18n/context'
+import { Button } from '../../common/Button'
 import { IconDownload } from '../../../design-system/icons'
 import type { UsePluginOpsResult } from '../../../hooks/pluginOps'
 import type { InstallBlock } from './install-gate'
-import { BlockNote, QueueNote } from './foot-notes'
+import { BlockNote } from './foot-notes'
+import { QueueNote } from './queue-note'
 import { footPrimaryKey } from './foot-primary'
 
 interface PanelFootProps {
@@ -32,7 +34,7 @@ export function PanelFoot({ ops, installed, systemPackage, hasUpdate, newerSameC
   if (ops.phase === 'working') return (
     <footer className="panel-foot">
       <span className="grow" />
-      <button type="button" className="btn btn-ghost" disabled>{t('btn.close')}</button>
+      <Button variant="ghost" disabled>{t('btn.close')}</Button>
     </footer>
   )
   const printing = printActive || block?.reason === 'print_running'
@@ -45,13 +47,13 @@ export function PanelFoot({ ops, installed, systemPackage, hasUpdate, newerSameC
         {!installQueued && block && <BlockNote block={block} onConfigure={onConfigure} />}
         {installed && dependents.length > 0 && <p className="ink-3 small">{t('panel.foot.removes_too', { names: dependents.join(', ') })}</p>}
       </div>
-      <button type="button" className="btn btn-ghost" onClick={onClose}>{t('btn.close')}</button>
-      {installed && !systemPackage && <button type="button" className="btn btn-danger" disabled={printing} onClick={onUninstall}>{t('btn.uninstall')}</button>}
+      <Button variant="ghost" onClick={onClose}>{t('btn.close')}</Button>
+      {installed && !systemPackage && <Button variant="danger" disabled={printing} onClick={onUninstall}>{t('btn.uninstall')}</Button>}
       {!orphan && (
-        <button type="button" className={installQueued ? 'btn btn-ghost' : 'btn btn-primary'} disabled={blocked && !installQueued} onClick={onPrimary}>
+        <Button variant={installQueued ? 'ghost' : 'primary'} disabled={blocked && !installQueued} onClick={onPrimary}>
           {!installed && !installQueued && <IconDownload size={15} />}
           {t(footPrimaryKey({ installed, hasUpdate, switching, newerSameChannel, printActive: printing, installQueued }))}
-        </button>
+        </Button>
       )}
     </footer>
   )

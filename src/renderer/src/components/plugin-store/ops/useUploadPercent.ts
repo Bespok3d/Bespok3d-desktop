@@ -10,11 +10,13 @@ export function useUploadPercent(printerId: string | undefined): number | null {
   useEffect(() => {
     if (!printerId) return
 
-    return window.b3d.store.onUploadProgress((event) => {
+    const unsubscribe = window.b3d.store.onUploadProgress((event) => {
       if (event.printerId !== printerId) return
       const finished = event.sent >= event.total
       setPercent(finished ? null : uploadPercent({ sent: event.sent, total: event.total, bytesPerSecond: 0 }))
     })
+
+    return unsubscribe
   }, [printerId])
 
   return percent

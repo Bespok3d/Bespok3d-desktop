@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { PluginConfigField } from '../../../../data/types'
 import { useI18n } from '../../../../i18n/context'
+import { Button } from '../../../common/Button'
 import { Modal } from '../../../common/overlay/Modal'
 import { PluginCategoryIcon } from '../../PluginCategoryIcon'
 import { FieldInput } from '../../config/config-form'
@@ -52,8 +53,8 @@ export function RequiredSettingsModal({ pluginTitle, category, fields, saved, on
         ))}
       </form>
       <div className="modal-foot">
-        <button type="button" className="btn btn-ghost" onClick={onCancel}>{t('btn.cancel')}</button>
-        <button type="submit" form="required-settings" className="btn btn-primary" disabled={hasEmptyRequired(required, values)}>{t('gate.settings.install')}</button>
+        <Button variant="ghost" onClick={onCancel}>{t('btn.cancel')}</Button>
+        <Button type="submit" form="required-settings" variant="primary" disabled={hasEmptyRequired(required, values)}>{t('gate.settings.install')}</Button>
       </div>
     </Modal>
   )
