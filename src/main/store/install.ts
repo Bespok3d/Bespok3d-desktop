@@ -7,7 +7,6 @@ import type { ReleaseChannel } from '../settings'
 import type { MergedEntry, PackageTrust } from '../registry/model'
 import type { InstallLog } from '@bespok3d/contract'
 import { installPlugin } from '../daemon-client/client'
-import { assertPrinterMeetsPackageFloors } from '../compat'
 import { loadCatalog } from '../registry'
 import { getManagedRecord } from '../daemon-client/status'
 import { withFreshestRelease } from '../registry/resolve/refresh-entry'
@@ -16,6 +15,7 @@ import type { PackageOrigin } from './catalog-variant'
 import { declaresDependencies, missingDependencyIds } from './missing-deps'
 import { MALFORMED_PACKAGE_PREFIX } from './malformed-package'
 import { verifiedPackageTrustOrDiscard } from './package-check'
+import { assertManifestFitsPrinter, assertSentBuildFitsPrinter, sentManifestOrDiscard } from './sent-build-floors'
 import { withoutFilesThePrinterHolds } from './partial-package'
 import { DependencyDidNotInstall, failedLogsAfter, refusedAttempt, whyItDidNotInstall } from './failed-installs'
 import { watchInstallProgress, installPhaseMessage } from '../daemon-client/feeds/install-progress'
@@ -38,9 +38,27 @@ async function checkedDependencies(
   depIds: readonly string[],
 ): Promise<MergedEntry[]> {
   const depEntries = depIds.map((depId) => findCatalogVariant(catalog, depId, undefined, channel))
-  await Promise.all(depEntries.map((depEntry) => assertPrinterMeetsPackageFloors(record, depEntry)))
+  await Promise.all(depEntries.map((depEntry) => checkedDependency(record, depEntry)))
 
   return depEntries
+}
+
+// The dependency's floors are its package's own, so the package is fetched here (and cached, so the
+// upload reuses it). A download that fails, or a package with no readable manifest, is the dependency
+// not installing, as it is at upload time. A floor it misses refuses the install as before.
+async function checkedDependency(record: PrinterRecord, depEntry: MergedEntry): Promise<void> {
+  const depManifest = await resolveArchiveBytes(depEntry)
+    .then((depArchive) => sentManifestOrDiscard(depArchive, depEntry))
+    .catch((error) => dependencyDidNotInstall(record.id, depEntry.name, error))
+  await assertManifestFitsPrinter(record, depEntry, depManifest)
+}
+
+// The dependency is the plugin that did not install, so it keeps its own failed attempt, the way it
+// would if the user had installed it first by hand; the plugin waiting on it fails right after.
+function dependencyDidNotInstall(printerId: string, depId: string, error: unknown): never {
+  const failure = namedRefusal(error)
+  recordFailedInstall(printerId, depId, failure)
+  throw new DependencyDidNotInstall(depId, failure)
 }
 
 // The dependency's package as it goes up: downloaded, verified like any other, and without the files
@@ -68,16 +86,10 @@ async function installDepsInOrder(
   // A dependency is a package like any other and reaches the printer the same way, so it faces the
   // same verification. Its derived tier is not recorded: provenance is tracked for what the user chose
   // to install, and a refusal here aborts the whole install before anything of the plugin itself lands.
-  // The dependency is the plugin that did not install here, so it keeps its own failed attempt, the
-  // way it would if the user had installed it first by hand; the plugin waiting on it fails right after.
   // Its download is part of that attempt: a dependency that could not be fetched did not install either.
   await verifiedDependencyUpload(record, depEntry)
     .then((depUpload) => installPlugin(record, depUpload, depId))
-    .catch((error) => {
-      const failure = namedRefusal(error)
-      recordFailedInstall(record.id, depId, failure)
-      throw new DependencyDidNotInstall(depId, failure)
-    })
+    .catch((error) => dependencyDidNotInstall(record.id, depId, error))
 
   return installDepsInOrder(win, record, pluginId, rest)
 }
@@ -143,7 +155,8 @@ function isMalformedPackageRefusal(failure: unknown): boolean {
 // user would be stuck on a refusal the current release does not have, with no way to reach it. The
 // printer's refusal is the proof that copy is wrong, so it is thrown away and the download happens
 // again, once. A freshly downloaded package refused the same way is a defect in the release itself
-// and propagates, and so does a refusal of a package that was never downloaded (a bundled one).
+// and propagates, and so does a refusal of a package that was never downloaded (a bundled one). The
+// fresh copy is a new build as far as anyone knows, so its own floors are weighed again before it goes.
 function sendPackage(
   win: BrowserWindow,
   record: PrinterRecord,
@@ -155,8 +168,20 @@ function sendPackage(
     if (!isMalformedPackageRefusal(refusal)) throw refusal
     if (!discardCachedArchive(entry)) throw refusal
 
-    return sendPackageOnce(win, record, entry, pluginId, vars)
+    return resendFreshPackage(win, record, entry, pluginId, vars)
   })
+}
+
+async function resendFreshPackage(
+  win: BrowserWindow,
+  record: PrinterRecord,
+  entry: MergedEntry,
+  pluginId: string,
+  vars?: Record<string, string>,
+): Promise<SentPackage> {
+  await assertSentBuildFitsPrinter(record, entry, await resolveArchiveBytes(entry))
+
+  return sendPackageOnce(win, record, entry, pluginId, vars)
 }
 
 async function runStoreInstall(
@@ -175,16 +200,16 @@ async function runStoreInstall(
   // released, so the install has to fetch that same release or the owner gets an older build than the
   // number he clicked. A repo that cannot answer leaves the listed entry as it was.
   const entry = await withFreshestRelease(findCatalogVariant(catalog, pluginId, sourceUrl, channel))
-  // The floors are checked against the entry that will actually be sent, after the fresh-release read:
-  // the release the store page listed and the release about to be installed can be different builds
-  // with different floors, and the one that matters is the one going onto the printer. It is asked
-  // before the dependencies go on, or a plugin this daemon is too old to run still leaves its
-  // dependencies behind on the printer: things the owner never chose, for a plugin he did not get.
+  // The floors are the ones the build about to be sent declares in its own manifest, read after the
+  // fresh-release read: the release the store page listed and the release about to be installed can be
+  // different builds with different floors, and the one that matters is the one going onto the printer.
+  // It is asked before the dependencies go on, or a plugin this daemon is too old to run still leaves
+  // its dependencies behind on the printer: things the owner never chose, for a plugin he did not get.
   //
   // This is also the path the daemon's own store card takes. A daemon whose support-package floor this
   // printer misses is refused here, so the Update button on that card cannot hand a printer a daemon
   // that will then refuse to be driven by the adapter already on it.
-  await assertPrinterMeetsPackageFloors(record, entry)
+  await assertSentBuildFitsPrinter(record, entry, await resolveArchiveBytes(entry))
   const depEntries = await checkedDependencies(record, catalog, channel, missingDeps)
   await installDepsInOrder(win, record, pluginId, depEntries)
   sendProgress(win, printerId, pluginId, 'Sending to printer…')

@@ -10,6 +10,15 @@ A plugin whose service runs with full control of the printer now shows "Runs as 
 store page, before you install it. A plugin whose list does not say yet shows "May run as root",
 so it never looks safe by mistake. Until the plugin lists are rebuilt, that is every plugin.
 
+The installed version of a plugin now shows its own "Runs as root" label. Before, it could show
+the label of the newest version instead.
+
+### Version checks follow the version you install
+
+When a plugin has a newer release than the plugin list knows, the app now checks the printer and
+app versions that release asks for, not the ones the list printed for the older version. Before,
+it could refuse a release that fits your printer, or send one that does not.
+
 ### A failed dependency is named
 
 When a plugin cannot install because a plugin it needs failed first, the error window now names

@@ -3,7 +3,7 @@
 import type { Plugin, PluginSource, ReleaseChannel } from '../../../data/types'
 import type { TFunction } from '../../../i18n'
 import type { PortProblem } from '../../../data/ports'
-import { daemonMeetsFloor, reportedVersionOrNull } from '@bespok3d/contract'
+import { compareSemanticVersions, daemonMeetsFloor, reportedVersionOrNull } from '@bespok3d/contract'
 import { configAddressError } from '../../../data/address'
 import { effectiveVariant } from '../../../data/channels'
 import { isInstalledVariant } from './tabs/sources'
@@ -66,6 +66,25 @@ export function pluginAsPickedVersion(plugin: Plugin, picked: PluginSource | und
     config: pickedVersionConfig(plugin, picked),
     declaresRoot: picked.declaresRoot,
   }
+}
+
+// The head names the installed version when one is on the printer, so its root chip is that version's
+// own and never the flag of whichever version is picked in the Versions tab. An installed version the
+// list no longer offers, or one the printer does not name, has no flag to read, which reads as a maybe.
+// Only the same build matches: a build tag or a leading v may differ, a prerelease may not, so a listed
+// 0.7.0-beta never stands in for an installed 0.7.0 nor a listed 0.7.0 for an installed 0.7.0-beta.
+export function headRootFlag(plugin: Plugin, picked: Plugin, installed: { version?: string; source?: string } | null): boolean | undefined {
+  if (!installed) return picked.declaresRoot
+  const installedVersion = installed.version
+  if (!installedVersion) return undefined
+  const fromInstalledSource = plugin.sources.filter((source) => isFromInstalledSource(source, installed.source))
+  const installedBuild = fromInstalledSource.find((source) => compareSemanticVersions(source.version, installedVersion) === 0)
+
+  return installedBuild?.declaresRoot
+}
+
+function isFromInstalledSource(source: PluginSource, installedSource?: string): boolean {
+  return !installedSource || source.registryUrl === installedSource
 }
 
 // A version held on this machine (a dropped .b3, a dev build) declares its settings in its own manifest,

@@ -99,6 +99,13 @@ function manifestOrRefusal(manifestBytes: Buffer, pluginId: string): StoredManif
   }
 }
 
+// The manifest packed inside these bytes, unverified: what the build itself declares, read before the
+// signature is weighed so its floors can refuse it early. A refusal on unverified bytes costs nothing,
+// because the full verification still runs on the same bytes before any of them leave for the printer.
+export function packageManifest(archiveBytes: Buffer, pluginId: string): StoredManifest {
+  return manifestOrRefusal(readSignedManifest(archiveBytes, pluginId).manifestBytes, pluginId)
+}
+
 // The trust tier this package earns, or a throw if it must not be installed at all. The anchor set and
 // the publisher-key lookup are parameters for the same reason the index verifier's anchor is: the
 // org's private key is a CI secret that never comes near this repo, and a lookup that could only run

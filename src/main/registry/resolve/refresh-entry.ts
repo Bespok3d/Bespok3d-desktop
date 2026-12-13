@@ -46,8 +46,20 @@ function withRelease(entry: MergedEntry, fresh: FreshRelease | null): MergedEntr
   // Together, always: raising the version without repointing the asset would make every install of
   // this plugin refuse, because the package fetched would be older than the entry now claims. The
   // listed fingerprint belongs to the listed build, so it goes: kept, it would never match the release
-  // installed and offer that release again forever.
-  return { ...entry, version: fresh.version, download_url: fresh.downloadUrl, fingerprint: undefined }
+  // installed and offer that release again forever. So do the listed floors and root flag, for the same
+  // reason: they describe the listed build, and a newer release may have raised or dropped them. So the
+  // store card and the migration offer weigh no floor for a raised entry, the install weighs the floors
+  // of the package it sends, and a missing root flag shows as a maybe.
+  return {
+    ...entry,
+    version: fresh.version,
+    download_url: fresh.downloadUrl,
+    fingerprint: undefined,
+    min_daemon_version: undefined,
+    min_jinni_version: undefined,
+    min_app_version: undefined,
+    declares_root: undefined,
+  }
 }
 
 export async function withFreshestRelease(entry: MergedEntry): Promise<MergedEntry> {

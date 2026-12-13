@@ -8,7 +8,7 @@ import type { BrowserWindow } from 'electron'
 import type { MergedEntry } from '../registry/model'
 import type { RecoverResult } from '@bespok3d/contract'
 
-vi.mock('electron', () => ({ app: { getPath: () => '' } }))
+vi.mock('electron', () => ({ app: { getPath: () => '', getVersion: () => '0.7.8' } }))
 vi.mock('@electron-toolkit/utils', () => ({ is: { dev: false } }))
 vi.mock('../printers', () => ({ updatePrinter: vi.fn() }))
 vi.mock('../registry', () => ({ loadCatalog: vi.fn() }))
@@ -183,8 +183,7 @@ describe('store batch weighs the daemon an update needs against the daemon the p
   beforeEach(() => vi.clearAllMocks())
 
   it('does not send an update the daemon on this printer is too old to run, and says which side to move', async () => {
-    stubTheBatchAround(packageWith(HONEST_MANIFEST))
-    vi.mocked(findCatalogVariant).mockReturnValue({ ...LISTED_ENTRY, min_daemon_version: '0.14.0' } as MergedEntry)
+    stubTheBatchAround(packageWith({ ...HONEST_MANIFEST, min_daemon_version: '0.14.0' }))
     vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.13.0' } as never)
     const result = await updateBatch()
     expect(updateBatchPackages).not.toHaveBeenCalled()
@@ -194,9 +193,18 @@ describe('store batch weighs the daemon an update needs against the daemon the p
   // A printer that will not say what it is running is not a printer that fails the floor. Refusing an
   // unanswerable read would make a daemon mid-restart look like an incompatible package.
   it('sends the update when the printer does not report its daemon version', async () => {
+    stubTheBatchAround(packageWith({ ...HONEST_MANIFEST, min_daemon_version: '0.14.0' }))
+    vi.mocked(fetchDaemonStatus).mockRejectedValue(new Error('printer is not answering'))
+    await updateBatch()
+    expect(updateBatchPackages).toHaveBeenCalled()
+  })
+
+  // An entry the store moved up to a newer release still carries what the list printed for the listed
+  // build. The package sent is the one whose floor counts.
+  it('sends the update when only the list, not the package sent, prints a floor the printer misses', async () => {
     stubTheBatchAround(packageWith(HONEST_MANIFEST))
     vi.mocked(findCatalogVariant).mockReturnValue({ ...LISTED_ENTRY, min_daemon_version: '0.14.0' } as MergedEntry)
-    vi.mocked(fetchDaemonStatus).mockRejectedValue(new Error('printer is not answering'))
+    vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.13.0' } as never)
     await updateBatch()
     expect(updateBatchPackages).toHaveBeenCalled()
   })

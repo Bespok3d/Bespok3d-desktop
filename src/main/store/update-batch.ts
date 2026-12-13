@@ -13,9 +13,10 @@ import { loadCatalog } from '../registry'
 import { getManagedRecord } from '../daemon-client/status'
 import { daemonGuardMessage } from '../daemon-client/guard'
 import type { ReportedPair } from '../compat'
-import { askPrinterCompat, assertPackageFitsPair } from '../compat'
+import { askPrinterCompat } from '../compat'
 import { findCatalogVariant, resolveArchiveBytes } from './catalog-archive'
 import { verifiedPackageTrustOrDiscard } from './package-check'
+import { assertSentBuildFitsPair } from './sent-build-floors'
 import { streamBatchProgress } from './batch-progress'
 import { recordBatchOutcome, batchOkVersions } from './batch-install'
 import { batchResultWithUnsent, pluginsLeftOut, pluginsStillSent, unsentPluginRows } from './batch-settlement'
@@ -98,9 +99,11 @@ async function resolveVerifiedPackage(
   // An update faces the compatibility floors a first install faces. A new version can raise the
   // daemon it needs, and the printer being updated is the one running the old one: without this the
   // batch posts a package the printer cannot run, and the plugin comes back broken rather than newer.
-  assertPackageFitsPair(entry, printer.pair)
+  // The floors are the package's own, read from its manifest: the entry may have been moved up to a
+  // newer release than the list describes, and the listed floors belong to the listed build.
   const bytes = await resolveArchiveBytes(entry)
   const trust = await verifiedPackageTrustOrDiscard(bytes, entry)
+  assertSentBuildFitsPair(bytes, entry, printer.pair)
   const upload = await withoutFilesThePrinterHolds(printer.record, pluginId, bytes)
 
   return { archive: { pluginId, bytes: upload, vars }, entry, trust }

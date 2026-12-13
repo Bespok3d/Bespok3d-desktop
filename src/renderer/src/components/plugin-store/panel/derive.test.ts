@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import { makePlugin, makeSource } from '../../../test/fixtures'
 import type { PluginConfigField } from '../../../data/types'
-import { daemonFloorVerdict, pluginAsPickedVersion } from './derive'
+import { daemonFloorVerdict, headRootFlag, pluginAsPickedVersion } from './derive'
 
 const LISTED_FIELD: PluginConfigField = { key: 'port', label: 'Port', type: 'number', scope: 'printer' }
 const EXPERIMENTAL_FIELD: PluginConfigField = { key: 'exposure', label: 'Exposure', type: 'text', scope: 'printer' }
@@ -108,5 +108,61 @@ describe('whether the picked version runs as root', () => {
     const confinedBuild = makeSource({ declaresRoot: false })
 
     expect(pluginAsPickedVersion(plugin, confinedBuild).declaresRoot).toBe(false)
+  })
+})
+
+describe('the root chip beside the installed version', () => {
+  const confinedInstalled = makeSource({ version: '1.0.0', declaresRoot: false })
+  const rootNewer = makeSource({ version: '2.0.0', channel: 'testing', declaresRoot: true })
+  const plugin = makePlugin({ sources: [rootNewer, confinedInstalled] })
+
+  it('names the installed version\'s flag, not the flag of the version picked in Versions', () => {
+    const picked = pluginAsPickedVersion(plugin, rootNewer)
+
+    expect(headRootFlag(plugin, picked, { version: '1.0.0', source: confinedInstalled.registryUrl })).toBe(false)
+  })
+
+  it('reads as a maybe when the list no longer offers the installed version', () => {
+    const picked = pluginAsPickedVersion(plugin, confinedInstalled)
+
+    expect(headRootFlag(plugin, picked, { version: '0.9.0', source: confinedInstalled.registryUrl })).toBeUndefined()
+  })
+
+  it('does not take the flag of the same version from another list', () => {
+    const picked = pluginAsPickedVersion(plugin, confinedInstalled)
+
+    expect(headRootFlag(plugin, picked, { version: '1.0.0', source: 'https://example.org/other-index.json' })).toBeUndefined()
+  })
+
+  it('takes the installed build over a prerelease of the same release listed first', () => {
+    const rootPrerelease = makeSource({ version: '1.0.0-beta.1', channel: 'testing', declaresRoot: true })
+    const listing = makePlugin({ sources: [rootPrerelease, confinedInstalled] })
+    const picked = pluginAsPickedVersion(listing, rootPrerelease)
+
+    expect(headRootFlag(listing, picked, { version: '1.0.0', source: confinedInstalled.registryUrl })).toBe(false)
+  })
+
+  it('reads as a maybe when only the stable build of an installed prerelease is listed', () => {
+    const picked = pluginAsPickedVersion(plugin, confinedInstalled)
+
+    expect(headRootFlag(plugin, picked, { version: '1.0.0-beta.1', source: confinedInstalled.registryUrl })).toBeUndefined()
+  })
+
+  it('matches the installed build when only its build tag differs', () => {
+    const picked = pluginAsPickedVersion(plugin, rootNewer)
+
+    expect(headRootFlag(plugin, picked, { version: '1.0.0+dev.3a7f1c2', source: confinedInstalled.registryUrl })).toBe(false)
+  })
+
+  it('reads as a maybe when the printer does not name the installed version', () => {
+    const picked = pluginAsPickedVersion(plugin, rootNewer)
+
+    expect(headRootFlag(plugin, picked, { source: confinedInstalled.registryUrl })).toBeUndefined()
+  })
+
+  it('names the picked version when nothing is installed', () => {
+    const picked = pluginAsPickedVersion(plugin, rootNewer)
+
+    expect(headRootFlag(plugin, picked, null)).toBe(true)
   })
 })

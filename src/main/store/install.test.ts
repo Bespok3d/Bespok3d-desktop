@@ -7,6 +7,7 @@ import type { BrowserWindow } from 'electron'
 import type { MergedEntry } from '../registry/model'
 import type { PrinterRecord } from '../printers'
 
+vi.mock('electron', () => ({ app: { getVersion: () => '0.7.8' } }))
 vi.mock('../printers', () => ({ updatePrinter: vi.fn() }))
 vi.mock('../analytics', () => ({ reportEvent: vi.fn() }))
 vi.mock('../analytics/errors', () => ({ reportErrorEvent: vi.fn() }))
@@ -186,20 +187,20 @@ describe('runStoreInstall with settings the printer already holds', () => {
   })
 })
 
+const LISTED_ASSET_URL = 'https://api.github.com/repos/fixture-owner/idle-timeout/releases/assets/1111'
+const FRESH_ASSET_URL = 'https://api.github.com/repos/fixture-owner/idle-timeout/releases/assets/2222'
+const REPO_ENTRY: MergedEntry = { ...LISTED_ENTRY, download_url: LISTED_ASSET_URL }
+
+function stubTheRepoAnswering(fresh: { version: string; downloadUrl: string } | null): void {
+  vi.mocked(findCatalogVariant).mockReturnValue(REPO_ENTRY)
+  vi.mocked(fetchLatestRelease).mockResolvedValue(fresh)
+}
+
 // The store page shows what the plugin's own repo last released, so the install has to fetch THAT
 // release: fetching the one the list named would put an older build on the printer than the number the
 // owner clicked. These pin both halves, including that the refusal still judges against the refreshed
 // version, which is what stops a raised number from ever shipping stale bytes.
 describe('runStoreInstall when the plugin repo has released since its list was published', () => {
-  const LISTED_ASSET_URL = 'https://api.github.com/repos/fixture-owner/idle-timeout/releases/assets/1111'
-  const FRESH_ASSET_URL = 'https://api.github.com/repos/fixture-owner/idle-timeout/releases/assets/2222'
-  const REPO_ENTRY: MergedEntry = { ...LISTED_ENTRY, download_url: LISTED_ASSET_URL }
-
-  function stubTheRepoAnswering(fresh: { version: string; downloadUrl: string } | null): void {
-    vi.mocked(findCatalogVariant).mockReturnValue(REPO_ENTRY)
-    vi.mocked(fetchLatestRelease).mockResolvedValue(fresh)
-  }
-
   function entrySentToTheDevice(): MergedEntry {
     return vi.mocked(resolveArchiveBytes).mock.calls[0][0]
   }
@@ -233,6 +234,38 @@ describe('runStoreInstall when the plugin repo has released since its list was p
   })
 })
 
+// The floors the list printed are the listed build's. The build actually sent says its own.
+describe('runStoreInstall weighing the floors of a newer release than the list named', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('refuses a newer release whose own manifest raised the daemon floor the list did not print', async () => {
+    stubTheHappyPathAround(packageWith({ ...HONEST_MANIFEST, version: '0.3.0', min_daemon_version: '0.12.22' }))
+    stubTheRepoAnswering({ version: '0.3.0', downloadUrl: FRESH_ASSET_URL })
+    vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.12.19' } as never)
+
+    await expect(install()).rejects.toThrow('Update the daemon on this printer')
+    expect(installPlugin).not.toHaveBeenCalled()
+  })
+
+  it('installs a newer release that dropped the daemon floor the list printed for the listed build', async () => {
+    stubTheHappyPathAround(packageWith({ ...HONEST_MANIFEST, version: '0.3.0' }))
+    vi.mocked(findCatalogVariant).mockReturnValue({ ...REPO_ENTRY, min_daemon_version: '0.12.22' })
+    vi.mocked(fetchLatestRelease).mockResolvedValue({ version: '0.3.0', downloadUrl: FRESH_ASSET_URL })
+    vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.12.19' } as never)
+    await install()
+
+    expect(installPlugin).toHaveBeenCalled()
+  })
+
+  it('refuses a newer release whose own manifest needs a newer app than this one', async () => {
+    stubTheHappyPathAround(packageWith({ ...HONEST_MANIFEST, version: '0.3.0', min_app_version: '99.0.0' }))
+    stubTheRepoAnswering({ version: '0.3.0', downloadUrl: FRESH_ASSET_URL })
+
+    await expect(install()).rejects.toThrow('needs the Bespok3d app at 99.0.0 or newer')
+    expect(installPlugin).not.toHaveBeenCalled()
+  })
+})
+
 // The printer refuses a package whose manifest does not declare everything inside it. When those bytes
 // came from the download cache, the refusal is about that copy and not about the plugin: the cache is
 // keyed by name and version, so a package rebuilt and re-released at the same version is handed back
@@ -254,7 +287,8 @@ describe('a package the printer refuses as malformed', () => {
     refuseTheFirstUploadAsMalformed()
     await install()
     expect(vi.mocked(discardCachedArchive).mock.calls.map(([entry]) => entry.name)).toEqual(['idle-timeout'])
-    expect(vi.mocked(resolveArchiveBytes).mock.calls).toHaveLength(2)
+    // Each send reads the package twice: once for the floors it declares, once for the upload.
+    expect(vi.mocked(resolveArchiveBytes).mock.calls).toHaveLength(4)
     expect(vi.mocked(installPlugin).mock.calls).toHaveLength(2)
   })
 
@@ -263,6 +297,19 @@ describe('a package the printer refuses as malformed', () => {
     vi.mocked(discardCachedArchive).mockReturnValue(false)
     refuseTheFirstUploadAsMalformed()
     await expect(install()).rejects.toThrow(/MALFORMED_PACKAGE/)
+    expect(vi.mocked(installPlugin).mock.calls).toHaveLength(1)
+  })
+
+  it('does not send a fresh copy whose own manifest needs a daemon newer than the printer runs', async () => {
+    stubTheHappyPathAround(packageWith(HONEST_MANIFEST))
+    vi.mocked(resolveArchiveBytes)
+      .mockResolvedValueOnce(packageWith(HONEST_MANIFEST))
+      .mockResolvedValueOnce(packageWith(HONEST_MANIFEST))
+      .mockResolvedValue(packageWith({ ...HONEST_MANIFEST, min_daemon_version: '0.12.22' }))
+    vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.12.19' } as never)
+    vi.mocked(discardCachedArchive).mockReturnValue(true)
+    refuseTheFirstUploadAsMalformed()
+    await expect(install()).rejects.toThrow(/0\.12\.22/)
     expect(vi.mocked(installPlugin).mock.calls).toHaveLength(1)
   })
 })
@@ -372,6 +419,13 @@ describe('what an install leaves behind when a dependency did not install', () =
     expect(failedLogsWritten()[DEP_ID].phases[0].items[0].output).toBe(`${DEP_ID} does more on the printer than it asks permission for.`)
   })
 
+  it('keeps a dependency with no readable manifest under the dependency, not the plugin waiting on it', async () => {
+    stubADependencyResolvingTo(Buffer.from('not a package'), packageWith(HONEST_MANIFEST))
+    await expect(installWithDependency()).rejects.toThrow(new RegExp(DEP_ID))
+    expect(Object.keys(failedLogsWritten())).toEqual([DEP_ID, 'idle-timeout'])
+    expect(vi.mocked(installPlugin)).not.toHaveBeenCalled()
+  })
+
   it('names a dependency that could not be downloaded, and keeps that failure under the dependency', async () => {
     const mainArchive = packageWith(HONEST_MANIFEST)
     stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), mainArchive)
@@ -443,8 +497,7 @@ describe('what a single install counts', () => {
 // first install, a sideloaded .b3, and a dependency the owner never chose. These call installGuarded
 // directly, which is exactly what those paths do, and no card is involved anywhere in them.
 function stubEntryDemanding(floor: string, reportedDaemon: string): void {
-  stubTheHappyPathAround(packageWith(HONEST_MANIFEST))
-  vi.mocked(findCatalogVariant).mockReturnValue({ ...LISTED_ENTRY, min_daemon_version: floor })
+  stubTheHappyPathAround(packageWith({ ...HONEST_MANIFEST, min_daemon_version: floor }))
   vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: reportedDaemon } as never)
 }
 
@@ -459,13 +512,8 @@ const DAEMON_MANIFEST = {
 // ordinary package and is weighed like one. What makes it different is the direction of the question:
 // the daemon is the package that declares which support package it will drive.
 function stubADaemonDemandingSupportPackage(jinniFloor: string, reportedJinni: string): void {
-  stubTheHappyPathAround(packageWith(DAEMON_MANIFEST))
-  vi.mocked(findCatalogVariant).mockReturnValue({
-    ...LISTED_ENTRY,
-    name: 'bespok3d-daemon',
-    version: '0.12.23',
-    min_jinni_version: jinniFloor,
-  })
+  stubTheHappyPathAround(packageWith({ ...DAEMON_MANIFEST, min_jinni_version: jinniFloor }))
+  vi.mocked(findCatalogVariant).mockReturnValue({ ...LISTED_ENTRY, name: 'bespok3d-daemon', version: '0.12.23' })
   vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.12.19' } as never)
   vi.mocked(fetchCapabilities).mockResolvedValue({ jinni_version: reportedJinni } as never)
   vi.mocked(capsAfterInstall).mockResolvedValue({ installedIds: ['bespok3d-daemon'] } as never)
@@ -498,12 +546,7 @@ describe('the compatibility floor on the install path itself', () => {
   })
 
   it('refuses a dependency the owner never chose and never saw a card for', async () => {
-    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
-    vi.mocked(findCatalogVariant).mockImplementation((_catalog, pluginId) => ({
-      ...LISTED_ENTRY,
-      name: pluginId,
-      ...(pluginId === DEP_ID ? { min_daemon_version: '0.12.22' } : {}),
-    }))
+    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID, min_daemon_version: '0.12.22' }), packageWith(HONEST_MANIFEST))
     vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.12.19' } as never)
 
     await expect(installWithDependency()).rejects.toThrow(/0\.12\.22/)
@@ -513,12 +556,7 @@ describe('the compatibility floor on the install path itself', () => {
   // The plugin is the one refused, and its dependency is fine on its own. Installing the dependency
   // anyway leaves the owner things he never chose, for a plugin he did not get.
   it('leaves nothing behind when the plugin is refused but its dependency would have installed', async () => {
-    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
-    vi.mocked(findCatalogVariant).mockImplementation((_catalog, pluginId) => ({
-      ...LISTED_ENTRY,
-      name: pluginId,
-      ...(pluginId === DEP_ID ? {} : { min_daemon_version: '0.12.22' }),
-    }))
+    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith({ ...HONEST_MANIFEST, min_daemon_version: '0.12.22' }))
     vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.12.19' } as never)
 
     await expect(installWithDependency()).rejects.toThrow(/0\.12\.22/)
@@ -555,11 +593,9 @@ describe('every dependency is checked before the first one installs', () => {
 
   it('installs nothing when a later dependency is too new for the daemon on this printer', async () => {
     stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
-    vi.mocked(findCatalogVariant).mockImplementation((_catalog, pluginId) => ({
-      ...LISTED_ENTRY,
-      name: pluginId,
-      ...(pluginId === SECOND_DEP_ID ? { min_daemon_version: '0.12.22' } : {}),
-    }))
+    const secondDepArchive = packageWith({ ...HONEST_MANIFEST, name: SECOND_DEP_ID, min_daemon_version: '0.12.22' })
+    const firstDepArchive = packageWith({ ...HONEST_MANIFEST, name: DEP_ID })
+    vi.mocked(resolveArchiveBytes).mockImplementation((entry) => Promise.resolve(entry.name === SECOND_DEP_ID ? secondDepArchive : firstDepArchive))
     vi.mocked(fetchDaemonStatus).mockResolvedValue({ version: '0.12.19' } as never)
 
     await expect(installWithTwoDependencies()).rejects.toThrow('Update the daemon on this printer')
@@ -600,8 +636,7 @@ describe('the compatibility floor lets everything else through', () => {
   })
 
   it('installs when the printer will not say what daemon it is running', async () => {
-    stubTheHappyPathAround(packageWith(HONEST_MANIFEST))
-    vi.mocked(findCatalogVariant).mockReturnValue({ ...LISTED_ENTRY, min_daemon_version: '0.12.22' })
+    stubTheHappyPathAround(packageWith({ ...HONEST_MANIFEST, min_daemon_version: '0.12.22' }))
     vi.mocked(fetchDaemonStatus).mockRejectedValue(new Error('daemon restarting'))
     await install()
 

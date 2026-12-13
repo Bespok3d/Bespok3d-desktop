@@ -33,7 +33,7 @@ import { PanelLicence } from './tabs/licence'
 import { PanelFoot } from './foot'
 import { useReleasedDoc } from './released-doc'
 import { PanelGates, useLocalRemove } from './gates'
-import { isOrphan, isSideloaded, isSwitchingVariant, defaultSelectedVariant, installGate, daemonFloorVerdict, hasReleaseNotes, pluginAsPickedVersion } from './derive'
+import { isOrphan, isSideloaded, isSwitchingVariant, defaultSelectedVariant, installGate, daemonFloorVerdict, hasReleaseNotes, pluginAsPickedVersion, headRootFlag } from './derive'
 
 interface PluginPanelProps {
   plugin: Plugin
@@ -291,7 +291,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
     <>
       <Modal onClose={onClose} surfaceClassName="plugin-modal">
         <Button variant="ghost" icon className="panel-close" onClick={onClose} aria-label={t('btn.close')}><IconClose size={16} /></Button>
-        <PanelHead plugin={plugin} declaresRoot={picked.declaresRoot} installed={installed} deactivated={deactivated} hasUpdate={hasUpdate} installedVersion={installedVersion} packageTrust={printer?.installedPackageTrust?.[plugin.id]} />
+        <PanelHead plugin={plugin} declaresRoot={headRootFlag(plugin, picked, installed ? { version: installedVersion, source: installedSource } : null)} installed={installed} deactivated={deactivated} hasUpdate={hasUpdate} installedVersion={installedVersion} packageTrust={printer?.installedPackageTrust?.[plugin.id]} />
         {showTabs && <PanelTabs tabs={tabs} active={activeTab} onTab={openTab} />}
         <div className="panel-scroll">
           {activeTab === 'overview' && <PanelBody plugin={picked} missingDeps={missingDeps} installed={installed} />}

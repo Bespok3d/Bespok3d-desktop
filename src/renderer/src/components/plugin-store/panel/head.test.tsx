@@ -131,3 +131,21 @@ describe('a plugin whose service runs as root', () => {
     expect(document.querySelector('.panel-stat-row [title*="may have full control of the printer"]')).toBeInTheDocument()
   })
 })
+
+describe('the root chip of an installed plugin', () => {
+  it('belongs to the installed version, not to a newer version the list offers', () => {
+    const rootNewer = makeSource({ version: '2.0.0', channel: 'testing', declaresRoot: true })
+    const confinedInstalled = makeSource({ version: '1.0.0', declaresRoot: false })
+    setup(
+      <PluginPanel
+        plugin={makePlugin({ id: 'remote-agent', title: 'Remote agent', sources: [rootNewer, confinedInstalled] })}
+        installed hasUpdate={false} printerId="printer-1" installedVersion="1.0.0" installedSource={confinedInstalled.registryUrl}
+        allInstalledIds={['remote-agent']} onClose={vi.fn()} onOperationDone={vi.fn()}
+      />,
+      { withCatalog: true, catalog: [makeIndexEntry({ name: 'remote-agent' })] },
+    )
+
+    expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('Runs as root')
+    expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('May run as root')
+  })
+})
