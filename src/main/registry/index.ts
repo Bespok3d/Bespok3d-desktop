@@ -31,13 +31,11 @@ function bundledRegistryRef(): RegistryRef {
 // git-host.json can never drop it. The bundled offline copy is listed first so locally built
 // plugins shadow the published ones (same name + version).
 export function officialRemoteSources(channel: AppChannel): ConfiguredSource[] {
-  return channel.indexBranches.map((branch) => officialSource(officialListUrl(channel, branch), channel, branch))
+  return channel.indexBranches.map((branch) => officialSource(officialListUrl(channel, branch), branch))
 }
 
-function officialSource(url: string, channel: AppChannel, branch: string): ConfiguredSource {
-  var name = 'Bespok3d Official'
-  if (branch === 'dev' && channel.buildFlavor === 'staging') name = 'Bespok3d Official prerelease'
-  if (branch === 'dev' && channel.buildFlavor === 'development') name = 'Bespok3d Official dev'
+function officialSource(url: string, branch: string): ConfiguredSource {
+  var name = branch === 'dev' ? 'Bespok3d Official Staging' : 'Bespok3d Official'
 
   return { url, label: url, name, trust: 'project', locked: true }
 }

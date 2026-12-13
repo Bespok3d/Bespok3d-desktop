@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-341 exported components + hooks across 23 areas.
+351 exported components + hooks across 24 areas.
 
 ## Common primitives
 
@@ -130,6 +130,13 @@ as you touch the file.
 - `UpdateModal` (component) - [components/app-update/UpdateModal.tsx](../src/renderer/src/components/app-update/UpdateModal.tsx)
 - `useAppUpdate` (hook) - [components/app-update/useAppUpdate.ts](../src/renderer/src/components/app-update/useAppUpdate.ts)
 
+## Feature: auto-update
+
+- `PrintStateWatcher` (component) - [components/auto-update/PrintStateWatcher.tsx](../src/renderer/src/components/auto-update/PrintStateWatcher.tsx) - Reports whether this printer is printing, for the update runner. It shows nothing.
+- `useAppAutoUpdate` (hook) - [components/auto-update/useAppAutoUpdate.ts](../src/renderer/src/components/auto-update/useAppAutoUpdate.ts) - The runner wired to what the app holds: the catalog, the user's channel choices, each printer's saved
+- `useAutoUpdateRunner` (hook) - [components/auto-update/useAutoUpdateRunner.ts](../src/renderer/src/components/auto-update/useAutoUpdateRunner.ts) - Updates, one at a time, every plugin the user set to update on its own, on each printer that is not
+- `usePrintStatuses` (hook) - [components/auto-update/usePrintStatuses.ts](../src/renderer/src/components/auto-update/usePrintStatuses.ts) - Where the per-printer watchers leave what they heard. A printer that left or has not spoken yet has no entry.
+
 ## Feature: batch-ops
 
 - `BatchFailedModal` (component) - [components/batch-ops/FailedModal.tsx](../src/renderer/src/components/batch-ops/FailedModal.tsx) - The verdict a user meets is a sentence. A refusal while a print is running is already one (it names
@@ -217,10 +224,13 @@ as you touch the file.
 
 ## Feature: notifications
 
+- `NewPluginNotice` (component) - [components/notifications/NewPluginNotice.tsx](../src/renderer/src/components/notifications/NewPluginNotice.tsx)
 - `NotificationCenter` (component) - [components/notifications/NotificationCenter.tsx](../src/renderer/src/components/notifications/NotificationCenter.tsx)
 - `useAdapterNotices` (hook) - [components/notifications/useAdapterNotices.ts](../src/renderer/src/components/notifications/useAdapterNotices.ts) - Pressing the button swaps the copy, then reads the catalog again, so the notice leaves and every
+- `useCatalogNotices` (hook) - [components/notifications/useCatalogNotices.ts](../src/renderer/src/components/notifications/useCatalogNotices.ts) - The notices that come from the catalog itself: a plugin the store did not have before, and a newer
 - `useLinkRefusalNotices` (hook) - [components/notifications/useLinkRefusalNotices.ts](../src/renderer/src/components/notifications/useLinkRefusalNotices.ts) - The links the app refused since it started, one notice each.
 - `useNoticeState` (hook) - [components/notifications/useNoticeState.ts](../src/renderer/src/components/notifications/useNoticeState.ts) - Every change starts from the latest state, not the one this render saw: two changes in the same
+- `useNotificationPrefs` (hook) - [components/notifications/notification-prefs.ts](../src/renderer/src/components/notifications/notification-prefs.ts) - The saved choices. Until they are read every kind counts as off, so a notice never flashes up for a
 - `useUnreadableSecretNotices` (hook) - [components/notifications/useUnreadableSecretNotices.ts](../src/renderer/src/components/notifications/useUnreadableSecretNotices.ts) - Asks once at start, then follows every change, so the notice leaves as soon as the user signs in again.
 
 ## Feature: plugin-store
@@ -236,6 +246,7 @@ as you touch the file.
 - `CollectionCard` (component) - [components/plugin-store/browse/CollectionCard.tsx](../src/renderer/src/components/plugin-store/browse/CollectionCard.tsx) - A 2x-wide store tile for a collection (`.collection-card` spans two grid columns). It reuses the
 - `CollectionDetailPanel` (component) - [components/plugin-store/detail/CollectionDetailPanel.tsx](../src/renderer/src/components/plugin-store/detail/CollectionDetailPanel.tsx) - The collection detail modal: a brief readme, the member list with installed members marked, and one
 - `CollectionSection` (component) - [components/plugin-store/browse/CollectionSection.tsx](../src/renderer/src/components/plugin-store/browse/CollectionSection.tsx) - The leading "Collections" shelf at the top of the store (mirrors CategorySection). Each collection is
+- `ConfigNote` (component) - [components/plugin-store/config/config-note.tsx](../src/renderer/src/components/plugin-store/config/config-note.tsx) - One line under a config field or form: a warning marks something the user may need to fix, an info
 - `EraseDataChoice` (component) - [components/plugin-store/panel/gates/EraseDataChoice.tsx](../src/renderer/src/components/plugin-store/panel/gates/EraseDataChoice.tsx) - The line under the box always says what happens to the data with the box as it stands.
 - `FailedLists` (component) - [components/plugin-store/browse/FailedLists.tsx](../src/renderer/src/components/plugin-store/browse/FailedLists.tsx) - A list that failed to load takes its plugins out of the store without a trace, and the other lists
 - `FieldInput` (component) - [components/plugin-store/config/field-input.tsx](../src/renderer/src/components/plugin-store/config/field-input.tsx) - `formValues` are the plugin's other settings as the form holds them, for a field whose check
@@ -272,7 +283,9 @@ as you touch the file.
 - `ReachNote` (component) - [components/plugin-store/config/reach-note.tsx](../src/renderer/src/components/plugin-store/config/reach-note.tsx) - The line under an address field: what is wrong with what was typed, or whether the address
 - `SafetyNoticeOverlay` (component) - [components/plugin-store/safety/SafetyNoticeOverlay.tsx](../src/renderer/src/components/plugin-store/safety/SafetyNoticeOverlay.tsx) - Renders the popup only when a fixer kicked in; resolves the plugin from the catalog so the caller
 - `SafetyRecoveryModal` (component) - [components/plugin-store/safety/RecoveryModal.tsx](../src/renderer/src/components/plugin-store/safety/RecoveryModal.tsx) - Shown after a single-plugin op when a safety fixer disabled the plugin to keep the printer working.
-- `ScopeControl` (component) - [components/plugin-store/config/scope-control.tsx](../src/renderer/src/components/plugin-store/config/scope-control.tsx) - The per-field scope choice: shared across the fleet, or this printer's own value. Always visible
+- `ScopeControl` (component) - [components/plugin-store/config/scope-control.tsx](../src/renderer/src/components/plugin-store/config/scope-control.tsx)
+- `ScopeNotes` (component) - [components/plugin-store/config/scope-control.tsx](../src/renderer/src/components/plugin-store/config/scope-control.tsx) - The words under the switch: what the next save does when the choice differs from the manifest hint.
+- `ScopeSwitch` (component) - [components/plugin-store/config/scope-control.tsx](../src/renderer/src/components/plugin-store/config/scope-control.tsx) - The two-button switch on its own, small enough to sit in a field's label row.
 - `SectionHead` (component) - [components/plugin-store/browse/SectionHead.tsx](../src/renderer/src/components/plugin-store/browse/SectionHead.tsx) - The heading every store shelf wears: icon + title + item count on the left, one subtitle line on the
 - `SelectActionBar` (component) - [components/plugin-store/select/ActionBar.tsx](../src/renderer/src/components/plugin-store/select/ActionBar.tsx) - The floating bar shown while the store is in a select mode (install or uninstall): how many plugins
 - `SelectModeBars` (component) - [components/plugin-store/select/ModeBars.tsx](../src/renderer/src/components/plugin-store/select/ModeBars.tsx) - The select-mode overlay layer: the install/uninstall action bar for the active mode, the cascade
