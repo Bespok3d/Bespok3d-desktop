@@ -56,8 +56,23 @@ function migrateRecord(raw: RawRecord): KeyRecord {
   }
 }
 
+const META_SUFFIX = '.meta.json'
+
+// A meta file speaks only for the key its file is named after. One whose inner id names another key
+// would, once written back, overwrite that other key's details, so it is not read as a key.
 function readMeta(id: string): KeyRecord {
-  return migrateRecord(JSON.parse(readFileSync(metaPath(id), 'utf-8')))
+  const record = migrateRecord(JSON.parse(readFileSync(metaPath(id), 'utf-8')))
+  if (record.id !== id) throw new Error('Key details name another key')
+
+  return record
+}
+
+function keyRecordInFile(dir: string, filename: string): KeyRecord[] {
+  const raw = readJsonFile<RawRecord | null>(join(dir, filename), null)
+  if (raw === null) return []
+  const record = migrateRecord(raw)
+
+  return isKeyId(record.id) && filename === `${record.id}${META_SUFFIX}` ? [record] : []
 }
 
 function writeMeta(record: KeyRecord): void {
@@ -99,11 +114,8 @@ export async function generateKey(opts: GenerateKeyOptions): Promise<KeyRecord> 
 export function listKeys(): KeyRecord[] {
   const dir = keysDir()
   const records = readdirSync(dir)
-    .filter((filename) => filename.endsWith('.meta.json'))
-    .map((filename) => readJsonFile<RawRecord | null>(join(dir, filename), null))
-    .filter((raw): raw is RawRecord => raw !== null)
-    .map(migrateRecord)
-    .filter((record) => isKeyId(record.id))
+    .filter((filename) => filename.endsWith(META_SUFFIX))
+    .flatMap((filename) => keyRecordInFile(dir, filename))
     .sort((keyA, keyB) => keyA.addedAt.localeCompare(keyB.addedAt))
 
   // Ensure exactly one default; if none, promote the first
@@ -116,10 +128,15 @@ export function listKeys(): KeyRecord[] {
   return records
 }
 
+function isDefaultKey(id: string): boolean {
+  if (!existsSync(metaPath(id))) return false
+  const record = migrateRecord(readJsonFile<RawRecord>(metaPath(id), {}))
+
+  return record.id === id && record.isDefault
+}
+
 export function removeKey(id: string): void {
-  const wasDefault =
-    existsSync(metaPath(id)) &&
-    migrateRecord(JSON.parse(readFileSync(metaPath(id), 'utf-8'))).isDefault
+  const wasDefault = isDefaultKey(id)
 
   if (existsSync(metaPath(id))) rmSync(metaPath(id))
   if (existsSync(privPath(id))) rmSync(privPath(id))
@@ -134,7 +151,9 @@ export function removeKey(id: string): void {
 }
 
 export function setDefault(id: string): void {
-  listKeys().forEach((record) => {
+  const keys = listKeys()
+  if (!keys.some((record) => record.id === id)) throw new Error('No such key')
+  keys.forEach((record) => {
     record.isDefault = record.id === id
     writeMeta(record)
   })

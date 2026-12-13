@@ -265,6 +265,17 @@ Removing a plugin you added from a .b3 file, or opening its doc, now accepts onl
 A request naming anything else, such as a path to a folder outside the app's plugin store, is
 refused, so no folder outside that store can be deleted or read that way.
 
+Removing such a plugin when its files are already gone from your computer now just finishes. If its
+files cannot be deleted, the app still remembers where the plugin came from, so a retry works, and
+the list of plugins you added no longer shows the one whose file is gone. A damaged list file no
+longer blocks removing a plugin. A doc request that does not name a file is answered with no doc.
+
+### A signing key's details stay its own
+
+A key details file that names a different key inside is no longer listed as a key and cannot be
+changed, so it can never overwrite the details of the key it names. Removing it no longer moves your
+default key, and choosing a key that is not in your list no longer leaves you with no default.
+
 ### The shared sign-in option says how its file is protected
 
 The option that keeps your GitHub or Gitea sign-in in one shared file now says that the file's key

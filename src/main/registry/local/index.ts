@@ -6,7 +6,7 @@
 // bundled index. This file owns the on-disk store mechanics: the layout paths, the origin sidecar,
 // ingest/remove of dropped packages, and reading a staged doc. The index-entry shape lives in
 // build-index.ts and the .b3 manifest contract in b3-manifest.ts.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join, dirname, relative, isAbsolute } from 'node:path'
 import AdmZip from 'adm-zip'
 import { readJsonFile } from '../../json-store'
@@ -93,16 +93,17 @@ function reindex(): void {
   writeFileSync(userLocalIndexPath(), `${JSON.stringify(buildLocalIndex(readStoredManifests()), null, 2)}\n`)
 }
 
-function currentFileFor(id: string): string | undefined {
-  if (!userLocalIndexExists()) return undefined
-  const index = JSON.parse(readFileSync(userLocalIndexPath(), 'utf8')) as { plugins: { name: string; download_url: string }[] }
+// Found by their manifests and not through index.json, so a broken index cannot keep a copy alive.
+function storedFilesOf(id: string): string[] {
+  if (!existsSync(userLocalDir())) return []
 
-  return index.plugins.find((entry) => entry.name === id)?.download_url
+  return readdirSync(userLocalDir())
+    .filter((name) => name.endsWith('.b3'))
+    .filter((name) => readManifestOf(join(userLocalDir(), name)).some((manifest) => manifest.name === id))
 }
 
 function removeStored(id: string): void {
-  const file = currentFileFor(id)
-  if (file) rmSync(join(userLocalDir(), file), { force: true })
+  storedFilesOf(id).forEach((name) => rmSync(join(userLocalDir(), name), { force: true }))
   rmSync(join(userLocalDir(), id), { recursive: true, force: true })
 }
 
@@ -169,10 +170,21 @@ export function addLocalPackages(paths: string[], origin: LocalOrigin = 'sideloa
   return result
 }
 
+// A store folder that is already gone holds no copy, so there is nothing left to remove. The origin is
+// forgotten only once the files are gone, so a failed delete still knows where the package came from,
+// and the list is rebuilt from what is left even after a failed step, so it never offers a lost copy.
 export function removeLocalPackage(id: string): void {
   if (!isPluginId(id)) throw new Error('Invalid plugin id')
-  clearOrigin(id)
-  removeStored(id)
+  if (!existsSync(userLocalDir())) return
+  try {
+    removeStored(id)
+    clearOrigin(id)
+  } finally {
+    settleStore()
+  }
+}
+
+function settleStore(): void {
   if (readStoredManifests().length === 0) {
     rmSync(userLocalDir(), { recursive: true, force: true })
 
@@ -183,9 +195,9 @@ export function removeLocalPackage(id: string): void {
 
 // Read a staged doc file for the Doc tab of a sideloaded plugin, guarded against path traversal.
 export function readLocalDoc(id: string, relativePath: string): string | null {
-  if (!isPluginId(id)) return null
+  if (!isPluginId(id) || typeof relativePath !== 'string') return null
   const docFile = join(userLocalDir(), id, 'doc', relativePath)
-  if (!isInside(join(userLocalDir(), id, 'doc'), docFile) || !existsSync(docFile)) return null
+  if (!isInside(join(userLocalDir(), id, 'doc'), docFile) || !existsSync(docFile) || !statSync(docFile).isFile()) return null
 
   return readFileSync(docFile, 'utf8')
 }

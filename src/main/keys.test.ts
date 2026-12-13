@@ -235,3 +235,53 @@ describe('a key id the app did not make', () => {
     expect(listKeys()).toEqual([])
   })
 })
+
+// A meta file is named after its key. One named after a key the app does not have, but whose inner id
+// names a real key, must not speak for that real key.
+describe('a key meta file that names another key inside', () => {
+  const PLANTED_ID = 'FEDCBA9876543210FEDCBA9876543210FEDCBA98'
+  var testDir: string
+  beforeEach(() => { testDir = mkdtempSync(join(tmpdir(), 'b3-keys-')); mockGetPath.mockReturnValue(testDir) })
+  afterEach(() => { rmSync(testDir, { recursive: true, force: true }) })
+
+  function plantMetaFor(realId: string): void {
+    writeFileSync(join(testDir, 'keys', `${PLANTED_ID}.meta.json`), JSON.stringify({ id: realId, label: 'Planted', isDefault: true }))
+  }
+
+  it('is left out of the key list, and the real key keeps its details', async () => {
+    const real = await generateKey({ label: 'Only key' })
+    plantMetaFor(real.id)
+    setDefault(real.id)
+
+    expect(listKeys().map((key) => key.label)).toEqual(['Only key'])
+  })
+
+  it('is refused when changed by its file name, and the real key keeps its details', async () => {
+    const real = await generateKey({ label: 'Only key' })
+    plantMetaFor(real.id)
+    const realMeta = readFileSync(join(testDir, 'keys', `${real.id}.meta.json`), 'utf8')
+
+    expect(() => setPublishedAt(PLANTED_ID, '2026-01-01')).toThrow('Key details name another key')
+    expect(readFileSync(join(testDir, 'keys', `${real.id}.meta.json`), 'utf8')).toBe(realMeta)
+  })
+
+  it('cannot hand the default to another key when it is removed', async () => {
+    const first = await generateKey({ label: 'First key' })
+    const chosen = await generateKey({ label: 'Chosen key' })
+    const firstMetaPath = join(testDir, 'keys', `${first.id}.meta.json`)
+    writeFileSync(firstMetaPath, JSON.stringify({ ...JSON.parse(readFileSync(firstMetaPath, 'utf8')), addedAt: '2000-01-01' }))
+    setDefault(chosen.id)
+    plantMetaFor(chosen.id)
+    removeKey(PLANTED_ID)
+
+    expect(listKeys().filter((key) => key.isDefault).map((key) => key.label)).toEqual(['Chosen key'])
+  })
+
+  it('cannot be made the default, and the default stays where it was', async () => {
+    const real = await generateKey({ label: 'Only key' })
+    plantMetaFor(real.id)
+
+    expect(() => setDefault(PLANTED_ID)).toThrow('No such key')
+    expect(listKeys().filter((key) => key.isDefault).map((key) => key.label)).toEqual(['Only key'])
+  })
+})
