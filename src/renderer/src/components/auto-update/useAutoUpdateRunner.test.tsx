@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest'
-import { renderHook, waitFor, act } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { renderHook, waitFor, act, cleanup } from '@testing-library/react'
 import { installB3d } from '../../test/b3d-mock'
 import { makeInstallLog } from '../../test/fixtures'
 import { useAutoUpdateRunner } from './useAutoUpdateRunner'
 import type { AutoUpdateRunnerInputs } from './useAutoUpdateRunner'
+import { trackOp } from '../plugin-store/ops/opsInFlight'
 import { pluginAt, printerRunning, ALL_CHANNELS, REGISTRY_URL } from './autoUpdateFixtures'
 
 const CHANNEL_PREFS = { ...ALL_CHANNELS, setPref: vi.fn(), clearPref: vi.fn() }
@@ -34,6 +35,8 @@ async function settle(settingsGet: unknown) {
 }
 
 describe('useAutoUpdateRunner', () => {
+  afterEach(cleanup)
+
   it('updates an opted-in plugin with the arguments the store update sends', async () => {
     const { install } = bench(['wled'])
     const onInstalled = vi.fn()
@@ -73,6 +76,17 @@ describe('useAutoUpdateRunner', () => {
     expect(install).not.toHaveBeenCalled()
 
     rerender(runnerInputs({ appBusy: false }))
+    await waitFor(() => expect(install).toHaveBeenCalledTimes(1))
+  })
+
+  it('waits while a store card or panel has an install or update running', async () => {
+    const { install } = bench(['wled'])
+    const endStoreOp = trackOp()
+    renderHook(() => useAutoUpdateRunner(runnerInputs()))
+    await act(async () => {})
+    expect(install).not.toHaveBeenCalled()
+
+    act(() => endStoreOp())
     await waitFor(() => expect(install).toHaveBeenCalledTimes(1))
   })
 

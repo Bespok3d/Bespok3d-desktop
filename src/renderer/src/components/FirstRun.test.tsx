@@ -6,6 +6,7 @@ import { act, screen } from '@testing-library/react'
 import { setup } from '../test/harness'
 import { makeAdapterInfo } from '../test/fixtures'
 import { networkDeviceOf } from '../data/printerDiscovery'
+import en from '../i18n/locales/en.json'
 import { FirstRun } from './FirstRun'
 
 const CLOUD_HINT = /Don't see your printer\?/
@@ -74,7 +75,7 @@ describe('First Run when the adapter list cannot be read', () => {
     expect(logged).toHaveBeenCalledWith('[adapters] the adapter list could not be read', 'unreadable manifest')
 
     adaptersList.mockResolvedValue([U1])
-    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    await user.click(screen.getByRole('button', { name: en['btn.retry'] }))
 
     expect(await screen.findByText('u1-workshop.local')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

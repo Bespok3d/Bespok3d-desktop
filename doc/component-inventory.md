@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-351 exported components + hooks across 24 areas.
+373 exported components + hooks across 24 areas.
 
 ## Common primitives
 
@@ -17,6 +17,7 @@ as you touch the file.
 - `ChannelMark` (component) - [components/common/badges/ChannelMark.tsx](../src/renderer/src/components/common/badges/ChannelMark.tsx)
 - `ChannelPill` (component) - [components/common/badges/ChannelPill.tsx](../src/renderer/src/components/common/badges/ChannelPill.tsx)
 - `ConfirmActionDialog` (component) - [components/common/overlay/ConfirmActionDialog.tsx](../src/renderer/src/components/common/overlay/ConfirmActionDialog.tsx)
+- `Disclosure` (component) - [components/common/content/Disclosure.tsx](../src/renderer/src/components/common/content/Disclosure.tsx) - A labelled toggle that keeps its content out of sight until the reader asks for it.
 - `EditableIcon` (component) - [components/common/editable-icon/index.tsx](../src/renderer/src/components/common/editable-icon/index.tsx)
 - `Explainer` (component) - [components/common/content/Explainer.tsx](../src/renderer/src/components/common/content/Explainer.tsx)
 - `FilterChip` (component) - [components/common/FilterChip.tsx](../src/renderer/src/components/common/FilterChip.tsx) - A chip in a filter or sort row, pressed while its choice is on. The caller passes the localized label.
@@ -30,10 +31,12 @@ as you touch the file.
 - `Modal` (component) - [components/common/overlay/Modal.tsx](../src/renderer/src/components/common/overlay/Modal.tsx) - The one modal scaffold: a dismiss-aware backdrop wrapping a focus-trapped dialog surface. Callers
 - `PanelSpinner` (component) - [components/common/feedback/PanelSpinner.tsx](../src/renderer/src/components/common/feedback/PanelSpinner.tsx)
 - `PrinterBanner` (component) - [components/common/PrinterBanner.tsx](../src/renderer/src/components/common/PrinterBanner.tsx) - The one bar across the top of the window that tells the user something about the selected printer
+- `ProgressBar` (component) - [components/common/feedback/ProgressBar.tsx](../src/renderer/src/components/common/feedback/ProgressBar.tsx)
 - `RebootProgress` (component) - [components/common/feedback/RebootProgress.tsx](../src/renderer/src/components/common/feedback/RebootProgress.tsx)
 - `Row` (component) - [components/common/Row.tsx](../src/renderer/src/components/common/Row.tsx)
 - `Segmented` (component) - [components/common/Segmented.tsx](../src/renderer/src/components/common/Segmented.tsx) - A single-choice control: a row of mutually-exclusive segments, one active. Labels/icons are passed
 - `SettingRow` (component) - [components/common/SettingRow.tsx](../src/renderer/src/components/common/SettingRow.tsx)
+- `Spinner` (component) - [components/common/feedback/Spinner.tsx](../src/renderer/src/components/common/feedback/Spinner.tsx) - SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 - `StatusPill` (component) - [components/common/badges/StatusPill.tsx](../src/renderer/src/components/common/badges/StatusPill.tsx)
 - `Toggle` (component) - [components/common/Toggle.tsx](../src/renderer/src/components/common/Toggle.tsx)
 - `TrustPill` (component) - [components/common/badges/TrustPill.tsx](../src/renderer/src/components/common/badges/TrustPill.tsx)
@@ -145,6 +148,7 @@ as you touch the file.
 - `BatchReportModal` (component) - [components/batch-ops/ReportModal.tsx](../src/renderer/src/components/batch-ops/ReportModal.tsx) - However a batch op ends, the user meets the same thing: what it was, one line saying how it went,
 - `OtaRecoveryResultsModal` (component) - [components/batch-ops/ResultsModal.tsx](../src/renderer/src/components/batch-ops/ResultsModal.tsx)
 - `PrinterRestartingModal` (component) - [components/batch-ops/PrinterRestarting.tsx](../src/renderer/src/components/batch-ops/PrinterRestarting.tsx) - What the user watches between the last plugin going back on the printer and the recovery report.
+- `ResultRow` (component) - [components/batch-ops/ResultRow.tsx](../src/renderer/src/components/batch-ops/ResultRow.tsx) - One line of any batch report: what it was about, how it went, and whatever the line can offer. The
 - `useBatchOps` (hook) - [components/batch-ops/index.tsx](../src/renderer/src/components/batch-ops/index.tsx) - The daemon batch operations (OTA recover, update-all, install-selected, uninstall-selected). Recover
 - `useListFollowsActiveRow` (hook) - [components/batch-ops/follow-active-row.ts](../src/renderer/src/components/batch-ops/follow-active-row.ts) - Keeps the row being worked on in view. A run longer than the modal scrolls itself as each plugin
 - `usePendingUpdate` (hook) - [components/batch-ops/pending-update.ts](../src/renderer/src/components/batch-ops/pending-update.ts) - An update batch waits for the user to read it before it runs. Both entry points (the store's Update
@@ -239,8 +243,12 @@ as you touch the file.
 - `AddressInput` (component) - [components/plugin-store/config/address-input.tsx](../src/renderer/src/components/plugin-store/config/address-input.tsx) - The text box every address is typed into. It shows exactly what is in the field and hands back
 - `AutoUpdateRow` (component) - [components/plugin-store/panel/tabs/auto-update-row.tsx](../src/renderer/src/components/plugin-store/panel/tabs/auto-update-row.tsx) - The per-plugin "Update automatically" switch. It only records the choice; the updates themselves
 - `BatchConfigModal` (component) - [components/plugin-store/select/BatchConfigModal.tsx](../src/renderer/src/components/plugin-store/select/BatchConfigModal.tsx) - Collect the values the selected plugins need before a batch install. Install stays disabled until
+- `BlockNote` (component) - [components/plugin-store/panel/foot-notes.tsx](../src/renderer/src/components/plugin-store/panel/foot-notes.tsx) - The single "why is this blocked" surface: one plain line, a More toggle for the detail, and a
 - `BugReportModal` (component) - [components/plugin-store/safety/BugReportModal.tsx](../src/renderer/src/components/plugin-store/safety/BugReportModal.tsx) - The shared scaffold for the two "something went wrong, here is a shareable report" modals (an
 - `CapturesView` (component) - [components/plugin-store/panel/tabs/CapturesView.tsx](../src/renderer/src/components/plugin-store/panel/tabs/CapturesView.tsx) - Captured strings (URLs/regex matches the plugin's service logged), newest first so the most recent
+- `CardFoot` (component) - [components/plugin-store/browse/card/CardFoot.tsx](../src/renderer/src/components/plugin-store/browse/card/CardFoot.tsx)
+- `CardHead` (component) - [components/plugin-store/browse/card/CardHead.tsx](../src/renderer/src/components/plugin-store/browse/card/CardHead.tsx)
+- `CardProgress` (component) - [components/plugin-store/browse/card/CardProgress.tsx](../src/renderer/src/components/plugin-store/browse/card/CardProgress.tsx)
 - `ChannelChips` (component) - [components/plugin-store/panel/versions/ChannelChips.tsx](../src/renderer/src/components/plugin-store/panel/versions/ChannelChips.tsx) - Filters the version rows by channel.
 - `ChannelFollow` (component) - [components/plugin-store/panel/versions/ChannelFollow.tsx](../src/renderer/src/components/plugin-store/panel/versions/ChannelFollow.tsx) - Which channel this plugin follows, a picker to change it for this plugin only, and the way back to the
 - `CollectionCard` (component) - [components/plugin-store/browse/CollectionCard.tsx](../src/renderer/src/components/plugin-store/browse/CollectionCard.tsx) - A 2x-wide store tile for a collection (`.collection-card` spans two grid columns). It reuses the
@@ -257,7 +265,8 @@ as you touch the file.
 - `InstallLogModal` (component) - [components/plugin-store/panel/install-log/log-modal.tsx](../src/renderer/src/components/plugin-store/panel/install-log/log-modal.tsx) - The structured report in a dismissable modal, opened from the history list and the install zone.
 - `InstallLogShell` (component) - [components/plugin-store/panel/install-log/shell.tsx](../src/renderer/src/components/plugin-store/panel/install-log/shell.tsx) - Shared frame for the install-log modals (the structured report and the live run): the install-log
 - `InstallLogView` (component) - [components/plugin-store/panel/install-log/view.tsx](../src/renderer/src/components/plugin-store/panel/install-log/view.tsx) - The phase list, shared by the post-install modal and the installed-plugin Log tab.
-- `InstallPick` (component) - [components/plugin-store/panel/versions/InstallPick.tsx](../src/renderer/src/components/plugin-store/panel/versions/InstallPick.tsx) - The version Install takes when the user picks nothing, with its channel.
+- `InstallPick` (component) - [components/plugin-store/panel/versions/InstallPick.tsx](../src/renderer/src/components/plugin-store/panel/versions/InstallPick.tsx) - The version Install takes when the user picks nothing, with its channel, the date it was released
+- `InstallResultsModal` (component) - [components/plugin-store/panel/gates/InstallResultsModal.tsx](../src/renderer/src/components/plugin-store/panel/gates/InstallResultsModal.tsx) - What a store install, update or switch of one or several plugins came to, one row each. It lists
 - `InstallRunModal` (component) - [components/plugin-store/panel/install-log/run-modal.tsx](../src/renderer/src/components/plugin-store/panel/install-log/run-modal.tsx) - The install run modal: live phases while installing, then the structured result log. It stays open
 - `InstallZone` (component) - [components/plugin-store/panel/install-log/zone.tsx](../src/renderer/src/components/plugin-store/panel/install-log/zone.tsx)
 - `LocalRemoveDialog` (component) - [components/plugin-store/panel/gates/LocalRemoveDialog.tsx](../src/renderer/src/components/plugin-store/panel/gates/LocalRemoveDialog.tsx) - The explained, multi-action removal of a sideloaded package. When it is installed on printer(s) the
@@ -274,23 +283,26 @@ as you touch the file.
 - `PanelHead` (component) - [components/plugin-store/panel/head.tsx](../src/renderer/src/components/plugin-store/panel/head.tsx)
 - `PanelLicence` (component) - [components/plugin-store/panel/tabs/licence.tsx](../src/renderer/src/components/plugin-store/panel/tabs/licence.tsx) - The licence is a link, never the wall of text: a full GPL in the panel buries the one line the user
 - `PanelTabs` (component) - [components/plugin-store/panel/tabs/index.tsx](../src/renderer/src/components/plugin-store/panel/tabs/index.tsx)
-- `PhaseIcon` (component) - [components/plugin-store/panel/install-log/phase-icon.tsx](../src/renderer/src/components/plugin-store/panel/install-log/phase-icon.tsx)
-- `PluginCard` (component) - [components/plugin-store/browse/PluginCard.tsx](../src/renderer/src/components/plugin-store/browse/PluginCard.tsx)
+- `PluginCard` (component) - [components/plugin-store/browse/card/PluginCard.tsx](../src/renderer/src/components/plugin-store/browse/card/PluginCard.tsx)
 - `PluginCategoryIcon` (component) - [components/plugin-store/PluginCategoryIcon.tsx](../src/renderer/src/components/plugin-store/PluginCategoryIcon.tsx) - The tinted tile a plugin shows wherever it is listed: its category's icon on its category's colour.
 - `PluginConfigSection` (component) - [components/plugin-store/config/config-section.tsx](../src/renderer/src/components/plugin-store/config/config-section.tsx)
 - `PluginPanel` (component) - [components/plugin-store/panel/index.tsx](../src/renderer/src/components/plugin-store/panel/index.tsx)
 - `PluginStore` (component) - [components/plugin-store/index.tsx](../src/renderer/src/components/plugin-store/index.tsx) - gate-allow components_without_story: the store shell; its surfaces (browse cards, the detail/config/collection panels) each have their own catalog stories, and a full-store story needs live catalog+printer+install providers that just re-render the running app.
+- `QueueNote` (component) - [components/plugin-store/panel/queue-note.tsx](../src/renderer/src/components/plugin-store/panel/queue-note.tsx)
 - `ReachNote` (component) - [components/plugin-store/config/reach-note.tsx](../src/renderer/src/components/plugin-store/config/reach-note.tsx) - The line under an address field: what is wrong with what was typed, or whether the address
+- `RequiredSettingsModal` (component) - [components/plugin-store/panel/gates/RequiredSettingsModal.tsx](../src/renderer/src/components/plugin-store/panel/gates/RequiredSettingsModal.tsx) - The settings an install cannot go without, asked for before it starts, so the card and the panel
 - `SafetyNoticeOverlay` (component) - [components/plugin-store/safety/SafetyNoticeOverlay.tsx](../src/renderer/src/components/plugin-store/safety/SafetyNoticeOverlay.tsx) - Renders the popup only when a fixer kicked in; resolves the plugin from the catalog so the caller
 - `SafetyRecoveryModal` (component) - [components/plugin-store/safety/RecoveryModal.tsx](../src/renderer/src/components/plugin-store/safety/RecoveryModal.tsx) - Shown after a single-plugin op when a safety fixer disabled the plugin to keep the printer working.
-- `ScopeControl` (component) - [components/plugin-store/config/scope-control.tsx](../src/renderer/src/components/plugin-store/config/scope-control.tsx)
-- `ScopeNotes` (component) - [components/plugin-store/config/scope-control.tsx](../src/renderer/src/components/plugin-store/config/scope-control.tsx) - The words under the switch: what the next save does when the choice differs from the manifest hint.
-- `ScopeSwitch` (component) - [components/plugin-store/config/scope-control.tsx](../src/renderer/src/components/plugin-store/config/scope-control.tsx) - The two-button switch on its own, small enough to sit in a field's label row.
+- `ScopeControl` (component) - [components/plugin-store/config/scope-control.tsx](../src/renderer/src/components/plugin-store/config/scope-control.tsx) - The per-field scope choice: shared across the fleet, or this printer's own value. Always visible
+- `ScopeNotes` (component) - [components/plugin-store/config/scope-notes.tsx](../src/renderer/src/components/plugin-store/config/scope-notes.tsx) - The words under the switch: what the next save does when the choice differs from the manifest hint.
+- `ScopeSwitch` (component) - [components/plugin-store/config/scope-switch.tsx](../src/renderer/src/components/plugin-store/config/scope-switch.tsx) - The two-button switch on its own, small enough to sit in a field's label row.
 - `SectionHead` (component) - [components/plugin-store/browse/SectionHead.tsx](../src/renderer/src/components/plugin-store/browse/SectionHead.tsx) - The heading every store shelf wears: icon + title + item count on the left, one subtitle line on the
 - `SelectActionBar` (component) - [components/plugin-store/select/ActionBar.tsx](../src/renderer/src/components/plugin-store/select/ActionBar.tsx) - The floating bar shown while the store is in a select mode (install or uninstall): how many plugins
 - `SelectModeBars` (component) - [components/plugin-store/select/ModeBars.tsx](../src/renderer/src/components/plugin-store/select/ModeBars.tsx) - The select-mode overlay layer: the install/uninstall action bar for the active mode, the cascade
+- `StoreCard` (component) - [components/plugin-store/browse/card/StoreCard.tsx](../src/renderer/src/components/plugin-store/browse/card/StoreCard.tsx) - One plugin's card in the store: its state on the printer, plus the install, update and settings
 - `StoreDetailPanel` (component) - [components/plugin-store/detail/StoreDetailPanel.tsx](../src/renderer/src/components/plugin-store/detail/StoreDetailPanel.tsx) - The open plugin's detail modal, driven by the panelPlugin/tabRequest state PluginStore owns. hasUpdate
 - `StoreMain` (component) - [components/plugin-store/browse/grid.tsx](../src/renderer/src/components/plugin-store/browse/grid.tsx) - The store body: a flat grid (search/category-filtered) or the grouped category sections plus a
+- `StoreOpsProvider` (component) - [components/plugin-store/ops/context.tsx](../src/renderer/src/components/plugin-store/ops/context.tsx)
 - `Toolbar` (component) - [components/plugin-store/browse/Toolbar.tsx](../src/renderer/src/components/plugin-store/browse/Toolbar.tsx)
 - `UninstallConfirm` (component) - [components/plugin-store/panel/gates/UninstallConfirm.tsx](../src/renderer/src/components/plugin-store/panel/gates/UninstallConfirm.tsx) - Every uninstall from the detail window passes here. Keeping the data is the default, because a
 - `UrlField` (component) - [components/plugin-store/config/url-field.tsx](../src/renderer/src/components/plugin-store/config/url-field.tsx) - The whole address of a service, protocol and all, kept exactly as it is typed: some of these live
@@ -299,22 +311,32 @@ as you touch the file.
 - `useBatchInstall` (hook) - [components/plugin-store/select/useBatchInstall.ts](../src/renderer/src/components/plugin-store/select/useBatchInstall.ts) - The multi-select-and-install flow as one hook: track the selection, and on "Install selected" either
 - `useBatchUninstall` (hook) - [components/plugin-store/select/useBatchUninstall.ts](../src/renderer/src/components/plugin-store/select/useBatchUninstall.ts) - The multi-select-and-uninstall flow as one hook, the removal twin of useBatchInstall (both share the
 - `useBugReport` (hook) - [components/plugin-store/safety/useBugReport.ts](../src/renderer/src/components/plugin-store/safety/useBugReport.ts) - Shared "send this report" behaviour for the two bug-report modals (install-failed, safety-disabled):
+- `useCardInstall` (hook) - [components/plugin-store/browse/card/useCardInstall.ts](../src/renderer/src/components/plugin-store/browse/card/useCardInstall.ts)
 - `useCollectionInstall` (hook) - [components/plugin-store/select/useCollectionInstall.ts](../src/renderer/src/components/plugin-store/select/useCollectionInstall.ts) - "Install all" for a collection: install the not-yet-installed members in ONE batch (the daemon's
 - `useFacetState` (hook) - [components/plugin-store/browse/Toolbar.tsx](../src/renderer/src/components/plugin-store/browse/Toolbar.tsx) - The store-front facet selections (the shoulder's state). `active` drives the funnel's dot. Kept as a
 - `useFreshestVersion` (hook) - [components/plugin-store/panel/freshest-version.ts](../src/renderer/src/components/plugin-store/panel/freshest-version.ts)
 - `useGridFlip` (hook) - [components/plugin-store/browse/useGridFlip.ts](../src/renderer/src/components/plugin-store/browse/useGridFlip.ts) - `signature` changes whenever the grid's membership or order does; that drives the FLIP pass.
+- `useInstallQueue` (hook) - [components/plugin-store/ops/useInstallQueue.ts](../src/renderer/src/components/plugin-store/ops/useInstallQueue.ts) - The queue lives in a ref as well as in state: the chain that starts the next waiting install runs
 - `useInstallState` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts)
+- `useJustInstalled` (hook) - [components/plugin-store/ops/useJustInstalled.ts](../src/renderer/src/components/plugin-store/ops/useJustInstalled.ts)
 - `useLocalRemove` (hook) - [components/plugin-store/panel/gates/index.tsx](../src/renderer/src/components/plugin-store/panel/gates/index.tsx) - Drives the explained removal of a sideloaded package. Main answers printer by printer, so a printer
 - `useNewerAppOffer` (hook) - [components/plugin-store/browse/useNewerAppOffer.ts](../src/renderer/src/components/plugin-store/browse/useNewerAppOffer.ts)
+- `useOpRunner` (hook) - [components/plugin-store/ops/useOpRunner.ts](../src/renderer/src/components/plugin-store/ops/useOpRunner.ts) - Runs the installs and removals of every plugin of the store and keeps one op slot for each of them.
+- `useOpsInFlight` (hook) - [components/plugin-store/ops/opsInFlight.ts](../src/renderer/src/components/plugin-store/ops/opsInFlight.ts)
 - `usePanelActions` (hook) - [components/plugin-store/panel/actions.tsx](../src/renderer/src/components/plugin-store/panel/actions.tsx)
 - `usePanelConfigState` (hook) - [components/plugin-store/panel/tabs/config-tab.ts](../src/renderer/src/components/plugin-store/panel/tabs/config-tab.ts) - The Config tab's state, bundled for the panel: the install-form values, the per-field scope
+- `usePanelPrimary` (hook) - [components/plugin-store/panel/use-panel-primary.ts](../src/renderer/src/components/plugin-store/panel/use-panel-primary.ts) - While a print runs the primary stores the chosen version in the printer's queue; a queued entry is
 - `usePluginPanel` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts) - The plugin whose detail panel is open, and the view it was asked to open on. Closing the panel or
 - `usePrintState` (hook) - [components/plugin-store/usePrintState.ts](../src/renderer/src/components/plugin-store/usePrintState.ts) - Truly-live blocked-action state for the open managed printer: watch only while the store is showing
 - `useReleasedDoc` (hook) - [components/plugin-store/panel/released-doc.ts](../src/renderer/src/components/plugin-store/panel/released-doc.ts) - A store page shows the words of the version it is offering. A plugin release publishes its README and
 - `useReportedDraft` (hook) - [components/plugin-store/config/use-reported-draft.ts](../src/renderer/src/components/plugin-store/config/use-reported-draft.ts) - The values the config form is editing, kept in front of whoever judges them. The detail panel reads
 - `useSelectMode` (hook) - [components/plugin-store/select/useSelectMode.ts](../src/renderer/src/components/plugin-store/select/useSelectMode.ts) - The pick state shared by the store's two mutually-exclusive batch modes (install-select and
 - `useServiceReach` (hook) - [components/plugin-store/config/use-service-reach.ts](../src/renderer/src/components/plugin-store/config/use-service-reach.ts) - Whether the web address behind a field answers the printer, asked again every time it stops
+- `useStoreOps` (hook) - [components/plugin-store/ops/useStoreOps.ts](../src/renderer/src/components/plugin-store/ops/useStoreOps.ts)
+- `useStoreOpsContext` (hook) - [components/plugin-store/ops/context.tsx](../src/renderer/src/components/plugin-store/ops/context.tsx) - Null outside a store: a panel opened on its own (a story, a test) then runs its own ops.
+- `useStoreSort` (hook) - [components/plugin-store/useStoreSort.ts](../src/renderer/src/components/plugin-store/useStoreSort.ts)
 - `useUpdateAll` (hook) - [components/plugin-store/state.ts](../src/renderer/src/components/plugin-store/state.ts) - Builds the batch update specs and hands them to the App-level handler, which runs a single
+- `useUploadPercent` (hook) - [components/plugin-store/ops/useUploadPercent.ts](../src/renderer/src/components/plugin-store/ops/useUploadPercent.ts) - How far the bytes of the running install have travelled to the printer, or null once they all have
 - `useVariantSelection` (hook) - [components/plugin-store/panel/versions/selection.ts](../src/renderer/src/components/plugin-store/panel/versions/selection.ts) - Which variant (registryUrl x channel) the panel installs: the requested one when the plugin offers it,
 - `VersionList` (component) - [components/plugin-store/panel/versions/VersionList.tsx](../src/renderer/src/components/plugin-store/panel/versions/VersionList.tsx) - The plugin's versions as one radio group: the arrow keys move the choice and wrap at the ends. Keys
 - `VersionRow` (component) - [components/plugin-store/panel/versions/VersionRow.tsx](../src/renderer/src/components/plugin-store/panel/versions/VersionRow.tsx) - One version the plugin offers. The row shows what that list OFFERS, never the installed version:

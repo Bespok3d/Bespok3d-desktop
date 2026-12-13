@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { BatchReportModal } from './ReportModal'
+import { ResultRow } from './ResultRow'
 
 export default { title: 'Batch ops / BatchReportModal' }
 
@@ -9,10 +10,10 @@ export default { title: 'Batch ops / BatchReportModal' }
 export function WentWell() {
   return (
     <BatchReportModal title="Update finished" summary="Every plugin updated." summaryTone="ok" size="size-md" onClose={() => {}}>
-      <div className="recovery-list">
-        <div className="recovery-row"><span className="u-flex-1">camera</span></div>
-        <div className="recovery-row"><span className="u-flex-1">spoolman</span></div>
-      </div>
+      <ul className="batch-list">
+        <ResultRow status="ok" title="camera" />
+        <ResultRow status="ok" title="spoolman" />
+      </ul>
     </BatchReportModal>
   )
 }

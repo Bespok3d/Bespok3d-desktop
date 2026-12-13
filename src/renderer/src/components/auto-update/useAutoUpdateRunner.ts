@@ -8,6 +8,7 @@ import { nextAutoUpdate, autoUpdateJobKey } from './auto-update-queue'
 import type { PrintStatus } from './auto-update-queue'
 import { runAutoUpdate } from './run-auto-update'
 import type { AutoUpdateOutcome } from './outcome'
+import { useOpsInFlight } from '../plugin-store/ops/opsInFlight'
 
 export interface AutoUpdateRunnerInputs {
   printers: Printer[]
@@ -15,7 +16,8 @@ export interface AutoUpdateRunnerInputs {
   channelPrefs: ChannelPrefs
   savedVarsFor: (printer: Printer) => Record<string, string>
   printStates: Record<string, PrintStatus>
-  // True while the app itself is installing or removing something: the runner waits for it to end.
+  // True while the app itself is installing or removing something: the runner waits for it to end. It
+  // also waits for the installs and updates running from the store's cards and panels.
   appBusy: boolean
   onInstalled: (printerId: string) => void
 }
@@ -25,7 +27,9 @@ export interface AutoUpdateRunnerInputs {
 // own work changes, which covers a print ending. The opted-in list is read fresh each time, so a switch
 // flipped in Settings counts at once. Returns what each update ended in, for the notification center.
 export function useAutoUpdateRunner(inputs: AutoUpdateRunnerInputs): AutoUpdateOutcome[] {
-  const { printers, plugins, channelPrefs, printStates, appBusy } = inputs
+  const { printers, plugins, channelPrefs, printStates } = inputs
+  const storeOpsRunning = useOpsInFlight()
+  const appBusy = inputs.appBusy || storeOpsRunning
   const [outcomes, setOutcomes] = useState<AutoUpdateOutcome[]>([])
   const [finishedCount, setFinishedCount] = useState(0)
   const running = useRef(false)

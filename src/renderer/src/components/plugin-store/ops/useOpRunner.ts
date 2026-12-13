@@ -5,6 +5,7 @@ import { useGatedInstall } from '../../../hooks/installGate'
 import { executeOp, IDLE_OP_SLOT, type LastCall, type OpHandlers, type OpSlot } from '../../../hooks/pluginOps'
 import type { JustInstalled } from './useJustInstalled'
 import type { AfterInstall, InstallCall } from './queue'
+import { trackOp } from './opsInFlight'
 
 export type OpDone = (ids: string[], pluginId: string, action: 'install' | 'uninstall', log?: InstallLog) => void
 
@@ -56,7 +57,8 @@ export function useOpRunner(onDone: OpDone, justInstalled: JustInstalled): OpRun
     lastCalls.current[running.call.pluginId] = running
     setLastStartedId(running.call.pluginId)
     justInstalled.clear(running.call.pluginId)
-    executeOp(running.call, handlersFor(running, onSettled))
+    const endTracking = trackOp()
+    executeOp(running.call, handlersFor(running, () => { endTracking(); onSettled?.() }))
   }
   function startInstall(call: InstallCall, afterInstall?: AfterInstall, onSettled?: () => void) {
     gatedInstall(() => run({ call: installCallOf(call), afterInstall }, onSettled), [call.sourceUrl])

@@ -5,7 +5,8 @@ import { describe, it, expect, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { setup } from '../../../test/harness'
 import type { PluginConfigField } from '../../../data/types'
-import { ScopeControl, ScopeSwitch } from './scope-control'
+import { ScopeControl } from './scope-control'
+import { ScopeSwitch } from './scope-switch'
 
 const field: PluginConfigField = { key: 'SERVER', label: 'Server', type: 'text', scope: 'global' }
 

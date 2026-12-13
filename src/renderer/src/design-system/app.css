@@ -869,15 +869,6 @@ textarea {
   margin: 0;
 }
 
-.card-deps {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--ink-3);
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .card-foot {
   display: flex;
   align-items: center;
@@ -887,11 +878,6 @@ textarea {
   min-height: 32px;
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
-}
-.card-version-foot {
-  font-size: var(--text-xs);
-  font-family: var(--font-mono);
-  color: var(--ink-3);
 }
 
 .store-loading {
@@ -930,11 +916,6 @@ textarea {
 }
 .store-empty .btn.primary {
   margin-top: var(--space-2);
-}
-
-.endpoint .endpoint-label {
-  font-weight: var(--weight-medium);
-  margin-right: var(--space-2);
 }
 
 /* ── Trust badge ─────────────────────────────────────────────────────── */
@@ -1165,6 +1146,15 @@ textarea {
   font-size: var(--text-xs);
   border-radius: var(--r-sm);
 }
+.btn.link {
+  background: none;
+  color: var(--accent);
+  height: auto;
+  padding: 0 var(--space-1);
+}
+.btn.link:hover:not(:disabled) {
+  text-decoration: underline;
+}
 .btn.icon {
   width: 32px;
   height: 32px;
@@ -1377,28 +1367,11 @@ textarea {
   color: var(--ink-3);
   font-size: var(--text-xs);
 }
-.dep-note {
-  color: var(--ink-3);
-  font-size: var(--text-sm);
-  margin-top: var(--space-1);
-}
 .panel-foot-note {
   color: var(--ink-3);
   font-size: var(--text-xs);
   margin-right: auto;
   align-self: center;
-}
-.panel-foot-block {
-  margin-right: auto;
-  align-self: center;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.panel-foot-block .btn {
-  flex: 0 0 auto;
 }
 
 .endpoints {
@@ -1421,13 +1394,6 @@ textarea {
   font-size: 10px;
   color: var(--accent);
   font-weight: var(--weight-bold);
-}
-
-.config-hint {
-  font-size: var(--text-xs);
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  min-height: 1em;
 }
 
 .panel-foot {
@@ -1600,16 +1566,6 @@ textarea {
   color: var(--ink-2);
   font-size: var(--text-sm);
 }
-.dialog-detail {
-  margin-top: var(--space-2);
-  padding: 6px 8px;
-  border-left: 2px solid var(--line-strong);
-  border-radius: var(--r-2);
-  background: var(--bg-sunken);
-  color: var(--ink-3);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-}
 .dialog-body {
   padding: var(--space-3) var(--space-6) var(--space-4);
   display: flex;
@@ -1623,12 +1579,6 @@ textarea {
   display: flex;
   gap: var(--space-2);
   justify-content: flex-end;
-}
-.dialog-detail-toggle {
-  vertical-align: middle;
-}
-.dialog-detail-caret {
-  font-size: 9px;
 }
 .dialog-suppress {
   display: flex;
@@ -1658,14 +1608,6 @@ textarea {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
-}
-.au-spinner {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2.5px solid var(--accent-tint);
-  border-top-color: var(--accent);
-  animation: spin 900ms linear infinite;
 }
 
 /* Shared 360deg spin; reused by every spinner/refresh control across the app. */
@@ -1791,22 +1733,6 @@ textarea {
   background: var(--accent-tint);
   color: var(--accent);
 }
-
-/* "N sources" hint on a card whose plugin is offered by more than one source. */
-.multi-source {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 7px;
-  height: 16px;
-  line-height: 16px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: var(--weight-semi);
-  letter-spacing: 0.02em;
-  color: var(--ink-3);
-  background: var(--bg-sunken);
-  border: 1px solid var(--line);
-}
 .source-badge {
   display: inline-block;
   max-width: 100%;
@@ -1827,25 +1753,9 @@ textarea {
   justify-content: space-between;
   gap: var(--space-2);
 }
-.panel-sources-title {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semi);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.panel-sources-hint {
-  font-size: var(--text-xs);
-  color: var(--ink-3);
-}
 .panel-sources .filter-group {
   align-self: flex-start;
   flex-wrap: wrap;
-}
-.version-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 .source-row {
   display: flex;
@@ -1870,18 +1780,6 @@ textarea {
   cursor: default;
   border-style: dashed;
   color: var(--ink-3);
-}
-.source-radio {
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  border: 2px solid var(--ink-3);
-  flex-shrink: 0;
-}
-.source-radio.on {
-  border-color: var(--accent);
-  background: var(--accent);
-  box-shadow: inset 0 0 0 2px var(--bg-elev);
 }
 .source-main {
   flex: 1;
@@ -1909,11 +1807,6 @@ textarea {
   font-size: var(--text-xs);
   color: var(--ink-3);
 }
-.source-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* What Install takes on its own, and the channel this plugin follows, above the version list. */
 .install-pick {
@@ -1929,14 +1822,8 @@ textarea {
   display: flex;
   flex-direction: column;
 }
-.install-pick-title,
-.channel-follow-label {
+.install-pick-title {
   font-weight: var(--weight-semi);
-}
-.install-pick-hint,
-.channel-follow-hint {
-  font-size: var(--text-xs);
-  color: var(--ink-3);
 }
 .channel-follow {
   display: flex;
@@ -2133,26 +2020,6 @@ textarea {
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   box-shadow: var(--shadow-3);
-}
-
-/* A sideloaded source row in the Versions tab gets a trash button to remove it from the local store. */
-.source-row-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.source-row-wrap .source-row {
-  flex: 1;
-}
-
-.source-remove {
-  flex-shrink: 0;
-  color: var(--ink-3);
-}
-
-.source-remove:hover {
-  color: var(--err-fg);
 }
 
 /* ── Notification center ─────────────────────────────────────────────── */

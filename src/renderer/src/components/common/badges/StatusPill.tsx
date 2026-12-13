@@ -3,7 +3,6 @@
 import { useI18n } from '../../../i18n/context'
 
 export type StatusKind = 'installed' | 'update' | 'disabled' | 'failed' | 'local' | 'queued'
-export type PluginStatus = StatusKind
 
 const STATUS_TONE: Record<StatusKind, string> = {
   installed: 'ok',

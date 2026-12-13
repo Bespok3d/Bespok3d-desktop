@@ -3,6 +3,7 @@
 import { useI18n } from '../../i18n/context'
 import { IconArrow, IconClose } from '../../design-system/icons'
 import { PluginCategoryIcon } from '../plugin-store/PluginCategoryIcon'
+import { Button } from '../common/Button'
 import { ChannelMark } from '../common/badges/ChannelMark'
 import type { ReleaseChannel } from '../../data/types'
 
@@ -28,10 +29,10 @@ export function NewPluginNotice({ title, tagline, category, channel, onOpen, onD
           <ChannelMark channel={channel} size="sm" />
         </div>
         <p className="notice-body">{tagline}</p>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onOpen}>
+        <Button variant="ghost" size="sm" onClick={onOpen}>
           {t('btn.open')}
           <IconArrow size={13} />
-        </button>
+        </Button>
       </div>
       <button type="button" className="icon-btn" aria-label={t('btn.dismiss')} onClick={onDismiss}>
         <IconClose size={14} />

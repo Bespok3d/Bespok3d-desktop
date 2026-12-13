@@ -14,11 +14,11 @@ export function BlockNote({ block, onConfigure }: { block: InstallBlock; onConfi
   const line = block.reason === 'no_printer' ? block.brief : t(`panel.block.${block.reason}`)
 
   return (
-    <div className="block-note">
+    <div>
       <div className="block-note-line">
         <IconAlert size={14} />
         <span>{line}</span>
-        <Button variant="ghost" size="sm" className="btn-link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('btn.less') : t('btn.more')}</Button>
+        <Button variant="link" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('btn.less') : t('btn.more')}</Button>
         {block.action === 'configure' && <Button variant="ghost" size="sm" onClick={onConfigure}>{t('btn.configure')}</Button>}
       </div>
       {open && <p className="block-note-detail ink-3 small">{block.detail}</p>}
