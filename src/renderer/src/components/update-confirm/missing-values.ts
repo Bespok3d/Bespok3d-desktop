@@ -4,7 +4,7 @@ import type { Plugin, PluginConfigField } from '../../data/types'
 import type { PluginMigration, UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
 import type { SettingsToCarry } from '../plugin-store/leaving-settings'
-import { configComplete, newOptionalSettings, unseenSettings } from '../plugin-store/config/values'
+import { configComplete, newOptionalSettings, settingLocked, unseenSettings } from '../plugin-store/config/values'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { varsToSend } from '../../../../main/store/vars-to-send'
 import { settingAsText } from '../../../../main/store/setting-as-text'
@@ -127,12 +127,14 @@ export function sentPluginValues(specs: PluginUpdateSpec[], plugins: Plugin[], p
 }
 
 // What the user is shown for one plugin: every required setting when one has no value, which the
-// printer would refuse, and every setting the printer has never held, which a newer version added.
+// printer would refuse, and every setting the printer has never held, which a newer version added. A
+// locked setting the printer holds stays out: it can no longer be changed.
 function settingsToShow(plugin: Plugin, sent: PluginValues, heldValues: PluginValues | undefined): PluginConfigField[] {
   const lacksRequired = lacksRequiredValue(plugin, sent)
   const newKeys = unseenSettings(plugin.config, true, heldValues).map((field) => field.key)
+  const askable = (plugin.config ?? []).filter((field) => !settingLocked(field, true, heldValues))
 
-  return (plugin.config ?? []).filter((field) => (lacksRequired && field.required) || newKeys.includes(field.key))
+  return askable.filter((field) => (lacksRequired && field.required) || newKeys.includes(field.key))
 }
 
 // Only the batch plugins with something to show appear in the values step.

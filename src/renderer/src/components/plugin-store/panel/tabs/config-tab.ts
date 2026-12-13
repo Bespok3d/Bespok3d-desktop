@@ -5,7 +5,7 @@ import type { Plugin, PluginConfigField } from '../../../../data/types'
 import type { PluginVarsSave, ScopeChoice } from '../../../../data/plugin-vars'
 import { seedFieldScopes } from '../../../../data/plugin-vars'
 import { initialConfigValues } from '../../config/config-form'
-import { askableSettings, requiredSettings, unseenSettings, userGivenValues } from '../../config/values'
+import { requiredSettings, settingLocked, unseenSettings, userGivenValues } from '../../config/values'
 import { useAsyncResource } from '../../../common/hooks/useAsyncResource'
 import type { PortClaimPlan } from '../../../../data/ports'
 import { httpPortField, httpPortValue, uiPortFields, suggestedPort, portClaimPlan, portSwapNote, steppedDownPort } from '../../../../data/ports'
@@ -99,9 +99,9 @@ function usePrinterHeldValues(printerId: string | undefined, pluginId: string, i
 }
 
 // With no word from the printer on what it holds, any required setting may be one it lacks and would
-// refuse the Update for, so every required one is asked rather than guessed.
+// refuse the Update for, so every required one is asked rather than guessed, bar a locked one.
 function settingsNotYetShown(plugin: Plugin, installed: boolean, printerHeld: ReturnType<typeof usePrinterHeldValues>) {
-  if (printerHeld.unanswered) return requiredSettings(plugin.config)
+  if (printerHeld.unanswered) return requiredSettings(plugin.config).filter((field) => !settingLocked(field, installed, undefined))
 
   return unseenSettings(plugin.config, installed, printerHeld.heldValues)
 }
@@ -142,5 +142,5 @@ export function usePanelConfigState(input: {
     if (plugin.config) saveConfigVars(sendVars)
   }
 
-  return { multiVars, sendVars, setMultiVars, multiScopes, setFieldScope, portClaim, claimFormPort, saveConfigVars, persistInstallVars, unseenSettings: notYetShown, newSettings, heldValuesPending: printerHeld.asking && askableSettings(plugin.config).length > 0 }
+  return { multiVars, sendVars, setMultiVars, multiScopes, setFieldScope, portClaim, claimFormPort, saveConfigVars, persistInstallVars, unseenSettings: notYetShown, newSettings, heldValuesPending: printerHeld.asking && (plugin.config ?? []).length > 0 }
 }

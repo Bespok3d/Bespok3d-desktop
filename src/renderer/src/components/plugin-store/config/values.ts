@@ -50,18 +50,19 @@ export function userGivenValues(
   )
 }
 
-function userCanSet(field: PluginConfigField): boolean {
-  return field.userEditable !== false
+// A setting its plugin locks is still asked for until the printer holds a value for it: the printer
+// refuses a required one it was never given. A blank value counts as none, as the printer counts it.
+// With no word from the printer on what it holds, an installed plugin's locked setting stays locked.
+export function settingLocked(field: PluginConfigField, installed: boolean, printerHeldValues: Record<string, string> | undefined): boolean {
+  if (!installed || field.userEditable !== false) return false
+  if (!printerHeldValues) return true
+
+  return (printerHeldValues[field.key] ?? '').trim().length > 0
 }
 
-// The settings a form asks the user for: every one they may set.
-export function askableSettings(fields: PluginConfigField[] | undefined): PluginConfigField[] {
-  return (fields ?? []).filter(userCanSet)
-}
-
-// The settings a plugin cannot go to the printer without, among those the user may set.
+// The settings a plugin cannot go to the printer without.
 export function requiredSettings(fields: PluginConfigField[] | undefined): PluginConfigField[] {
-  return askableSettings(fields).filter((field) => field.required === true)
+  return (fields ?? []).filter((field) => field.required === true)
 }
 
 // The settings a new version added that the user may leave as they come: the "good news" of an update.
@@ -83,9 +84,9 @@ function printerAlwaysHolds(field: PluginConfigField): boolean {
 // so one with no value held is a setting a newer version added. With no word from the printer on what
 // it holds, none is counted.
 export function unseenSettings(fields: PluginConfigField[] | undefined, installed: boolean, heldValues?: Record<string, string>): PluginConfigField[] {
-  const askable = askableSettings(fields)
-  if (!installed) return askable
+  const settings = fields ?? []
+  if (!installed) return settings
   if (!heldValues) return []
 
-  return askable.filter((field) => printerAlwaysHolds(field) && !(field.key in heldValues))
+  return settings.filter((field) => printerAlwaysHolds(field) && !(field.key in heldValues))
 }

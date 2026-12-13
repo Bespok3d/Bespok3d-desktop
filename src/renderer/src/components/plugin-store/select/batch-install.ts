@@ -6,7 +6,6 @@ import type { TFunction } from '../../../i18n'
 import { resolveMissingDeps } from '../../../data/deps'
 import { assignPort, httpPortField, uiPorts } from '../../../data/ports'
 import { initialConfigValues } from '../config/config-form'
-import { askableSettings } from '../config/values'
 import { pluginInstallVars } from '../update-all'
 import { splitByBatchGate } from '../batch-gate'
 import type { BatchMemberContext } from '../batch-gate'
@@ -56,13 +55,13 @@ export function membersWithMissingDeps(catalogPlugins: Plugin[], pickedIds: stri
 // single install shows its form: a required value is asked before it can fail on the printer, and a
 // setting with a default is shown prefilled, so the user gets to know it.
 export function pluginsWithSettings(selected: Plugin[]): Plugin[] {
-  return selected.filter((plugin) => askableSettings(plugin.config).length > 0)
+  return selected.filter((plugin) => (plugin.config ?? []).length > 0)
 }
 
 // The fields the capture screen shows for one plugin: the ones the flow chose for it (an update shows
 // what is missing and what a newer version added), else every setting the user may set.
 export function capturedFields(plugin: Plugin, shownFields?: Record<string, PluginConfigField[]>): PluginConfigField[] {
-  return shownFields?.[plugin.id] ?? askableSettings(plugin.config)
+  return shownFields?.[plugin.id] ?? plugin.config ?? []
 }
 
 // The capture screen's starting values: each plugin's shown fields, prefilled separately, with the

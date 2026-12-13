@@ -127,6 +127,23 @@ describe('a printer that gives no values', () => {
   })
 })
 
+// A setting its plugin locks is asked for until the printer holds a value for it, and never after.
+describe('a locked setting on the Update values step', () => {
+  const lockedMode: PluginConfigField = { key: 'MODE', label: 'Mode', type: 'text', scope: 'global', required: true, userEditable: false }
+
+  it('shows a locked setting the printer has never held', () => {
+    const camera = makePlugin({ id: 'camera', config: [lockedMode] })
+
+    expect(shownKeysFor([{ pluginId: 'camera' }], [camera], { camera: {} })).toEqual({ camera: ['MODE'] })
+  })
+
+  it('leaves out a locked setting the printer holds, even when another required one lacks a value', () => {
+    const camera = makePlugin({ id: 'camera', config: [FREEZE_RECOVERY, lockedMode] })
+
+    expect(shownKeysFor([{ pluginId: 'camera' }], [camera], { camera: { MODE: 'fast' } })).toEqual({ camera: ['CAMERA_FREEZE_RECOVERY'] })
+  })
+})
+
 describe('the settings a newer version added', () => {
   const NOTIFY_URL: PluginConfigField = { key: 'NOTIFY_URL', label: 'Notify URL', type: 'url', scope: 'global', default: 'http://notify.local' }
   const OPTIONAL_NEW = makePlugin({ id: 'camera', config: [{ ...FREEZE_RECOVERY, required: false }, NOTIFY_URL] })
@@ -160,12 +177,6 @@ describe('the settings a newer version added', () => {
     const noDefault = makePlugin({ id: 'camera', config: [{ ...NOTIFY_URL, default: undefined }] })
 
     expect(shownKeysFor([{ pluginId: 'camera' }], [noDefault], { camera: {} })).toEqual({})
-  })
-
-  it('leaves out a setting the user cannot change', () => {
-    const fixed = makePlugin({ id: 'camera', config: [{ ...NOTIFY_URL, userEditable: false }] })
-
-    expect(shownKeysFor([{ pluginId: 'camera' }], [fixed], { camera: {} })).toEqual({})
   })
 
   it('names the new optional settings for the good news note, not the required ones', () => {

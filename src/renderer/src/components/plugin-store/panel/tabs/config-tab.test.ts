@@ -144,6 +144,17 @@ describe('usePanelConfigState when the printer does not say what it holds', () =
     await waitFor(() => expect(panel.result.current.newSettings).toEqual([KEY_FIELD]))
   })
 
+  it('does not ask a locked setting, which the printer may hold and which can then no longer change', async () => {
+    const lockedField: PluginConfigField = { key: 'SPOOLMAN_MODE', label: 'Mode', type: 'text', scope: 'global', required: true, userEditable: false }
+    const lockedPlugin = makePlugin({ id: 'spoolman', title: 'Spoolman', config: [SERVER_FIELD, KEY_FIELD, lockedField] })
+    installB3d({ store: { pluginConfig: vi.fn().mockResolvedValue(null) } })
+    const panel = renderHook(() => usePanelConfigState({
+      plugin: lockedPlugin, plugins: [lockedPlugin], installed: true, installedIds: ['spoolman'], savedVars: {}, printerId: 'printer-1',
+    }))
+
+    await waitFor(() => expect(panel.result.current.newSettings).toEqual([KEY_FIELD]))
+  })
+
   it('asks nothing extra while the answer is still on its way', () => {
     installB3d({ store: { pluginConfig: vi.fn().mockReturnValue(new Promise(() => {})) } })
 

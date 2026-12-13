@@ -10,6 +10,7 @@ import { makeT } from '../../../i18n'
 import { missingSettingMessage } from '../../../../../main/store/missing-setting'
 import { displacedRefusal, displacedMovesFailure } from '../../../data/ports/displaced-refusal'
 import { makePlugin } from '../../../test/fixtures'
+import type { ConfigTruthTier } from './config-truth'
 
 const en = makeT('en')
 
@@ -165,5 +166,30 @@ describe('PluginConfigSection secret settings', () => {
     setup(<PluginConfigSection fields={[secretToggle]} current={{ USE_TLS: 'true' }} installed printerId="printer-1" pluginId="notify" />)
 
     expect(screen.queryByText('\u2022'.repeat(8))).toBeNull()
+  })
+})
+
+// A setting its plugin locks was never asked for, so the printer refused the install for a required
+// one. The lock now holds only once the printer has a value for it.
+describe('a locked setting', () => {
+  const lockedField: PluginConfigField = { key: 'MODE', label: 'Mode', type: 'text', scope: 'global', required: true, userEditable: false }
+
+  function rowFor(current: Record<string, string>, tier: ConfigTruthTier): HTMLButtonElement {
+    var { container } = setup(<PluginConfigSection fields={[lockedField]} current={current} tier={tier} installed printerId="printer-1" pluginId="locked-plugin" />)
+
+    return container.querySelector('.config-value') as HTMLButtonElement
+  }
+
+  it('cannot be changed once the printer holds a value for it', () => {
+    expect(rowFor({ MODE: 'fast' }, 'live')).toBeDisabled()
+  })
+
+  it('can be set while the printer says it holds no value for it', () => {
+    expect(rowFor({}, 'live')).toBeEnabled()
+  })
+
+  it('stays locked when only this computer can say what was sent', () => {
+    expect(rowFor({}, 'applied')).toBeDisabled()
+    expect(rowFor({}, 'unknown')).toBeDisabled()
   })
 })

@@ -53,9 +53,9 @@ describe('pluginsWithSettings', () => {
     expect(pluginsWithSettings([optional])).toEqual([optional])
   })
 
-  it('keeps a plugin with no setting the user may set on the direct path', () => {
+  it('asks for a locked setting too, which the plugin locks only once the printer holds it', () => {
     const fixed = makePlugin({ id: 'fixed', config: [{ key: 'MODE', label: 'Mode', type: 'text', scope: 'global', userEditable: false }] })
-    expect(pluginsWithSettings([fixed])).toEqual([])
+    expect(pluginsWithSettings([fixed])).toEqual([fixed])
   })
 })
 
@@ -97,13 +97,13 @@ describe('initialBatchValues', () => {
 })
 
 describe('capturedFields', () => {
-  it('uses the fields an update shows when given, every setting the user may set otherwise', () => {
+  it('uses the fields an update shows when given, every setting otherwise, a locked one too', () => {
     const optional = { key: 'OPT', label: 'Opt', type: 'text' as const, scope: 'global' as const }
     const required = { ...optional, key: 'REQ', required: true }
     const fixed = { ...optional, key: 'FIXED', userEditable: false }
     const plugin = makePlugin({ id: 'leaf', config: [required, optional, fixed] })
 
-    expect(capturedFields(plugin).map((field) => field.key)).toEqual(['REQ', 'OPT'])
+    expect(capturedFields(plugin).map((field) => field.key)).toEqual(['REQ', 'OPT', 'FIXED'])
     expect(capturedFields(plugin, { leaf: [optional] }).map((field) => field.key)).toEqual(['OPT'])
   })
 })

@@ -14,8 +14,8 @@ const NOTE_FIELD: PluginConfigField = { key: 'NOTE', label: 'Note', type: 'text'
 const FIXED_FIELD: PluginConfigField = { key: 'MODE', label: 'Mode', type: 'text', scope: 'global', userEditable: false }
 
 describe('the settings the user has not seen', () => {
-  it('counts every setting the user can set on a fresh install', () => {
-    expect(unseenSettings([HOST_FIELD, TOKEN_FIELD, FIXED_FIELD], false)).toEqual([HOST_FIELD, TOKEN_FIELD])
+  it('counts every setting on a fresh install, a locked one too', () => {
+    expect(unseenSettings([HOST_FIELD, TOKEN_FIELD, FIXED_FIELD], false)).toEqual([HOST_FIELD, TOKEN_FIELD, FIXED_FIELD])
   })
 
   it('counts only the settings the last install did not send on an installed plugin', () => {

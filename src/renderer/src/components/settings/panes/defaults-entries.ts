@@ -26,9 +26,7 @@ type InstalledPluginSource = Pick<Printer, 'installedVersions'>
 
 export function editableDefaults(plugins: Plugin[]): DefaultsEntry[] {
   return plugins.flatMap((plugin) =>
-    (plugin.config ?? [])
-      .filter((field) => field.userEditable !== false)
-      .map((field) => ({ plugin, field })),
+    (plugin.config ?? []).map((field) => ({ plugin, field })),
   )
 }
 

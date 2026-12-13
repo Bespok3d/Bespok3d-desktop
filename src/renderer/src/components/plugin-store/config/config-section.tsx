@@ -20,6 +20,7 @@ import { useAsyncAction } from '../../common/hooks/useAsyncAction'
 import { FieldInput } from './field-input'
 import { ScopeControl } from './scope-control'
 import { useReportedDraft } from './use-reported-draft'
+import { settingLocked } from './values'
 import type { ConfigTruthTier } from './config-truth'
 
 // The two port roles as buttons: each only sets the port the field shows, so the printer is written
@@ -59,14 +60,14 @@ function shownValue(t: TFunction, field: PluginConfigField, value: string, empty
   return value
 }
 
-function ConfigRow({ field, value, formValues, emptyLabel, editing, scope, scopeDisabledChoice, onEdit, onChange, onScopeChange, portClaim }: {
-  field: PluginConfigField; value: string; formValues: Record<string, string>; emptyLabel: string; editing: boolean
+function ConfigRow({ field, value, formValues, emptyLabel, editing, locked, scope, scopeDisabledChoice, onEdit, onChange, onScopeChange, portClaim }: {
+  field: PluginConfigField; value: string; formValues: Record<string, string>; emptyLabel: string; editing: boolean; locked: boolean
   scope?: ScopeChoice; scopeDisabledChoice?: ScopeChoice
   onEdit: () => void; onChange: (next: string) => void
   onScopeChange?: ScopeFlipHandler; portClaim?: PortClaim
 }) {
   const { t } = useI18n()
-  const canEdit = field.userEditable !== false
+  const canEdit = !locked
   const isPort = field.type === 'http-port'
 
   return (
@@ -207,6 +208,7 @@ export function PluginConfigSection({ fields, current, tier, appliedAt, installe
             formValues={shown}
             emptyLabel={emptyLabel}
             editing={editing}
+            locked={settingLocked(field, installed, tier === 'live' ? current : undefined)}
             scope={scopes?.[field.key] ?? field.scope}
             scopeDisabledChoice={printerInContext ? undefined : 'printer'}
             onEdit={startEditing}

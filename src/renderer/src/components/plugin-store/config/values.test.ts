@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
 import type { PluginConfigField } from '../../../data/types'
-import { askableSettings, configComplete, initialConfigValues, missingRequiredFields, newOptionalSettings, userGivenValues } from './values'
+import { configComplete, initialConfigValues, missingRequiredFields, newOptionalSettings, settingLocked, userGivenValues } from './values'
 
 // A manifest is JSON and the printer reports its saved vars as JSON, so a `number` field's default
 // and its reported value both arrive as a real number however the declared string type reads. These
@@ -68,12 +68,27 @@ describe('the settings an install shows', () => {
   const withDefault: PluginConfigField = { key: 'PORT', label: 'Port', type: 'number', scope: 'global', default: '7912' }
   const fixed: PluginConfigField = { key: 'MODE', label: 'Mode', type: 'text', scope: 'global', userEditable: false }
 
-  it('shows every setting the user may set, a defaulted one too, never a fixed one', () => {
-    expect(askableSettings([required, withDefault, fixed])).toEqual([required, withDefault])
+  // A locked setting is locked only once the printer holds a value: before that the form must ask for
+  // it, or the printer refuses a required one it was never given.
+  it('asks for a locked setting on a fresh install', () => {
+    expect(settingLocked(fixed, false, undefined)).toBe(false)
   })
 
-  it('shows nothing for a plugin without settings', () => {
-    expect(askableSettings(undefined)).toEqual([])
+  it('asks for a locked setting the printer says it holds no value for, a blank one too', () => {
+    expect(settingLocked(fixed, true, {})).toBe(false)
+    expect(settingLocked(fixed, true, { MODE: '  ' })).toBe(false)
+  })
+
+  it('locks a locked setting the printer holds a value for', () => {
+    expect(settingLocked(fixed, true, { MODE: 'fast' })).toBe(true)
+  })
+
+  it('keeps a locked setting locked when the printer cannot say what it holds', () => {
+    expect(settingLocked(fixed, true, undefined)).toBe(true)
+  })
+
+  it('never locks a setting its plugin does not lock', () => {
+    expect(settingLocked(required, true, { SERVER: 'spoolman.local' })).toBe(false)
   })
 
   it('names as new options only the settings an update does not require', () => {

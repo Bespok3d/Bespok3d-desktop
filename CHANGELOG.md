@@ -67,6 +67,9 @@ can try again.
 - The step where an update puts the installed version back up is now recognised by a fixed name the
   printer sends, not by its English text. A printer daemon older than 0.16.0 shows it as restarting
   the services.
+- A setting its plugin locks is now asked for when you install the plugin, and locked only once the
+  printer holds a value for it. Before, the form hid it and the printer refused the install when the
+  plugin needed it. Its saved value now shows in Settings with the other plugin defaults.
 
 ### Plugins that run as root say so
 

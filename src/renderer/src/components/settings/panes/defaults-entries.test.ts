@@ -26,11 +26,13 @@ const FLUIDD = makePlugin({
 const CATALOG = [SPOOLMAN, FLUIDD]
 
 describe('editableDefaults', () => {
-  it('lists every user-editable field in catalog order and skips locked ones', () => {
+  // An install form asks for a locked setting and saves what was typed, so its saved value is listed
+  // here too, where the user can see and change it.
+  it('lists every field in catalog order, a locked one too', () => {
     const lockedField = { ...textField('SPOOLMAN_MODE', 'Mode'), userEditable: false }
     const withLocked = makePlugin({ ...SPOOLMAN, config: [...(SPOOLMAN.config ?? []), lockedField] })
     const entries = editableDefaults([withLocked, FLUIDD])
-    expect(entries.map((entry) => entry.field.key)).toEqual(['SPOOLMAN_SERVER', 'SPOOLMAN_LOCATION', 'FLUIDD_PORT'])
+    expect(entries.map((entry) => entry.field.key)).toEqual(['SPOOLMAN_SERVER', 'SPOOLMAN_LOCATION', 'SPOOLMAN_MODE', 'FLUIDD_PORT'])
   })
 })
 
