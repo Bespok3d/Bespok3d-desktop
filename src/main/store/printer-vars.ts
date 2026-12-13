@@ -20,22 +20,23 @@ function settingsUnread(pluginId: string, failure: unknown): never {
   throw new Error(printerSettingsUnreadMessage(pluginId, errorMessage(failure)), { cause: failure })
 }
 
-// A printer whose service is restarting, or that failed once, answers a moment later, so a passing
-// failure is asked again a few times before the plugin is refused for it.
-const SETTINGS_READ_ATTEMPTS = 3
-const SETTINGS_READ_RETRY_MS = 2000
+// The daemon refuses or resets connections while it restarts, and that restart takes seconds, so a
+// read that fails that way is asked again every DAEMON_RESTART_POLL_MS until the daemon answers or
+// DAEMON_RESTART_TIMEOUT_MS has passed, which is ample for the daemon to start again.
+const DAEMON_RESTART_TIMEOUT_MS = 30_000
+const DAEMON_RESTART_POLL_MS = 2000
 
-// The printer fills every setting a plugin arrives without with the manifest's default, so a plugin sent
-// without the values the printer keeps would replace the user's saved settings. A printer that will not
+// The daemon fills every setting a plugin arrives without with the manifest's default, so a plugin sent
+// without the values the daemon keeps would replace the user's saved settings. A daemon that will not
 // say what it keeps stops the plugin here, where the user sees why, instead.
-async function printerVarsOf(record: PrinterRecord, pluginId: string, attempt = 1): Promise<PluginVars> {
+async function printerVarsOf(record: PrinterRecord, pluginId: string, giveUpAt = Date.now() + DAEMON_RESTART_TIMEOUT_MS): Promise<PluginVars> {
   try {
     return (await fetchPluginConfig(record, pluginId, DAEMON_QUERY_TIMEOUT_MS)) ?? {}
   } catch (failure) {
-    if (!printerMayAnswerLater(failure) || attempt >= SETTINGS_READ_ATTEMPTS) return settingsUnread(pluginId, failure)
-    await sleep(SETTINGS_READ_RETRY_MS * attempt)
+    if (!printerMayAnswerLater(failure) || Date.now() + DAEMON_RESTART_POLL_MS > giveUpAt) return settingsUnread(pluginId, failure)
+    await sleep(DAEMON_RESTART_POLL_MS)
 
-    return printerVarsOf(record, pluginId, attempt + 1)
+    return printerVarsOf(record, pluginId, giveUpAt)
   }
 }
 

@@ -55,14 +55,30 @@ describe('a printer that hiccups while it is asked for the settings it keeps', (
 })
 
 describe('a printer that keeps failing to say the settings it keeps', () => {
-  it('refuses the plugin and says why after a few tries', async () => {
+  it('refuses the plugin and says why once the daemon has stayed down for 30 seconds', async () => {
     vi.mocked(fetchPluginConfig).mockRejectedValue(SERVICE_RESTARTING)
+    const startedAt = Date.now()
 
     const refused = expect(cameraWithPrinterVars()).rejects.toThrow(printerSettingsUnreadMessage('camera', SERVICE_RESTARTING.message))
     await vi.runAllTimersAsync()
 
     await refused
-    expect(fetchPluginConfig).toHaveBeenCalledTimes(3)
+    expect(Date.now() - startedAt).toBe(30_000)
+    expect(fetchPluginConfig).toHaveBeenCalledTimes(16)
+  })
+
+  it('still sends the saved settings when the daemon takes 20 seconds to restart', async () => {
+    const restartBeganAt = Date.now()
+    vi.mocked(fetchPluginConfig).mockImplementation(async () => {
+      if (Date.now() - restartBeganAt < 20_000) throw SERVICE_RESTARTING
+
+      return SAVED
+    })
+
+    const request = cameraWithPrinterVars()
+    await vi.runAllTimersAsync()
+
+    expect((await request).vars).toEqual(SAVED)
   })
 
   it('refuses the plugin at once when the printer stays silent, having already waited it out', async () => {
