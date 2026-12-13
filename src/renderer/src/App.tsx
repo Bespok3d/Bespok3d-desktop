@@ -21,6 +21,8 @@ import { usePaneSelection } from './app/pane-selection'
 import { usePluginVars } from './app/plugin-vars'
 import { useMenuOpensSettings } from './app/menu-settings'
 import { printerKeyFor } from './data/plugin-vars'
+import { useAppAutoUpdate } from './components/auto-update/useAppAutoUpdate'
+import { PrintStateWatcher } from './components/auto-update/PrintStateWatcher'
 import { AppModals } from './app/AppModals'
 import { InstallGateContext } from './hooks/installGate'
 import { AddressCheckPrinterContext } from './components/plugin-store/config/address-check-printer'
@@ -49,6 +51,7 @@ function AppShell() {
   const actions = useAppCallbacks(printers, setPrinters, setSelectedId, setDiscovered, handleRemovePrinter)
   const selectedPrinter = printers.find((printer) => printer.id === selectedId) ?? null
   const pluginVars = usePluginVars(printers)
+  const { autoUpdateOutcomes, reportPrintState } = useAppAutoUpdate({ printers, setPrinters, savedVarsOf: pluginVars.viewFor, appBusy: actions.updatingAll || actions.installingBatch || actions.uninstallingBatch || actions.installGate.step !== 'idle' })
   const selectedPrinterKey = selectedPrinter ? printerKeyFor(selectedPrinter) : undefined
   const savedPluginVars = pluginVars.viewFor(selectedPrinterKey)
   useB3dDeepLinks({ printers, openPlugin: openPluginPage, openRepos: () => { setSettingsPane('repos'); setSettingsOpen(true) }, selectPrinter: setSelectedId })
@@ -62,6 +65,7 @@ function AppShell() {
   return (
     <I18nProvider value={i18n}>
       <InstallGateContext.Provider value={actions.installGate.beforeInstall}><AddressCheckPrinterContext.Provider value={managedPrinterId(selectedPrinter)}>
+      {printers.map((printer) => <PrintStateWatcher key={printer.id} printer={printer} onStatus={reportPrintState} />)}
       <LocalDropZone selectedPrinter={selectedPrinter} onInstall={openPluginPage} />
       <div className="app" data-theme={resolved} data-platform={window.b3d.platform}>
         <Header
@@ -71,7 +75,7 @@ function AppShell() {
           onOpenSettingsPane={(pane) => { setSettingsPane(pane); setSettingsOpen(true) }}
           onOpenPlugin={openPluginPage}
           installedVersions={selectedPrinter?.installedVersions ?? {}}
-          installedSources={selectedPrinter?.installedSources ?? {}} installedFingerprints={selectedPrinter?.installedFingerprints}
+          installedSources={selectedPrinter?.installedSources ?? {}} installedFingerprints={selectedPrinter?.installedFingerprints} autoUpdateOutcomes={autoUpdateOutcomes}
           printers={printers} selectedId={selectedId} adapterIcons={adapterIcons} adapterTitles={adapterTitles} adapterJinniOffers={jinniOffers} savedPluginVars={savedPluginVars} onSelect={setSelectedId}
           onAddPrinter={actions.openAdd} onUpdateDaemon={actions.handleUpdateDaemon} onUpdateJinni={actions.handleUpdateJinni} onUpdateAll={actions.handleUpdateAll}
           installingCount={0} empty={printers.length === 0}
