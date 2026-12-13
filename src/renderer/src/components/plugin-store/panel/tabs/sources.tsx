@@ -10,6 +10,7 @@ import { IconTrash } from '../../../../design-system/icons'
 import { Button } from '../../../common/Button'
 import { TrustPill } from '../../../common/badges/TrustPill'
 import { ChannelPill } from '../../../common/badges/ChannelPill'
+import { LocalBadge } from '../../../common/badges/LocalBadge'
 
 export { ChannelSelector } from './channel-selector'
 
@@ -82,7 +83,7 @@ function SourceItemRow({ source, selected, isInstalled, shownVersion, shownSwVer
       {stat.publishedAt && <span className="source-date">{stat.publishedAt}</span>}
       {stat.downloadCount != null && <span className="source-date">{t('store.downloads', { count: stat.downloadCount })}</span>}
       <TrustPill trust={source.trust} />
-      {source.local && <span className="local-badge">{t('store.local_source')}</span>}
+      {source.local && <LocalBadge />}
       {isInstalled && <span className="source-installed">{t('store.source_installed')}</span>}
     </button>
   )

@@ -6,6 +6,7 @@ import type { InstalledOnPrinter } from '../../data/channels/updates'
 import { useI18n } from '../../i18n/context'
 import { Button } from '../common/Button'
 import { ConfirmActionDialog } from '../common/overlay/ConfirmActionDialog'
+import { LocalBadge } from '../common/badges/LocalBadge'
 import { SourcesSection, sourceKey } from '../plugin-store/panel/tabs/sources'
 import type { UpdateConfirmRow, ReplacedRow } from './rows'
 import { replacedSentenceKey } from './rows'
@@ -66,7 +67,7 @@ export function UpdateConfirmDialog({ specs, replaced = [], plugins, installed, 
         <div className="update-confirm-line">
           <span className="update-confirm-name">{row.name}</span>
           <span className="card-version">{t('store.update_confirm.versions', { from: row.fromVersion, to: row.toVersion })}</span>
-          {row.source?.local && <span className="local-badge">{t('store.local_source')}</span>}
+          {row.source?.local && <LocalBadge />}
           <Button variant="ghost" size="sm" onClick={() => setOpenFor(open ? undefined : row.pluginId)}>
             {t('store.update_confirm.other_versions')}
           </Button>

@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ReactNode } from 'react'
 import { useI18n } from '../../../i18n/context'
 import cx from '../../../utils/cx'
 import type { TrustTier, ReleaseChannel } from '../../../data/types'
 import { BUNDLED_CATEGORIES, CHANNELS } from '../../../data/catalog/bundled'
 import { CAT_CLASS } from './PluginCard'
+import { ChannelMark } from '../../common/badges/ChannelMark'
 import { selectFacet, toggleFacet } from './filters'
 import type { StatusFacet } from './filters'
 
@@ -25,27 +27,23 @@ export interface FacetState {
 }
 
 // One chip group in the filter shoulder; the caller's onToggle decides multi- vs single-select (status
-// is single, the rest multi). An empty selection means "no constraint", so there is no "All" chip. dot
-// returns an optional swatch class (trust/category colour cue).
-function FacetGroup<Selectable extends string>({ title, options, selected, label, dot, onToggle }: {
+// is single, the rest multi). An empty selection means "no constraint", so there is no "All" chip. mark
+// draws an optional leading cue (the channel mark, the category swatch); trust has none, it is not a colour.
+function FacetGroup<Selectable extends string>({ title, options, selected, label, mark, onToggle }: {
   title: string; options: Selectable[]; selected: Selectable[]
-  label: (option: Selectable) => string; dot?: (option: Selectable) => string
+  label: (option: Selectable) => string; mark?: (option: Selectable) => ReactNode
   onToggle: (option: Selectable) => void
 }) {
   return (
     <div className="shoulder-group">
       <div className="shoulder-group-title">{title}</div>
       <div className="filter-group">
-        {options.map((option) => {
-          const dotClass = dot?.(option)
-
-          return (
-            <button key={option} className={cx('filter-chip', selected.includes(option) && 'active')} onClick={() => onToggle(option)}>
-              {dotClass && <span className={dotClass} />}
-              {label(option)}
-            </button>
-          )
-        })}
+        {options.map((option) => (
+          <button key={option} className={cx('filter-chip', selected.includes(option) && 'active')} onClick={() => onToggle(option)}>
+            {mark?.(option)}
+            {label(option)}
+          </button>
+        ))}
       </div>
     </div>
   )
@@ -59,10 +57,10 @@ export function FilterShoulder({ open, channels, categories, trusts, statuses, p
   return (
     <div className={cx('filter-shoulder', open && 'open')} aria-hidden={!open}>
       <div className="filter-shoulder-inner">
-        <FacetGroup title={t('filter.group_channels')} options={CHANNEL_IDS} selected={channels} label={(id) => t(`chan.${id}`)} onToggle={(id) => setChannels(toggleFacet(channels, id))} />
+        <FacetGroup title={t('filter.group_channels')} options={CHANNEL_IDS} selected={channels} label={(id) => t(`chan.${id}`)} mark={(id) => <ChannelMark channel={id} size="sm" />} onToggle={(id) => setChannels(toggleFacet(channels, id))} />
         <FacetGroup title={t('filter.group_status')} options={STATUS_FACETS} selected={statuses} label={(status) => t(STATUS_LABEL[status])} onToggle={(status) => setStatuses(selectFacet(statuses, status))} />
-        <FacetGroup title={t('filter.group_trust')} options={TRUST_TIERS} selected={trusts} label={(tier) => t(`trust.${tier}`)} dot={(tier) => cx('trust-dot', tier)} onToggle={(tier) => setTrusts(toggleFacet(trusts, tier))} />
-        <FacetGroup title={t('filter.group_categories')} options={CATEGORY_IDS} selected={categories} label={(id) => t(`cat.${id}`)} dot={(id) => cx('cat-dot', CAT_CLASS[id] ?? 'mac')} onToggle={(id) => setCategories(toggleFacet(categories, id))} />
+        <FacetGroup title={t('filter.group_trust')} options={TRUST_TIERS} selected={trusts} label={(tier) => t(`trust.${tier}`)} onToggle={(tier) => setTrusts(toggleFacet(trusts, tier))} />
+        <FacetGroup title={t('filter.group_categories')} options={CATEGORY_IDS} selected={categories} label={(id) => t(`cat.${id}`)} mark={(id) => <span className={cx('cat-dot', CAT_CLASS[id] ?? 'mac')} />} onToggle={(id) => setCategories(toggleFacet(categories, id))} />
         <div className="shoulder-group">
           <div className="shoulder-group-title">{t('filter.group_printer')}</div>
           <div className="filter-group">

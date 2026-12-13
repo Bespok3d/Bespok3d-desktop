@@ -28,7 +28,7 @@ export function MetadataSection({ draft }: { draft: WorkbenchDraft }) {
               <div className="card-icon fil"><IconSpool /></div>
               <div className="card-heading">
                 <div className="card-title">{draft.title}</div>
-                <div className="card-publisher"><span className="trust community"><IconShield size={11} /> {t('create.sec.you')}</span><span className="card-version">v{draft.version}</span></div>
+                <div className="card-publisher"><span className="trust-pill" data-trust="community"><IconShield size={11} /> {t('create.sec.you')}</span><span className="card-version">v{draft.version}</span></div>
               </div>
             </div>
             <p className="card-desc">{draft.tagline}</p>

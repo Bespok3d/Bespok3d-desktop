@@ -779,9 +779,6 @@
   padding-top: 11px;
   padding-bottom: 11px;
 }
-.repo-chan-row .chan-mark {
-  flex-shrink: 0;
-}
 .repo-chan-row .set-row-control {
   align-items: center;
   gap: var(--space-2);

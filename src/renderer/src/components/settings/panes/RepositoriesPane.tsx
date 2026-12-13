@@ -14,6 +14,7 @@ import type { Channel, ReleaseChannel } from '../../../data/types'
 import cx from '../../../utils/cx'
 import { RepositorySourceRow } from './source-row'
 import { useAsyncResource } from '../../common/hooks/useAsyncResource'
+import { ChannelMark } from '../../common/badges/ChannelMark'
 
 function useRepoSettings() {
   // primaryChannel is the stability CEILING; disabledChannels are explicit opt-outs within it.
@@ -54,11 +55,11 @@ function ChannelRow({ channel, primary, disabledChannels, t, onSetPrimary, onTog
 
   return (
     <div className={cx('set-row repo-chan-row', !withinCeiling && 'disabled')}>
-      <div className="chan-mark" data-tone={channel.tone}>{channel.short[0]}</div>
+      <ChannelMark channel={channel.id} size="lg" />
       <div className="set-row-text">
         <div className="set-row-label">
           {t(`chan.${channel.id}`)}
-          {isPrimary && <span className="chan-pill compact" data-tone={channel.tone}>{t('repos.primary')}</span>}
+          {isPrimary && <span className="pick-tag">{t('repos.primary')}</span>}
         </div>
         <div className="set-row-hint">{t(`chan.${channel.id}.desc`)}</div>
       </div>

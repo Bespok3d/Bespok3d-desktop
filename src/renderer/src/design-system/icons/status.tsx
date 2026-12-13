@@ -91,3 +91,16 @@ export function IconLock(props: IconProps) {
     </Icon>
   )
 }
+
+// The file mark of a .b3 package: a filled tile with "b3" cut out in the page background, so a version
+// that came from a file on this machine reads as a file, not as one more coloured label.
+export function IconB3File({ size = 12 }: { size?: number }) {
+  return (
+    <svg className="b3-mark" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor" />
+      <text x="12" y="16" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--bg-elev)" fontFamily="var(--font-sans)">
+        b3
+      </text>
+    </svg>
+  )
+}

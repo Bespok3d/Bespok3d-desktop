@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { TrustTier } from '../../../data/types'
 import { useI18n } from '../../../i18n/context'
-import cx from '../../../utils/cx'
 import { IconAlert, IconShield, IconShieldQ } from '../../../design-system/icons'
 
+// Trust is information, not a channel: one neutral grey for every tier, so colour stays the channel's
+// language alone. Only a signature that failed to match keeps the warning tone (styled on data-trust).
 interface TrustPillProps {
   trust: TrustTier
   // The shield glyph (cards + the panel head show it; the dense source/repository rows do not).
@@ -29,7 +30,7 @@ export function TrustPill({ trust, icon, full, title }: TrustPillProps) {
   const label = t(full ? `trust.${trust}.full` : `trust.${trust}`)
 
   return (
-    <span className={cx('trust', trust)} title={title}>
+    <span className="trust-pill" data-trust={trust} title={title}>
       {icon && <ShieldIcon size={11} />}{label}
     </span>
   )
