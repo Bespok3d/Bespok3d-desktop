@@ -22,6 +22,7 @@ tools/
   reference_baseline.json    the tool's memory: the accepted level of each metric + the god-file allowlist + tamper manifest
   detectors/
     gate-allow.mjs                  shared reader for the `gate-allow <metric>: <reason>` escape hatch (not a metric itself)
+    i18n-coverage.mjs               whether a component translates its prose, for i18n_components_zero_t (not a metric itself)
     cleanup-audit-css-detector.mjs  css_cross_file_dup, css_same_file_dup, css_collision_sites, css_important, css_dead_class
     cleanup-audit-metrics.mjs       i18n_components_zero_t, i18n_hardcoded_labels, inline_style
     file-size-scan.mjs              inline_button, multi_exported_component_tsx, and the god-file over-ceiling list
@@ -77,7 +78,7 @@ Thirteen metrics are held at **0 or a small list of individually justified excep
 | `css_collision_sites` | 0 | the same selector defined in conflicting places |
 | `css_important` | 0 | `!important` declarations |
 | `css_dead_class` | 0 | CSS classes no component references (dynamic classes are resolved, not flagged) |
-| `i18n_components_zero_t` | 0 | prose-rendering components that never call `t()` (text-free primitives are registered, not counted) |
+| `i18n_components_zero_t` | 0 | prose-rendering components that never call `t()` nor take `t` from `useI18n()` to hand to a text helper (text-free primitives are registered, not counted) |
 | `i18n_hardcoded_labels` | 0 | user-facing string literals that bypass i18n |
 | `inline_style` | 0 | static inline `style={{...}}` literals (computed styles are legitimate, not counted) |
 | `inline_button` | 0 | raw `<button class="...btn...">` instead of the Button primitive |

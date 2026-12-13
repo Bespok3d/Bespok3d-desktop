@@ -35,7 +35,7 @@ vi.mock('ws', () => ({
 vi.mock('../client', () => ({ makeAgent: vi.fn(() => ({})) }))
 
 import WebSocket from 'ws'
-import { watchInstallProgress, parseEvent, batchEventFrom, installPhaseMessage } from './install-progress'
+import { watchInstallProgress, parseEvent, batchEventFrom, phaseStepOf } from './install-progress'
 import { printerSaysItIsAtWork } from '../printer-at-work'
 import daemonContract from '@bespok3d/contract/fixtures/daemon-contract.json'
 import type { BatchProgressEvent } from './install-progress'
@@ -81,7 +81,7 @@ describe('the install-progress feed the daemon publishes', () => {
     expect(daemonContract.install_progress.map(rendererEventOf)).toEqual([
       { type: 'plan', ids: ['spoolman', 'zerotier'] },
       { type: 'plugin', pluginId: 'spoolman', index: 0, total: 2 },
-      { type: 'phase', label: 'Unpack package', ok: true },
+      { type: 'phase', step: { phaseId: 'extract', phaseLabel: 'Unpack package', ok: true } },
       { type: 'outcome', pluginId: 'spoolman', ok: true, skipped: false },
       { type: 'plugin', pluginId: 'zerotier', index: 1, total: 2 },
       { type: 'outcome', pluginId: 'zerotier', ok: false, skipped: true },
@@ -90,17 +90,24 @@ describe('the install-progress feed the daemon publishes', () => {
   })
 })
 
-describe('installPhaseMessage', () => {
-  it('uses the phase label when the phase is ok', () => {
-    expect(installPhaseMessage(okPhase('symlinks', 'Symlinks'))).toBe('Symlinks')
+// The window names the phase in the user's language, so the step carries the phase id and no English
+// sentence is built here.
+describe('phaseStepOf', () => {
+  it('names an ok phase by its id, with its printer label kept for a phase the app does not know', () => {
+    expect(phaseStepOf(okPhase('symlinks', 'Symlinks'))).toEqual({ phaseId: 'symlinks', phaseLabel: 'Symlinks', ok: true })
   })
 
-  it('surfaces the failing item output on a failed phase', () => {
+  it('carries the failing item output on a failed phase', () => {
     const phase: InstallLogPhase = {
       id: 'start', label: 'Start', ok: false,
       items: [{ label: 'restart klipper', ok: false, output: 'klipper did not come back' }],
     }
-    expect(installPhaseMessage(phase)).toBe('Start failed: klipper did not come back')
+    expect(phaseStepOf(phase)).toEqual({ phaseId: 'start', phaseLabel: 'Start', ok: false, output: 'klipper did not come back' })
+  })
+
+  it('carries no output when the failing item printed none', () => {
+    const phase: InstallLogPhase = { id: 'start', label: 'Start', ok: false, items: [{ label: 'restart klipper', ok: false, output: '' }] }
+    expect(phaseStepOf(phase)).toEqual({ phaseId: 'start', phaseLabel: 'Start', ok: false })
   })
 })
 

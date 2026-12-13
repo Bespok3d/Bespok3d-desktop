@@ -8,9 +8,8 @@ import type { PendingUpdate } from '../batch-ops/pending-update'
 import { withLeavingPluginSettings } from '../batch-ops/migrate-op'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { editedCapturedValues, initialBatchValues } from '../plugin-store/select/batch-install'
-import type { PrinterVars } from '../../../../main/store/vars-to-send'
-import { batchPlugins, knownPluginValues, newOptionalByPlugin, sentPluginValues, shownSettings, pluginsToAskThePrinter, planWithCapturedValues, planWithDependencySpecs } from './missing-values'
-import type { HeldPluginValues, KnownPluginValues, PrinterPluginValues, ShownSettings } from './missing-values'
+import { batchPlugins, heldValuesOf, knownPluginValues, newOptionalByPlugin, printerValuesOf, pluginsTheValuesStepMayAsk, sentPluginValues, shownSettings, pluginsToAskThePrinter, planWithCapturedValues, planWithDependencySpecs } from './missing-values'
+import type { KnownPluginValues, PrinterAnswer, PrinterAnswers, ShownSettings } from './missing-values'
 
 // An Update all the user confirmed, held while they give the values some of its plugins still need
 // and see the settings a newer version added.
@@ -24,32 +23,14 @@ export interface ValuesCapture {
   newOptional: ShownSettings
 }
 
-// The printer's answer as it came: its saved values, null from an older daemon with no answer for
-// this, or 'unreadable' when it would not answer.
-type PrinterAnswer = Record<string, string> | null | 'unreadable'
-
 function printerAnswerOf(printerId: string, pluginId: string): Promise<PrinterAnswer> {
   return window.b3d.store.pluginConfig(printerId, pluginId).catch((): PrinterAnswer => 'unreadable')
 }
 
-async function printerAnswersFor(printerId: string, pluginIds: string[]): Promise<Record<string, PrinterAnswer>> {
+async function printerAnswersFor(printerId: string, pluginIds: string[]): Promise<PrinterAnswers> {
   const answers = await Promise.all(pluginIds.map((pluginId) => printerAnswerOf(printerId, pluginId)))
 
   return Object.fromEntries(pluginIds.map((pluginId, position) => [pluginId, answers[position]]))
-}
-
-// Read the way main reads it when the batch goes out: a printer that does not answer gets no
-// defaults, so the user is asked for a required value instead of the printer refusing the plugin.
-function asPrinterVars(answer: PrinterAnswer): PrinterVars {
-  return answer ?? {}
-}
-
-function isHeldValues(entry: [string, PrinterAnswer]): entry is [string, Record<string, string>] {
-  return entry[1] !== null && entry[1] !== 'unreadable'
-}
-
-function heldValuesOf(answers: Record<string, PrinterAnswer>): HeldPluginValues {
-  return Object.fromEntries(Object.entries(answers).filter(isHeldValues))
 }
 
 // The leaving plugin's values go in before the step, so a setting it hands over is not asked again.
@@ -70,10 +51,10 @@ export async function valuesCaptureFor(pending: PendingUpdate, offeredPlan: Upda
   const specs = planSpecs(plan)
   const plugins = batchPlugins(specs, catalogPlugins)
   const answers = await printerAnswersFor(pending.printerId, pluginsToAskThePrinter(specs, plugins))
-  const printerValues: PrinterPluginValues = Object.fromEntries(Object.entries(answers).map(([pluginId, answer]) => [pluginId, asPrinterVars(answer)]))
+  const printerValues = printerValuesOf(answers)
   const known = knownPluginValues(specs, plugins, printerValues)
   const heldValues = heldValuesOf(answers)
-  const shown = shownSettings(plugins, sentPluginValues(specs, plugins, printerValues), heldValues)
+  const shown = shownSettings(pluginsTheValuesStepMayAsk(plugins, answers), sentPluginValues(specs, plugins, printerValues), heldValues)
 
   return { pending, plan, plugins: plugins.filter((plugin) => plugin.id in shown), known, shown, newOptional: newOptionalByPlugin(plugins, heldValues) }
 }

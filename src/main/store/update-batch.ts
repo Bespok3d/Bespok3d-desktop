@@ -27,8 +27,6 @@ import { capsOrFallback } from './record-sync'
 import { withoutFilesThePrinterHolds } from './partial-package'
 import { missingDependencyIds } from './missing-deps'
 import { specToSettle } from './batch-spec'
-import { withPrinterVars } from './printer-vars'
-import { catalogVariantOrNone } from './catalog-variant'
 import type { PackageOrigin } from './catalog-variant'
 import { reportEvent } from '../analytics'
 
@@ -111,13 +109,17 @@ async function resolveVerifiedPackage(
 }
 
 // Each package answers for itself and never for the batch: whatever this one turns out to be, the rest
-// are still installed. A refused package, or one that cannot be fetched, costs its own plugin only.
+// are still installed. A refused package, one that cannot be fetched, or one whose settings the printer
+// will not say costs its own plugin only.
 function settlePackage(
   catalog: readonly MergedEntry[],
-  spec: PluginUpdateSpec,
+  specById: Map<string, PluginUpdateSpec>,
+  pluginId: string,
   printer: PrinterAsItStands,
 ): Promise<VerifiedBatchPackage | UnsentPackage> {
-  return resolveVerifiedPackage(catalog, spec, printer).catch((error) => ({ pluginId: spec.pluginId, reason: refusalSentence(error) }))
+  return specToSettle(catalog, specById, pluginId, printer.record)
+    .then((spec) => resolveVerifiedPackage(catalog, spec, printer))
+    .catch((error) => ({ pluginId, reason: refusalSentence(error) }))
 }
 
 function isVerified(settled: VerifiedBatchPackage | UnsentPackage): settled is VerifiedBatchPackage {
@@ -172,9 +174,7 @@ async function settleBatch(catalog: readonly MergedEntry[], specs: PluginUpdateS
   const requests = requestsWithTheirDependencies(catalog, specs, printer.serving)
   const specById = new Map(requests.map((spec) => [spec.pluginId, spec]))
   const pluginIds = orderedBatchPluginIds(catalog, requests, printer.serving)
-  const settled = await Promise.all(
-    pluginIds.map((pluginId) => specToSettle(catalog, specById, pluginId, printer.record).then((spec) => settlePackage(catalog, spec, printer))),
-  )
+  const settled = await Promise.all(pluginIds.map((pluginId) => settlePackage(catalog, specById, pluginId, printer)))
   const leftOutIds = pluginsLeftOut(requests, new Set(settled.filter(isUnsent).map((item) => item.pluginId)))
   const stillSentIds = pluginsStillSent(requests, leftOutIds)
 
@@ -228,11 +228,10 @@ function guardedPoster(post: BatchPoster): BatchPoster {
 async function runStoreBatch(win: BrowserWindow, printerId: string, requested: PluginUpdateSpec[], post: BatchPoster): Promise<BatchResult> {
   const record = getManagedRecord(printerId)
   const catalog = (await loadCatalog()).plugins
-  const specs = await Promise.all(requested.map((spec) => withPrinterVars(record, spec, catalogVariantOrNone(catalog, spec.pluginId, originOf(spec)))))
   const printer = await printerAsItStands(record)
   // The ordered plan (deps first) is decided here; the renderer renders every row up front, then ticks
   // each as streamBatchProgress mirrors the daemon's live feed, so a batch is never an opaque spinner.
-  const { toSend, unsentRows } = await settleBatch(catalog, specs, printer)
+  const { toSend, unsentRows } = await settleBatch(catalog, requested, printer)
   recordPluginsNeverSent(printerId, unsentRows)
   if (toSend.length === 0) return batchResultWithUnsent(null, unsentRows)
   const packages = toSend.map((item) => item.archive)
@@ -246,15 +245,16 @@ async function runStoreBatch(win: BrowserWindow, printerId: string, requested: P
   // with a single install); fall back to the result's installed set if the capabilities fetch hiccups.
   // Provenance merges onto the freshly read record so a status ping that landed during the batch is kept.
   const parsed = await capsOrFallback(record, batchOkVersions(result, entryById))
-  // Applied vars are recorded for the user-picked specs only, keyed off the specs (not the resolved
-  // package list, which also carries auto-added deps sent with only the printer's values and defaults).
-  const varsBySpecId = new Map(specs.map((spec) => [spec.pluginId, spec.vars]))
+  // Applied vars are recorded for the user-picked plugins only, not for the deps the batch added, which
+  // were sent with only the printer's values and defaults.
+  const requestedIds = new Set(requested.map((spec) => spec.pluginId))
+  const appliedVarsByPluginId = new Map(toSend.filter((item) => requestedIds.has(item.archive.pluginId)).map((item) => [item.archive.pluginId, item.archive.vars]))
   const attemptedAt = Date.now()
   // Every plugin the printer could not install keeps its attempt, exactly as it would have installing
   // alone, while provenance is still fed the printer's rows only so a plugin left behind cannot reach it.
   updatePrinter(printerId, (current) => ({
     ...parsed,
-    ...recordBatchOutcome(current, result, { entryById, trustById }, attemptedAt, varsBySpecId),
+    ...recordBatchOutcome(current, result, { entryById, trustById }, attemptedAt, appliedVarsByPluginId),
     failedInstallLogs: failedLogsAfter(current, pluginsThatDidNotInstall(result.results, new Set(sentPluginIds)), pluginsThatInstalled(result.results), attemptedAt),
   }))
 

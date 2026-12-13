@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import { makeT } from '../i18n'
 import { appRefusalInUserWords } from './app-refusals'
+import { printerSettingsUnreadMessage } from '../../../main/store/settings-unread'
 
 const french = makeT('fr')
 const REFUSAL = 'the package served for "camera" is version 1.0.0, older than the listed 1.2.0, so it was not installed'
@@ -29,6 +30,12 @@ describe('appRefusalInUserWords', () => {
     const failure = 'Variable \'wifi_name\' allows only letters, numbers, spaces, and . , - : / _ @. Got: \'a;b\''
 
     expect(appRefusalInUserWords(french, failure)).toBe('L\'imprimante a refusé la valeur du réglage « wifi_name ». Utilisez seulement des lettres, des chiffres, des espaces et . , - : / _ @, puis réessayez.')
+  })
+
+  it('says a plugin stopped because the printer would not say its settings, over the timeout it quotes', () => {
+    const failure = `Error invoking remote method 'store:install': Error: ${printerSettingsUnreadMessage('camera', 'connect ETIMEDOUT 192.0.2.51:7130')}`
+
+    expect(appRefusalInUserWords(french, failure)).toBe(french('failure.printer_settings_unread', { plugin: 'camera' }))
   })
 
   it('leaves any other failure to the caller', () => {

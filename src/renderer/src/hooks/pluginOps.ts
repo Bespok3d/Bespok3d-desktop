@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState, useRef, type Dispatch, type SetStateAction } from 'react'
 import { useGatedInstall } from './installGate'
+import { useI18n } from '../i18n/context'
+import { liveStepText } from '../utils/live-step'
 import type { ReleaseChannel } from '../data/types'
+import type { LiveStep } from '../../../main/store/live-steps'
 
 type Phase = 'idle' | 'working' | 'error'
 
@@ -52,8 +55,8 @@ async function verifyOpCompleted(call: LastCall): Promise<string[] | null> {
 interface OpHandlers {
   setPhase: Dispatch<SetStateAction<Phase>>
   setErrorKind: Dispatch<SetStateAction<LastCall['op']>>
-  setStepLabel: Dispatch<SetStateAction<string>>
-  setSteps: Dispatch<SetStateAction<string[]>>
+  setCurrentStep: Dispatch<SetStateAction<LiveStep | null>>
+  setSteps: Dispatch<SetStateAction<LiveStep[]>>
   setErrorMsg: Dispatch<SetStateAction<string>>
   setLog: Dispatch<SetStateAction<InstallLog | null>>
   onDone: (ids: string[], pluginId: string, action: LastCall['op'], log?: InstallLog) => void
@@ -62,8 +65,8 @@ interface OpHandlers {
 function subscribeOpProgress(call: LastCall, handlers: OpHandlers): () => void {
   return window.b3d.store.onPluginProgress((progressEvent) => {
     if (progressEvent.pluginId !== call.pluginId) return
-    handlers.setStepLabel(progressEvent.message)
-    handlers.setSteps((prev) => [...prev, progressEvent.message])
+    handlers.setCurrentStep(progressEvent.step)
+    handlers.setSteps((prev) => [...prev, progressEvent.step])
   })
 }
 
@@ -81,7 +84,7 @@ async function handleOpFailure(call: LastCall, err: Error, handlers: OpHandlers)
 }
 
 function executeOp(call: LastCall, handlers: OpHandlers): void {
-  handlers.setPhase('working'); handlers.setStepLabel(''); handlers.setSteps([]); handlers.setErrorMsg('')
+  handlers.setPhase('working'); handlers.setCurrentStep(null); handlers.setSteps([]); handlers.setErrorMsg('')
   const unsub = subscribeOpProgress(call, handlers)
   function onFail(err: Error) { unsub(); void handleOpFailure(call, err, handlers) }
   if (call.op === 'install') {
@@ -101,17 +104,21 @@ export function usePluginOps(
 ): UsePluginOpsResult {
   const [phase, setPhase] = useState<Phase>('idle')
   const [errorKind, setErrorKind] = useState<LastCall['op']>('install')
-  const [stepLabel, setStepLabel] = useState('')
-  const [steps, setSteps] = useState<string[]>([])
+  const [currentStep, setCurrentStep] = useState<LiveStep | null>(null)
+  const [steps, setSteps] = useState<LiveStep[]>([])
   const [errorMsg, setErrorMsg] = useState('')
   const [log, setLog] = useState<InstallLog | null>(null)
   const lastCall = useRef<LastCall | null>(null)
   const gatedInstall = useGatedInstall()
-  const handlers: OpHandlers = { setPhase, setErrorKind, setStepLabel, setSteps, setErrorMsg, setLog, onDone }
+  const { t } = useI18n()
+  const handlers: OpHandlers = { setPhase, setErrorKind, setCurrentStep, setSteps, setErrorMsg, setLog, onDone }
   function runOp(call: LastCall) { lastCall.current = call; executeOp(call, handlers) }
 
   return {
-    phase, errorKind, stepLabel, steps, errorMsg, log,
+    phase, errorKind, errorMsg, log,
+    // Worded on every render, so a language change rewords the steps already shown.
+    stepLabel: currentStep ? liveStepText(t, currentStep) : '',
+    steps: steps.map((step) => liveStepText(t, step)),
     // Every single-plugin install goes through the install gate here, at the one seam it has, so no
     // caller can start one without the listing being offered first. A retry does not: it repeats a
     // call that already passed the gate.

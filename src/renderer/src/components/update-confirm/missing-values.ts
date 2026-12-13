@@ -8,7 +8,6 @@ import { configComplete, newOptionalSettings, unseenSettings } from '../plugin-s
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { varsToSend } from '../../../../main/store/vars-to-send'
 import { settingAsText } from '../../../../main/store/setting-as-text'
-import type { PrinterVars } from '../../../../main/store/vars-to-send'
 
 type PluginValues = Record<string, string>
 
@@ -16,7 +15,7 @@ type PluginValues = Record<string, string>
 export type KnownPluginValues = Record<string, PluginValues>
 
 // What the printer answered for each plugin it was asked about, by plugin id.
-export type PrinterPluginValues = Record<string, PrinterVars>
+export type PrinterPluginValues = Record<string, PluginValues>
 
 // What the printer said it holds for each plugin, by plugin id: only the plugins whose printer
 // answered with its saved values (not an older daemon with no answer, not one that would not answer).
@@ -24,6 +23,37 @@ export type HeldPluginValues = Record<string, PluginValues>
 
 // The settings the values step shows for each plugin of the batch, by plugin id.
 export type ShownSettings = Record<string, PluginConfigField[]>
+
+// The printer's answer as it came: its saved values, null from an older daemon with no answer for
+// this, or 'unreadable' when it would not answer.
+export type PrinterAnswer = Record<string, string> | null | 'unreadable'
+
+// The printer's answers, by plugin id.
+export type PrinterAnswers = Record<string, PrinterAnswer>
+
+function asPrinterVars(answer: PrinterAnswer): PluginValues {
+  return answer === null || answer === 'unreadable' ? {} : answer
+}
+
+// What the batch reads each answer as: a printer that gave no values holds none.
+export function printerValuesOf(answers: PrinterAnswers): PrinterPluginValues {
+  return Object.fromEntries(Object.entries(answers).map(([pluginId, answer]) => [pluginId, asPrinterVars(answer)]))
+}
+
+function isHeldValues(entry: [string, PrinterAnswer]): entry is [string, PluginValues] {
+  return entry[1] !== null && entry[1] !== 'unreadable'
+}
+
+export function heldValuesOf(answers: PrinterAnswers): HeldPluginValues {
+  return Object.fromEntries(Object.entries(answers).filter(isHeldValues))
+}
+
+// A plugin whose printer would not answer is not asked about: a value typed for it would either be
+// lost, as main leaves that plugin out and says why, or replace the settings the printer keeps, if it
+// answers main. Main reads it again when the batch goes out.
+export function pluginsTheValuesStepMayAsk(plugins: Plugin[], answers: PrinterAnswers): Plugin[] {
+  return plugins.filter((plugin) => answers[plugin.id] !== 'unreadable')
+}
 
 function lacksRequiredValue(plugin: Plugin, values: PluginValues): boolean {
   return !configComplete(plugin.config ?? [], values)
@@ -88,7 +118,7 @@ export function knownPluginValues(specs: PluginUpdateSpec[], plugins: Plugin[], 
 }
 
 // What main sends for each plugin of the batch, defaults included: only a required setting these leave
-// blank makes the printer refuse the install. A printer that did not answer gets no default from main.
+// blank makes the printer refuse the install.
 export function sentPluginValues(specs: PluginUpdateSpec[], plugins: Plugin[], printerValues: PrinterPluginValues): KnownPluginValues {
   return Object.fromEntries(plugins.map((plugin) => [
     plugin.id,

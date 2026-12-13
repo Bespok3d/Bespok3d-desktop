@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { BatchProgressEvent } from '../../../../main/daemon-client/feeds/install-progress'
+import type { BatchProgressEvent, PhaseStep } from '../../../../main/daemon-client/feeds/install-progress'
 
 // The id the daemon announces the shared deferred-restart step under (not a plugin); the reducer reads
 // it as "all plugins done, now restarting".
@@ -21,7 +21,7 @@ export interface BatchProgressState {
   skippedIds: string[]
   // The plugins whose turn the printer said had ended, so a row shows its final mark at once.
   turnEndedIds: string[]
-  phaseLabel: string | null
+  phaseStep: PhaseStep | null
   // Stays true once the services restart began, so the finished run still tells whether it had one.
   restarting: boolean
   done: boolean
@@ -35,20 +35,20 @@ type TurnOutcome = Extract<BatchProgressEvent, { type: 'outcome' }>
 // different printer are ignored (a stray feed from another op never corrupts the shown run).
 export function reduceBatchProgress(prev: BatchProgressState | null, printerId: string, event: BatchProgressEvent): BatchProgressState | null {
   if (event.type === 'plan') {
-    return { printerId, ids: event.ids, startedIds: [], current: null, failedIds: [], skippedIds: [], turnEndedIds: [], phaseLabel: null, restarting: false, done: false }
+    return { printerId, ids: event.ids, startedIds: [], current: null, failedIds: [], skippedIds: [], turnEndedIds: [], phaseStep: null, restarting: false, done: false }
   }
   if (!prev || prev.printerId !== printerId) return prev
   if (event.type === 'plugin') return reducePlugin(prev, event.pluginId)
-  if (event.type === 'phase') return { ...prev, phaseLabel: event.label, failedIds: markFailed(prev, event.ok) }
+  if (event.type === 'phase') return { ...prev, phaseStep: event.step, failedIds: markFailed(prev, event.step.ok) }
   if (event.type === 'outcome') return reduceOutcome(prev, event)
 
   return { ...prev, done: true }
 }
 
 function reducePlugin(prev: BatchProgressState, pluginId: string): BatchProgressState {
-  if (pluginId === SERVICES_STEP) return { ...prev, current: null, restarting: true, phaseLabel: null }
+  if (pluginId === SERVICES_STEP) return { ...prev, current: null, restarting: true, phaseStep: null }
 
-  return { ...prev, startedIds: [...prev.startedIds, pluginId], current: pluginId, phaseLabel: null }
+  return { ...prev, startedIds: [...prev.startedIds, pluginId], current: pluginId, phaseStep: null }
 }
 
 // A failed phase belongs to the plugin currently installing, so add it to the failed set; an ok phase

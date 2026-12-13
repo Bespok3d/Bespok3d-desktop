@@ -31,19 +31,19 @@ describe('reduceBatchProgress transitions', () => {
 })
 
 describe('reduceBatchProgress phases and restart', () => {
-  it('shows the current plugin phase label and clears it on the next plugin', () => {
+  it('shows the current plugin phase and clears it on the next plugin', () => {
     var state = plan(['a', 'b'])
     state = reduceBatchProgress(state, 'printer-1', { type: 'plugin', pluginId: 'a', index: 0, total: 2 })!
-    state = reduceBatchProgress(state, 'printer-1', { type: 'phase', label: 'Place config', ok: true })!
-    expect(state.phaseLabel).toBe('Place config')
+    state = reduceBatchProgress(state, 'printer-1', { type: 'phase', step: { phaseId: 'patches', phaseLabel: 'Place config', ok: true } })!
+    expect(state.phaseStep).toEqual({ phaseId: 'patches', phaseLabel: 'Place config', ok: true })
     state = reduceBatchProgress(state, 'printer-1', { type: 'plugin', pluginId: 'b', index: 1, total: 2 })!
-    expect(state.phaseLabel).toBeNull()
+    expect(state.phaseStep).toBeNull()
   })
 
   it('marks the installing plugin failed on a failed phase', () => {
     var state = plan(['a', 'b'])
     state = reduceBatchProgress(state, 'printer-1', { type: 'plugin', pluginId: 'a', index: 0, total: 2 })!
-    state = reduceBatchProgress(state, 'printer-1', { type: 'phase', label: 'Patch failed', ok: false })!
+    state = reduceBatchProgress(state, 'printer-1', { type: 'phase', step: { phaseId: 'patches', phaseLabel: 'Patch failed', ok: false } })!
     expect(rowStatus(state, 'a')).toBe('failed')
   })
 
@@ -71,7 +71,7 @@ describe('reduceBatchProgress when the printer works in another order than the l
   it('marks the plugin the printer is on failed, not the one at its position', () => {
     var state = plan(['a', 'b'])
     state = reduceBatchProgress(state, 'printer-1', { type: 'plugin', pluginId: 'b', index: 0, total: 2 })!
-    state = reduceBatchProgress(state, 'printer-1', { type: 'phase', label: 'Patch failed', ok: false })!
+    state = reduceBatchProgress(state, 'printer-1', { type: 'phase', step: { phaseId: 'patches', phaseLabel: 'Patch failed', ok: false } })!
     expect(state.failedIds).toEqual(['b'])
     expect(state.ids.map((pluginId) => rowStatus(state, pluginId))).toEqual(['pending', 'failed'])
   })
@@ -111,7 +111,7 @@ describe('reduceBatchProgress when the printer says how a turn ended', () => {
   it('lets the printer\'s word that a turn went well clear a phase that failed during it', () => {
     var state = plan(['camera'])
     state = reduceBatchProgress(state, 'printer-1', { type: 'plugin', pluginId: 'camera', index: 0, total: 1 })!
-    state = reduceBatchProgress(state, 'printer-1', { type: 'phase', label: 'Start service failed', ok: false })!
+    state = reduceBatchProgress(state, 'printer-1', { type: 'phase', step: { phaseId: 'patches', phaseLabel: 'Start service failed', ok: false } })!
     state = reduceBatchProgress(state, 'printer-1', { type: 'outcome', pluginId: 'camera', ok: true, skipped: false })!
     state = reduceBatchProgress(state, 'printer-1', { type: 'done', ok: true })!
     expect(rowStatus(state, 'camera')).toBe('done')
@@ -161,7 +161,7 @@ describe('completedCount when the printer says how a turn ended', () => {
   it('ticks and counts the plugin on its turn once the printer clears a failed phase, never counting back', () => {
     var state = plan(['camera', 'spoolman'])
     state = reduceBatchProgress(state, 'printer-1', { type: 'plugin', pluginId: 'camera', index: 0, total: 2 })!
-    state = reduceBatchProgress(state, 'printer-1', { type: 'phase', label: 'Start service failed', ok: false })!
+    state = reduceBatchProgress(state, 'printer-1', { type: 'phase', step: { phaseId: 'patches', phaseLabel: 'Start service failed', ok: false } })!
     const countAfterTheFailedPhase = completedCount(state)
     state = reduceBatchProgress(state, 'printer-1', { type: 'outcome', pluginId: 'camera', ok: true, skipped: false })!
     expect([countAfterTheFailedPhase, rowStatus(state, 'camera'), completedCount(state)]).toEqual([1, 'done', 2])

@@ -25,8 +25,4 @@ describe('varsToSend', () => {
 
     expect(varsToSend({ PORT: '8080' }, { CAMERA_FREEZE_RECOVERY: 'false' }, defaults)).toEqual({ PORT: '8080', CAMERA_FREEZE_RECOVERY: 'false' })
   })
-
-  it('sends no defaults to a printer that would not answer', () => {
-    expect(varsToSend({ PORT: '8080' }, 'unreadable', { CAMERA_FREEZE_RECOVERY: 'true' })).toEqual({ PORT: '8080' })
-  })
 })

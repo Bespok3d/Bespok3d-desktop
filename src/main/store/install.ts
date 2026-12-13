@@ -18,9 +18,9 @@ import { verifiedPackageTrustOrDiscard } from './package-check'
 import { assertManifestFitsPrinter, assertSentBuildFitsPrinter, sentManifestOrDiscard } from './sent-build-floors'
 import { withoutFilesThePrinterHolds } from './partial-package'
 import { DependencyDidNotInstall, failedLogsAfter, ownFailure, refusedAttempt, whyItDidNotInstall } from './failed-installs'
-import { watchInstallProgress, installPhaseMessage } from '../daemon-client/feeds/install-progress'
+import { watchInstallProgress } from '../daemon-client/feeds/install-progress'
 import { daemonGuardMessage, readableDaemonFailure } from '../daemon-client/guard'
-import { sendProgress, sendUpload } from './progress'
+import { sendAppStep, sendPhaseStep, sendUpload } from './progress'
 import { capsAfterInstall, capsOrFallback, recordAppliedVars } from './record-sync'
 import { withPrinterVars } from './printer-vars'
 import { reportEvent } from '../analytics'
@@ -70,14 +70,25 @@ async function verifiedDependencyUpload(record: PrinterRecord, depEntry: MergedE
   return withoutFilesThePrinterHolds(record, depEntry.name, depArchive)
 }
 
-// A dependency carries the settings the printer holds for it and the defaults it declares, the way the
-// plugin the user picked does. Sent bare, a dependency refused for a missing value was refused the same
+// A dependency with the settings the printer holds for it and the defaults it declares, the way the
+// plugin the user picked goes. Sent bare, a dependency refused for a missing value was refused the same
 // way on every retry.
-async function installDependency(record: PrinterRecord, depUpload: Buffer, depEntry: MergedEntry): Promise<InstallLog> {
-  const dependencyRequest: { pluginId: string; vars?: Record<string, string> } = { pluginId: depEntry.name }
-  const { vars } = await withPrinterVars(record, dependencyRequest, depEntry)
+interface DependencyToInstall {
+  depEntry: MergedEntry
+  vars?: Record<string, string>
+}
 
-  return installPlugin(record, depUpload, depEntry.name, vars)
+// Every dependency's settings are read before the first one goes on: a read that failed part way
+// through the installs would leave the owner a half install for a plugin that never arrived.
+function withDependencySettings(record: PrinterRecord, depEntries: readonly MergedEntry[]): Promise<DependencyToInstall[]> {
+  return Promise.all(depEntries.map((depEntry) => dependencySettings(record, depEntry)))
+}
+
+async function dependencySettings(record: PrinterRecord, depEntry: MergedEntry): Promise<DependencyToInstall> {
+  const dependencyRequest: { pluginId: string; vars?: Record<string, string> } = { pluginId: depEntry.name }
+  const { vars } = await withPrinterVars(record, dependencyRequest, depEntry).catch((error) => dependencyDidNotInstall(record.id, depEntry.name, error))
+
+  return { depEntry, vars }
 }
 
 // Deps install one at a time, in order (a dependency must be on the printer before the plugin that
@@ -86,19 +97,20 @@ async function installDepsInOrder(
   win: BrowserWindow,
   record: PrinterRecord,
   pluginId: string,
-  remaining: readonly MergedEntry[],
+  remaining: readonly DependencyToInstall[],
 ): Promise<void> {
-  const [depEntry, ...rest] = remaining
-  if (depEntry === undefined) return
+  const [dependency, ...rest] = remaining
+  if (dependency === undefined) return
 
+  const { depEntry, vars } = dependency
   const depId = depEntry.name
-  sendProgress(win, record.id, pluginId, `Installing dependency ${depId}…`)
+  sendAppStep(win, record.id, pluginId, 'installing_dependency', { dependency: depId })
   // A dependency is a package like any other and reaches the printer the same way, so it faces the
   // same verification. Its derived tier is not recorded: provenance is tracked for what the user chose
   // to install, and a refusal here aborts the whole install before anything of the plugin itself lands.
   // Its download is part of that attempt: a dependency that could not be fetched did not install either.
   await verifiedDependencyUpload(record, depEntry)
-    .then((depUpload) => installDependency(record, depUpload, depEntry))
+    .then((depUpload) => installPlugin(record, depUpload, depId, vars))
     .catch((error) => dependencyDidNotInstall(record.id, depId, error))
 
   return installDepsInOrder(win, record, pluginId, rest)
@@ -148,7 +160,7 @@ async function sendPackageOnce(
   const packageTrust = await verifiedPackageTrustOrDiscard(b3Data, entry)
   const upload = await withoutFilesThePrinterHolds(record, pluginId, b3Data)
   const closeProgress = await watchInstallProgress(record, (event) => {
-    if (event.type === 'phase' && event.phase) sendProgress(win, record.id, pluginId, installPhaseMessage(event.phase))
+    if (event.type === 'phase' && event.phase) sendPhaseStep(win, record.id, pluginId, event.phase)
   })
   const log: InstallLog = await installPlugin(record, upload, pluginId, vars, (sent, total) => sendUpload(win, record.id, sent, total)).finally(closeProgress)
 
@@ -220,12 +232,15 @@ async function runStoreInstall(
   // printer misses is refused here, so the Update button on that card cannot hand a printer a daemon
   // that will then refuse to be driven by the adapter already on it.
   await assertSentBuildFitsPrinter(record, entry, await resolveArchiveBytes(entry))
-  const depEntries = await checkedDependencies(record, catalog, channel, missingDeps)
-  await installDepsInOrder(win, record, pluginId, depEntries)
-  sendProgress(win, printerId, pluginId, 'Sending to printer…')
+  // Read before any dependency goes on, so a printer that will not say what it keeps leaves nothing
+  // behind. The plugin's own read goes first: a printer that answers nothing is refused for the plugin
+  // the user picked, and no dependency he never chose is filed as failed.
   const { vars: sentVars } = await withPrinterVars(record, { pluginId, vars }, entry)
+  const dependencies = await withDependencySettings(record, await checkedDependencies(record, catalog, channel, missingDeps))
+  await installDepsInOrder(win, record, pluginId, dependencies)
+  sendAppStep(win, printerId, pluginId, 'sending')
   const { log, packageTrust } = await sendPackage(win, record, entry, pluginId, sentVars)
-  sendProgress(win, printerId, pluginId, 'Updating plugin list…')
+  sendAppStep(win, printerId, pluginId, 'updating_list')
   // The install succeeded on the device, so its source/channel provenance is now true regardless of
   // whether the follow-up capabilities fetch works. Record it independently: a transient post-install
   // fetch failure (a service the plugin restarted is still settling) must never strand the plugin as

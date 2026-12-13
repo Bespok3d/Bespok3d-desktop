@@ -4,6 +4,7 @@ import { missingSettingBatchReason } from '@bespok3d/contract'
 import { describe, it, expect } from 'vitest'
 import { makeT } from '../../i18n'
 import { diagnosisText } from './diagnosis'
+import { printerSettingsUnreadMessage } from '../../../../main/store/settings-unread'
 
 const en = makeT('en')
 
@@ -34,6 +35,12 @@ describe('diagnosisText', () => {
     const refusal = 'the package for "camera" is not a readable .b3 archive, so it was not installed'
 
     expect(diagnosisText(french, refusal)).toBe('Le paquet de « camera » n\'est pas un paquet Bespok3d lisible, il n\'a donc pas été installé.')
+  })
+
+  it('says a plugin of the batch the printer would not say the settings of in the user language', () => {
+    const french = makeT('fr')
+
+    expect(diagnosisText(french, printerSettingsUnreadMessage('camera', 'printer unreachable'))).toBe(french('failure.printer_settings_unread', { plugin: 'camera' }))
   })
 
   it('keeps a reason it does not know as the printer wrote it', () => {

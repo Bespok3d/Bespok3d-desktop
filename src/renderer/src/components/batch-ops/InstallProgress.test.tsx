@@ -18,7 +18,7 @@ function rowNamed(container: HTMLElement, label: string): Element | undefined {
 function state(over: Partial<BatchProgressState>): BatchProgressState {
   return {
     printerId: 'p1', ids: ['spoolman', 'fluidd', 'mainsail'], startedIds: ['spoolman', 'fluidd'], current: 'fluidd',
-    failedIds: [], skippedIds: [], turnEndedIds: [], phaseLabel: 'Place config', restarting: false, done: false, ...over,
+    failedIds: [], skippedIds: [], turnEndedIds: [], phaseStep: { phaseId: 'templates', phaseLabel: 'Render the config templates', ok: true }, restarting: false, done: false, ...over,
   }
 }
 
@@ -29,13 +29,13 @@ describe('BatchInstallProgress', () => {
     expect(screen.getByText(en('batch_progress.count', { done: 2, total: 5 }))).toBeInTheDocument()
     expect(rowNamed(container, 'spoolman')).toHaveClass('done')
     expect(rowNamed(container, 'fluidd')).toHaveClass('installing')
-    expect(screen.getByText('Place config')).toBeInTheDocument()
+    expect(screen.getByText(en('install.phase.templates'))).toBeInTheDocument()
     expect(rowNamed(container, 'mainsail')).toHaveClass('pending')
   })
 
   it('marks a plugin failed and the restart row at work once the restart step begins', () => {
     const { container } = setup(
-      <BatchInstallProgress title="Installing plugins" state={state({ startedIds: ['spoolman', 'fluidd', 'mainsail'], current: null, restarting: true, phaseLabel: null, failedIds: ['fluidd'] })} />,
+      <BatchInstallProgress title="Installing plugins" state={state({ startedIds: ['spoolman', 'fluidd', 'mainsail'], current: null, restarting: true, phaseStep: null, failedIds: ['fluidd'] })} />,
     )
     expect(rowNamed(container, en('batch_progress.step_restart'))).toHaveClass('installing')
     expect(rowNamed(container, 'fluidd')).toHaveClass('failed')

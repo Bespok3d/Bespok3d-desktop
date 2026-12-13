@@ -54,6 +54,12 @@ can try again.
 - A setting value that holds text like "{name}" is shown as it is, not filled in.
 - When the app itself refuses a package or an adapter, or the printer refuses a setting value, the
   reason is shown in your language.
+- The live install step, such as "Sending to printer", and every install step the printer reports are
+  now shown in your language. A step from a newer printer shows under the printer's own name.
+- When the printer does not answer the question of which settings it keeps for a plugin, that plugin is
+  not installed or updated and the app names it and says why; the other plugins in the same update
+  still go. Before, it went ahead and the printer could put the defaults in place of your saved
+  settings.
 
 ### Plugins that run as root say so
 

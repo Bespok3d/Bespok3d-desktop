@@ -36,6 +36,7 @@ import { capsOrFallback } from './record-sync'
 import { DaemonHttpError, fetchCapabilities, fetchDaemonStatus, fetchPluginConfig, fetchFileHashesOrNone, updateBatchPackages, installBatchPackages } from '../daemon-client/client'
 import { getManagedRecord } from '../daemon-client/status'
 import { reportEvent } from '../analytics'
+import { printerSettingsUnreadMessage } from './settings-unread'
 
 const LISTED_ENTRY = { name: 'idle-timeout', version: '0.2.0', trust: 'project', signer: null, registry_url: '/registry/index.json', channel: 'stable' } as MergedEntry
 const CAMERA_ENTRY = { ...LISTED_ENTRY, name: 'camera', version: '0.4.0' } as MergedEntry
@@ -499,10 +500,10 @@ describe('a printer that refuses the batch because it is printing', () => {
 })
 
 // The same read that used to abort a single install aborted a whole batch: it happens before anything
-// is sent, and a printer whose jinni is mid-restart answers it with a 500. Every read a batch makes
-// before it posts is now allowed to fail: what the printer already has falls back to the set last
-// known (record-sync's own test covers that), and the versions it is running fall back to not knowable,
-// which refuses nothing.
+// is sent, and a printer whose jinni is mid-restart answers it with a 500. The reads of what the
+// printer already has and of the versions it runs are allowed to fail: the first falls back to the set
+// last known (record-sync's own test covers that), the second to not knowable, which refuses nothing.
+// A plugin's settings read is not: one that fails refuses that plugin (tested below).
 describe('a printer that will not say what it already has', () => {
   beforeEach(() => vi.clearAllMocks())
 
@@ -621,6 +622,32 @@ describe('a batch sends the dependencies it worked out for itself, not only the 
   })
 })
 
+describe('a batch whose printer will not say the settings it keeps', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  // A printer that will not say one plugin's settings must not get that plugin without them, or the
+  // defaults replace the owner's saved values; the healthy plugins beside it still go.
+  it('leaves out only the plugin whose settings the printer will not say, and says why', async () => {
+    stubBatchWhereOnePackageIsRefused('none of them')
+    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === 'camera' ? Promise.reject(new Error('printer unreachable')) : Promise.resolve(null)))
+    const result = await runStoreUpdateBatch({} as BrowserWindow, 'printer-1', [{ pluginId: 'idle-timeout' }, { pluginId: 'camera', vars: { PORT: '8080' } }])
+    expect(pluginIdsSentToThePrinter()).toEqual(['idle-timeout'])
+    expect(reasonFor(result, 'camera')).toBe(printerSettingsUnreadMessage('camera', 'printer unreachable'))
+    expect(Object.keys(recordAfterTheBatch().failedInstallLogs ?? {})).toEqual(['camera'])
+  })
+
+  // A dependency the window asked with goes out as a plugin of its own; it too is never sent without
+  // the printer's values.
+  it('leaves out a dependency the window asked with whose settings the printer will not say, and the plugin needing it', async () => {
+    stubBatchWhereOnePackageIsRefused('none of them')
+    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === 'spoolman' ? Promise.reject(new Error('printer unreachable')) : Promise.resolve(null)))
+    const result = await runStoreUpdateBatch({} as BrowserWindow, 'printer-1', [{ pluginId: 'camera', depIds: ['spoolman'] }])
+    expect(updateBatchPackages).not.toHaveBeenCalled()
+    expect(reasonFor(result, 'spoolman')).toBe(printerSettingsUnreadMessage('spoolman', 'printer unreachable'))
+    expect(reasonFor(result, 'camera')).toMatch(/because "spoolman", which it needs, was not installed/)
+  })
+})
+
 // An app with no saved settings for a plugin sent an update carrying none, the printer refused the
 // required Spoolman address, and the user was left with a half removed plugin. The printer still held
 // the address it was last given.
@@ -647,17 +674,10 @@ describe('settings an update carries when this app holds none', () => {
     expect(varsSentToThePrinter()).toEqual({ SPOOLMAN_SERVER: 'http://new.example:7912' })
   })
 
-  it('still sends the app values when the printer cannot say what it holds', async () => {
-    stubTheBatchAround(packageWith(HONEST_MANIFEST))
-    vi.mocked(fetchPluginConfig).mockRejectedValue(new Error('printer unreachable'))
-    await runStoreUpdateBatch({} as BrowserWindow, 'printer-1', [{ pluginId: 'idle-timeout', vars: { PORT: '8080' } }])
-    expect(varsSentToThePrinter()).toEqual({ PORT: '8080' })
-  })
-
   it('fills a setting nobody saved with the default the plugin declares', async () => {
     stubTheBatchAround(packageWith(HONEST_MANIFEST))
     const withDefault = { ...LISTED_ENTRY, config: [{ key: 'CAMERA_FREEZE_RECOVERY', type: 'toggle', default: true }] } as MergedEntry
-    vi.mocked(loadCatalog).mockResolvedValue({ plugins: [withDefault] } as never)
+    vi.mocked(findCatalogVariant).mockReturnValue(withDefault)
     await updateBatch()
     expect(varsSentToThePrinter()).toEqual({ CAMERA_FREEZE_RECOVERY: 'true' })
   })

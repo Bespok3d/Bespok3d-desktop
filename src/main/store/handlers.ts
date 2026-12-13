@@ -10,7 +10,7 @@ import { fetchCapabilities, fetchPluginConfig, recoverAfterReboot } from '../dae
 import { getManagedRecord, parseCaps, DAEMON_QUERY_TIMEOUT_MS } from '../daemon-client/status'
 import { recordAppliedVars } from './record-sync'
 import { watchPluginLog, unwatchPluginLog } from '../daemon-client/feeds/plugin-log'
-import { sendProgress } from './progress'
+import { sendAppStep } from './progress'
 import { installGuarded } from './install'
 import { reconfigureGuarded } from './reconfigure'
 import { runStoreUninstall, runStoreUninstallBatch } from './uninstall'
@@ -81,9 +81,9 @@ export function registerStoreHandlers(getMainWindow: () => BrowserWindow): void 
   handleFromApp('store:reconfigure', async (_ev, printerId: string, pluginId: string, vars: Record<string, string>) => {
     const win = getMainWindow()
     const record = getManagedRecord(printerId)
-    sendProgress(win, printerId, pluginId, 'Updating config on printer…')
+    sendAppStep(win, printerId, pluginId, 'updating_config')
     const log: InstallLog = await reconfigureGuarded(record, pluginId, vars)
-    sendProgress(win, printerId, pluginId, 'Refreshing…')
+    sendAppStep(win, printerId, pluginId, 'refreshing')
     const parsed = parseCaps(await fetchCapabilities(record), record)
     updatePrinter(printerId, (current) => ({ ...parsed, ...recordAppliedVars(current, pluginId, vars, new Date().toISOString()) }))
 

@@ -212,7 +212,7 @@ describe('recovery while it is putting the plugins back', () => {
   it('names the plugin it is on, instead of leaving the user at a spinner', () => {
     const inFlight = {
       printerId: 'printer-1', ids: ['rfid-ntag', 'spoolman'], startedIds: ['rfid-ntag', 'spoolman'], current: 'spoolman',
-      failedIds: [], skippedIds: [], turnEndedIds: [], phaseLabel: 'Place config', restarting: false, done: false,
+      failedIds: [], skippedIds: [], turnEndedIds: [], phaseStep: { phaseId: 'templates', phaseLabel: 'Templates', ok: true }, restarting: false, done: false,
     }
     const { container } = setup(
       <BatchOpModal
@@ -232,7 +232,7 @@ describe('recovery while it is putting the plugins back', () => {
     const pluginRows = Array.from(container.querySelectorAll('.batch-row-id'))
     expect(pluginRows.find((rowLabel) => rowLabel.textContent === 'rfid-ntag')?.parentElement).toHaveClass('done')
     expect(container.querySelector('.batch-row.installing')?.textContent).toContain('spoolman')
-    expect(screen.getByText('Place config')).toBeInTheDocument()
+    expect(screen.getByText(en('install.phase.templates'))).toBeInTheDocument()
   })
 })
 

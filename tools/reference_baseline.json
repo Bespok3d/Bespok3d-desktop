@@ -45,6 +45,7 @@
       "tools/detectors/identifier-meaning-detector.mjs",
       "tools/detectors/effect-guard-detector.mjs",
       "tools/detectors/gate-allow.mjs",
+      "tools/detectors/i18n-coverage.mjs",
       "tools/detectors/file-size-scan.mjs"
     ],
     "checkShReferences": "tools/ratchet.mjs"

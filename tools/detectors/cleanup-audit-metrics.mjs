@@ -6,6 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isExempt, fileExempt, lineOf } from './gate-allow.mjs'
+import { translatesText } from './i18n-coverage.mjs'
 
 const APP = fileURLToPath(new URL('../..', import.meta.url))
 const SRC = join(APP, 'src/renderer/src')
@@ -98,13 +99,13 @@ let textFreeSkipped = 0
 for (const f of tsxFiles) {
   const txt = readFileSync(f, 'utf8')
   tCalls += count(txt, /\bt\(/g)
-  if (!(rendersJsx(txt) && count(txt, /\bt\(/g) === 0)) continue
+  if (!rendersJsx(txt) || translatesText(txt)) continue
   if (TEXT_FREE_COMPONENTS.has(rel(f)) || fileExempt(txt, 'i18n_components_zero_t')) { textFreeSkipped++; continue }
   noT.push(rel(f))
 }
 out(`t() calls total: ${tCalls}`)
 out(`text-free / exempt components skipped: ${textFreeSkipped}`)
-out(`JSX-rendering components with ZERO t() (real unlocalized prose): ${noT.length}`)
+out(`JSX-rendering components that never call t() nor take it from the localizer (real unlocalized prose): ${noT.length}`)
 noT.sort().forEach((f) => out('  ' + f))
 // hardcoded label/aria/title/placeholder string literals (not t())
 let hardLabels = 0

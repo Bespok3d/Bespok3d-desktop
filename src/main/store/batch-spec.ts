@@ -1,23 +1,24 @@
+// SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PrinterRecord } from '../printers'
 import type { MergedEntry } from '../registry/model'
 import { withPrinterVars } from './printer-vars'
-import { catalogVariantOrNone } from './catalog-variant'
+import { findCatalogVariant } from './catalog-archive'
 import type { PluginUpdateSpec } from './update-batch'
 
-// A dependency the batch worked out for itself has no request of its own, so it carries the settings
-// the printer holds for it and the defaults it declares. Sent bare, a dependency refused for a missing
-// value was refused the same way on every retry.
-function addedDependencySpec(catalog: readonly MergedEntry[], pluginId: string, record: PrinterRecord): Promise<PluginUpdateSpec> {
-  return withPrinterVars(record, { pluginId }, catalogVariantOrNone(catalog, pluginId))
-}
-
-export function specToSettle(
+// Every plugin the batch sends carries the settings the printer holds for it and the defaults its own
+// build declares: the printer fills a missing setting with the default, so a plugin sent without them
+// would lose the owner's saved values. A dependency the batch worked out for itself has no request of
+// its own, so it starts bare and comes from the catalog winner. A plugin no list carries is refused for
+// that before the printer is asked anything, so the user hears the real reason.
+export async function specToSettle(
   catalog: readonly MergedEntry[],
   specById: Map<string, PluginUpdateSpec>,
   pluginId: string,
   record: PrinterRecord,
 ): Promise<PluginUpdateSpec> {
-  const requested = specById.get(pluginId)
+  const spec = specById.get(pluginId) ?? { pluginId }
+  const entry = findCatalogVariant(catalog, pluginId, spec.sourceUrl, spec.channel)
 
-  return requested ? Promise.resolve(requested) : addedDependencySpec(catalog, pluginId, record)
+  return withPrinterVars(record, spec, entry)
 }

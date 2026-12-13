@@ -4,18 +4,8 @@ import { useState } from 'react'
 import { useI18n } from '../../../../i18n/context'
 import cx from '../../../../utils/cx'
 import { appWrittenRefusalInUserWords } from '../../../../utils/app-refusals'
+import { phaseName } from '../../../../utils/live-step'
 import { IconCheckCircle, IconAlert, IconChevron } from '../../../../design-system/icons'
-
-const PHASE_LABELS: Record<string, string> = {
-  extract: 'install.phase.extract',
-  modes: 'install.phase.modes',
-  dirs: 'install.phase.dirs',
-  symlinks: 'install.phase.symlinks',
-  patches: 'install.phase.patches',
-  ownership: 'install.phase.ownership',
-  start: 'install.phase.start',
-  verify: 'install.phase.verify',
-}
 
 function PhaseIcon({ ok }: { ok: boolean }) {
   return ok
@@ -90,7 +80,7 @@ export function InstallLogView({ log }: { log: InstallLog }) {
   return (
     <div className="log-body">
       {log.phases.map((phase) => (
-        <LogPhase key={phase.id} phase={phase} label={t(PHASE_LABELS[phase.id] ?? phase.id)}
+        <LogPhase key={phase.id} phase={phase} label={phaseName(t, phase.id, phase.label)}
           open={expandedPhases.has(phase.id)} expandedItems={expandedItems}
           onTogglePhase={(id) => setExpandedPhases((prev) => toggleSet(prev, id))}
           onToggleItem={(key) => setExpandedItems((prev) => toggleSet(prev, key))} />

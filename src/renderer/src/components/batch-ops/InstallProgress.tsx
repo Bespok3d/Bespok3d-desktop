@@ -6,6 +6,7 @@ import { Modal } from '../common/overlay/Modal'
 import { UploadBar } from '../upload'
 import { useListFollowsActiveRow } from './follow-active-row'
 import { completedCount, activeRowIndex, progressSteps } from './progress'
+import { phaseStepText } from '../../utils/live-step'
 import type { TFunction } from '../../i18n'
 import type { BatchProgressState, ProgressStep, RowStatus } from './progress'
 
@@ -40,6 +41,7 @@ export function BatchInstallProgress({ title, state }: { title: string; state: B
   const total = steps.length
   const done = completedCount(state)
   const listRef = useListFollowsActiveRow(activeRowIndex(steps))
+  const phaseText = state.phaseStep ? phaseStepText(t, state.phaseStep) : null
 
   return (
     <Modal dismissable={false} className="batch-progress-modal">
@@ -51,7 +53,7 @@ export function BatchInstallProgress({ title, state }: { title: string; state: B
       <progress className="batch-progress-bar" value={done} max={total} />
       <div className="batch-progress-list" ref={listRef}>
         {steps.map((step) => (
-          <BatchRow key={stepKey(step)} label={stepLabel(step, t)} status={step.status} phaseLabel={step.kind === 'plugin' ? state.phaseLabel : null} />
+          <BatchRow key={stepKey(step)} label={stepLabel(step, t)} status={step.status} phaseLabel={step.kind === 'plugin' ? phaseText : null} />
         ))}
       </div>
     </Modal>

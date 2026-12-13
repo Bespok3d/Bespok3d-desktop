@@ -38,13 +38,23 @@ export interface InstallProgressEvent {
   error?: string
 }
 
+// One finished phase as the step line shows it. The printer's id lets the app name the phase in the
+// user's language; its English name is kept for a phase this app does not know yet. A failed phase
+// carries the failing item's output, which is the printer's own text and is shown as it came.
+export interface PhaseStep {
+  phaseId: string
+  phaseLabel: string
+  ok: boolean
+  output?: string
+}
+
 // The renderer-facing batch progress vocabulary: the ordered plan up front, then each plugin as it
 // starts, each phase as it finishes, how each plugin's turn ended, and a terminal done. Translated
 // from the daemon feed by batchEventFrom so the renderer never parses raw phase shapes.
 export type BatchProgressEvent =
   | { type: 'plan'; ids: string[] }
   | { type: 'plugin'; pluginId: string; index: number; total: number }
-  | { type: 'phase'; label: string; ok: boolean }
+  | { type: 'phase'; step: PhaseStep }
   | { type: 'outcome'; pluginId: string; ok: boolean; skipped: boolean }
   | { type: 'done'; ok: boolean }
 
@@ -165,17 +175,17 @@ export function batchEventFrom(event: InstallProgressEvent): BatchProgressEvent 
   if (event.type === 'plugin' && event.pluginId) {
     return { type: 'plugin', pluginId: event.pluginId, index: event.index ?? 0, total: event.total ?? 0 }
   }
-  if (event.type === 'phase' && event.phase) return { type: 'phase', label: installPhaseMessage(event.phase), ok: event.phase.ok }
+  if (event.type === 'phase' && event.phase) return { type: 'phase', step: phaseStepOf(event.phase) }
   if (event.type === 'outcome' && event.pluginId) return { type: 'outcome', pluginId: event.pluginId, ok: !!event.ok, skipped: !!event.skipped }
   if (event.type === 'done') return { type: 'done', ok: !!event.ok }
 
   return null
 }
 
-// The live step message for a phase: its label, or the failing item's output on a failed phase.
-export function installPhaseMessage(phase: InstallLogPhase): string {
-  if (phase.ok) return phase.label
-  const failed = phase.items.find((item) => !item.ok)
+// The step line for a finished phase: which phase it was, and on a failed phase the failing item's output.
+export function phaseStepOf(phase: InstallLogPhase): PhaseStep {
+  const step: PhaseStep = { phaseId: phase.id, phaseLabel: phase.label, ok: phase.ok }
+  const failedOutput = phase.ok ? undefined : phase.items.find((item) => !item.ok)?.output
 
-  return failed?.output ? `${phase.label} failed: ${failed.output}` : `${phase.label} failed`
+  return failedOutput ? { ...step, output: failedOutput } : step
 }

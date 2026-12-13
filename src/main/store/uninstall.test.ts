@@ -5,7 +5,7 @@ import type { BrowserWindow } from 'electron'
 import type { PrinterRecord } from '../printers'
 
 vi.mock('../printers', () => ({ updatePrinter: vi.fn() }))
-vi.mock('./progress', () => ({ sendProgress: vi.fn() }))
+vi.mock('./progress', () => ({ sendAppStep: vi.fn() }))
 vi.mock('../daemon-client/client', () => ({ fetchCapabilities: vi.fn(async () => ({})), uninstallPlugin: vi.fn(async () => ['camera']), uninstallBatch: vi.fn() }))
 vi.mock('../daemon-client/status', () => ({ getManagedRecord: vi.fn(), parseCaps: () => ({ installedIds: [] }), DAEMON_QUERY_TIMEOUT_MS: 8000 }))
 
@@ -13,6 +13,7 @@ import { runStoreUninstall } from './uninstall'
 import { uninstallPlugin } from '../daemon-client/client'
 import { getManagedRecord } from '../daemon-client/status'
 import { ERASE_NEEDS_NEWER_DAEMON } from './plugin-data-floor'
+import { sendAppStep } from './progress'
 
 const win = {} as BrowserWindow
 
@@ -42,5 +43,15 @@ describe('erasing a plugin data on removal', () => {
     await runStoreUninstall(win, 'p1', 'camera')
 
     expect(uninstallPlugin).toHaveBeenCalledWith(expect.anything(), 'camera', undefined, undefined)
+  })
+})
+
+describe('the steps a removal announces', () => {
+  it('names the removal, then the refresh of the installed list, by key', async () => {
+    onDaemon('0.16.0')
+    vi.mocked(sendAppStep).mockClear()
+    await runStoreUninstall(win, 'p1', 'camera')
+
+    expect(vi.mocked(sendAppStep).mock.calls.map((call) => call.slice(3))).toEqual([['removing'], ['refreshing_installed']])
   })
 })

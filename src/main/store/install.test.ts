@@ -13,7 +13,7 @@ vi.mock('../analytics', () => ({ reportEvent: vi.fn() }))
 vi.mock('../analytics/errors', () => ({ reportErrorEvent: vi.fn() }))
 vi.mock('../registry', () => ({ loadCatalog: vi.fn() }))
 vi.mock('./catalog-archive', () => ({ findCatalogVariant: vi.fn(), resolveArchiveBytes: vi.fn(), discardCachedArchive: vi.fn() }))
-vi.mock('./progress', () => ({ sendProgress: vi.fn(), sendUpload: vi.fn() }))
+vi.mock('./progress', () => ({ sendAppStep: vi.fn(), sendPhaseStep: vi.fn(), sendUpload: vi.fn() }))
 // capsOrFallback is NOT stubbed: it is the degrade under test, so it runs for real over the mocked
 // printer reads below. A stub of it would prove only that the stub does not throw.
 vi.mock('./record-sync', async (importOriginal) => ({
@@ -23,7 +23,7 @@ vi.mock('./record-sync', async (importOriginal) => ({
 }))
 vi.mock('../daemon-client/client', () => ({ fetchCapabilities: vi.fn(), installPlugin: vi.fn(), fetchDaemonStatus: vi.fn(), fetchPluginConfig: vi.fn(), fetchFileHashesOrNone: vi.fn(async () => null) }))
 vi.mock('../daemon-client/status', () => ({ getManagedRecord: vi.fn(), parseCaps: () => ({ installedIds: [] }), DAEMON_QUERY_TIMEOUT_MS: 8000 }))
-vi.mock('../daemon-client/feeds/install-progress', () => ({ watchInstallProgress: vi.fn(), installPhaseMessage: (phase: string) => phase }))
+vi.mock('../daemon-client/feeds/install-progress', () => ({ watchInstallProgress: vi.fn() }))
 // The real readableDaemonFailure calls the real daemonGuardMessage, so the stand-in calls the mocked one.
 function readableFromMockedGuard(error: unknown): unknown {
   const message = vi.mocked(daemonGuardMessage)(error)
@@ -38,6 +38,7 @@ import { reportErrorEvent } from '../analytics/errors'
 import { reportEvent } from '../analytics'
 import { fetchLatestRelease } from '../registry/resolve/latest-release'
 import { updatePrinter } from '../printers'
+import { sendAppStep } from './progress'
 import { loadCatalog } from '../registry'
 import { findCatalogVariant, resolveArchiveBytes, discardCachedArchive } from './catalog-archive'
 import { capsAfterInstall } from './record-sync'
@@ -47,6 +48,7 @@ import { watchInstallProgress } from '../daemon-client/feeds/install-progress'
 import { daemonGuardMessage } from '../daemon-client/guard'
 import { PLACEMENT_REFUSED_PREFIX } from './package-refused'
 import { dependencyFailedMessage } from './dependency-failed'
+import { printerSettingsUnreadMessage } from './settings-unread'
 import { malformedPackageMessage } from './malformed-package'
 
 const LISTED_ENTRY: MergedEntry = {
@@ -176,12 +178,13 @@ describe('runStoreInstall with settings the printer already holds', () => {
     expect(sentVars).toEqual({ SERVER: 'spoolman.example', PORT: '7999' })
   })
 
-  it('sends the app values alone when the printer cannot answer', async () => {
+  // The printer puts a default in place of every setting a plugin arrives without, so sending the app
+  // values alone would replace the settings the user saved there.
+  it('sends nothing and says why when the printer will not say which settings it keeps', async () => {
     stubTheHappyPathAround(packageWith(HONEST_MANIFEST))
-    vi.mocked(fetchPluginConfig).mockRejectedValue(new Error('printer did not answer'))
-    await installGuarded({} as BrowserWindow, 'printer-1', 'idle-timeout', { PORT: '7999' })
-    const [, , , sentVars] = vi.mocked(installPlugin).mock.calls[0]
-    expect(sentVars).toEqual({ PORT: '7999' })
+    vi.mocked(fetchPluginConfig).mockRejectedValue(new Error('connect ETIMEDOUT 192.0.2.51:7130'))
+    await expect(installGuarded({} as BrowserWindow, 'printer-1', 'idle-timeout', { PORT: '7999' })).rejects.toThrow(printerSettingsUnreadMessage('idle-timeout', 'connect ETIMEDOUT 192.0.2.51:7130'))
+    expect(installPlugin).not.toHaveBeenCalled()
   })
 
   it('fills a setting nobody saved with the default the plugin declares', async () => {
@@ -338,6 +341,16 @@ describe('dependency package verification', () => {
     expect(vi.mocked(installPlugin).mock.calls.map((call) => call[2])).toEqual([DEP_ID, 'idle-timeout'])
   })
 
+  it('announces each step by its key, with the dependency it is installing', async () => {
+    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
+    await installWithDependency()
+    expect(vi.mocked(sendAppStep).mock.calls.map((call) => call.slice(3))).toEqual([
+      ['installing_dependency', { dependency: DEP_ID }],
+      ['sending'],
+      ['updating_list'],
+    ])
+  })
+
   // A dependency sent with no settings was refused for a missing value, and a retry sent it bare again.
   it('sends a dependency the settings the printer holds for it', async () => {
     stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
@@ -345,6 +358,36 @@ describe('dependency package verification', () => {
     await installWithDependency()
     const [, , dependencyId, dependencyVars] = vi.mocked(installPlugin).mock.calls[0]
     expect([dependencyId, dependencyVars]).toEqual([DEP_ID, { PREFS_PATH: '/userdata/prefs' }])
+  })
+})
+
+describe('an install whose printer will not say the settings it keeps', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  // Read after the dependency had gone on, a printer that would not say the plugin's settings left the
+  // owner a dependency he never chose, for a plugin that never arrived.
+  it('puts nothing on the printer when it will not say the settings it keeps for the plugin', async () => {
+    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
+    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === DEP_ID ? Promise.resolve(null) : Promise.reject(new Error('printer unreachable'))))
+    await expect(installWithDependency()).rejects.toThrow(printerSettingsUnreadMessage('idle-timeout', 'printer unreachable'))
+    expect(installPlugin).not.toHaveBeenCalled()
+    expect(Object.keys(failedLogsWritten())).toEqual(['idle-timeout'])
+  })
+
+  it('refuses the plugin the user picked, not a dependency, when the printer answers no settings read', async () => {
+    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
+    vi.mocked(fetchPluginConfig).mockRejectedValue(new Error('printer unreachable'))
+    await expect(installWithDependency()).rejects.toThrow(printerSettingsUnreadMessage('idle-timeout', 'printer unreachable'))
+    expect(installPlugin).not.toHaveBeenCalled()
+    expect(Object.keys(failedLogsWritten())).toEqual(['idle-timeout'])
+  })
+
+  it('puts nothing on the printer when it will not say the settings it keeps for a dependency', async () => {
+    stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
+    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === DEP_ID ? Promise.reject(new Error('printer unreachable')) : Promise.resolve(null)))
+    await expect(installWithDependency()).rejects.toThrow(printerSettingsUnreadMessage(DEP_ID, 'printer unreachable'))
+    expect(installPlugin).not.toHaveBeenCalled()
+    expect(Object.keys(failedLogsWritten())).toEqual([DEP_ID, 'idle-timeout'])
   })
 })
 

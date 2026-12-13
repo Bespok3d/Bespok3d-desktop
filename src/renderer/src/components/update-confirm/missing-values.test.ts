@@ -5,8 +5,8 @@ import { makePlugin, makeSource } from '../../test/fixtures'
 import type { PluginConfigField } from '../../data/types'
 import type { UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
-import { batchPlugins, knownPluginValues, newOptionalByPlugin, planWithCapturedValues, planWithDependencySpecs, sentPluginValues, shownSettings, pluginsToAskThePrinter } from './missing-values'
-import type { HeldPluginValues, PrinterPluginValues } from './missing-values'
+import { batchPlugins, heldValuesOf, knownPluginValues, newOptionalByPlugin, planWithCapturedValues, planWithDependencySpecs, pluginsTheValuesStepMayAsk, printerValuesOf, sentPluginValues, shownSettings, pluginsToAskThePrinter } from './missing-values'
+import type { PrinterAnswers } from './missing-values'
 import { settingFields } from '../../data/setting-fields'
 import { declaredDefaults } from '../../../../main/store/declared-defaults'
 import type { MergedEntry } from '../../../../main/registry/model'
@@ -26,20 +26,20 @@ function planOf(updates: PluginUpdateSpec[], arrivingSpecs: PluginUpdateSpec[] =
   return { updates, migrations }
 }
 
-// What values-capture keeps as held: only the plugins whose printer answered with its values.
-function heldOf(printerValues: PrinterPluginValues): HeldPluginValues {
-  return Object.fromEntries(Object.entries(printerValues).flatMap(([pluginId, values]) => (values === 'unreadable' ? [] : [[pluginId, values]])))
+// The values step's pick, the way values-capture makes it.
+function shownFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof makePlugin>[], printerAnswers: PrinterAnswers) {
+  const plugins = batchPlugins(specs, catalogPlugins)
+  const sent = sentPluginValues(specs, plugins, printerValuesOf(printerAnswers))
+
+  return shownSettings(pluginsTheValuesStepMayAsk(plugins, printerAnswers), sent, heldValuesOf(printerAnswers))
 }
 
-function missingFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof makePlugin>[], printerValues: PrinterPluginValues) {
-  const plugins = batchPlugins(specs, catalogPlugins)
-
-  return Object.keys(shownSettings(plugins, sentPluginValues(specs, plugins, printerValues), heldOf(printerValues)))
+function missingFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof makePlugin>[], printerAnswers: PrinterAnswers) {
+  return Object.keys(shownFor(specs, catalogPlugins, printerAnswers))
 }
 
-function shownKeysFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof makePlugin>[], printerValues: PrinterPluginValues): Record<string, string[]> {
-  const plugins = batchPlugins(specs, catalogPlugins)
-  const shown = shownSettings(plugins, sentPluginValues(specs, plugins, printerValues), heldOf(printerValues))
+function shownKeysFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof makePlugin>[], printerAnswers: PrinterAnswers): Record<string, string[]> {
+  const shown = shownFor(specs, catalogPlugins, printerAnswers)
 
   return Object.fromEntries(Object.entries(shown).map(([pluginId, fields]) => [pluginId, fields.map((field) => field.key)]))
 }
@@ -51,10 +51,6 @@ describe('the values an Update all still needs', () => {
 
   it('takes the value the printer already runs', () => {
     expect(missingFor([{ pluginId: 'camera', vars: {} }], [CAMERA], { camera: { CAMERA_FREEZE_RECOVERY: '1' } })).toEqual([])
-  })
-
-  it('asks when the printer did not answer, because the batch then sends no default', () => {
-    expect(missingFor([{ pluginId: 'camera' }], [CAMERA_WITH_DEFAULT], { camera: 'unreadable' })).toEqual(['camera'])
   })
 
   it('counts a blank value as missing', () => {
@@ -118,6 +114,16 @@ describe('the defaults the values step counts on', () => {
     const plugins = batchPlugins([{ pluginId: 'camera' }], [makePlugin({ id: 'camera', config: settingFields(config, variables) })])
 
     expect(sentPluginValues([{ pluginId: 'camera' }], plugins, { camera: {} }).camera).toEqual(declaredDefaults(entry, ''))
+  })
+})
+
+describe('a printer that gives no values', () => {
+  it('asks nothing for a plugin whose printer would not answer, so no typed value replaces the saved ones', () => {
+    expect(missingFor([{ pluginId: 'camera' }], [CAMERA], { camera: 'unreadable' })).toEqual([])
+  })
+
+  it('takes the default of a required setting when an older printer has no answer for it, as main does', () => {
+    expect(missingFor([{ pluginId: 'camera' }], [CAMERA_WITH_DEFAULT], { camera: null })).toEqual([])
   })
 })
 

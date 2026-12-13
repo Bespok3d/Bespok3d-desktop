@@ -51,9 +51,9 @@ describe('PluginPanel install wiring', () => {
     expect(install).toHaveBeenCalledWith('printer-1', 'demo', undefined, ['rfid-ntag'], OFFICIAL_URL, 'stable')
     expect(b3d.store.onPluginProgress).toHaveBeenCalled()
 
-    act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', message: 'Deploying files' }))
-    // The live phase shows in the auto-opened run modal (and mirrored in the inline working strip).
-    expect(screen.getAllByText('Deploying files').length).toBeGreaterThan(0)
+    act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', step: { kind: 'app', key: 'sending' } }))
+    // The live step shows in the auto-opened run modal (and mirrored in the inline working strip).
+    expect(screen.getAllByText(en('progress.sending')).length).toBeGreaterThan(0)
 
     pending.resolve({ installedIds: ['rfid-ntag', 'demo'], log: makeInstallLog('demo') })
     await waitFor(() => expect(onOperationDone).toHaveBeenCalledWith(['rfid-ntag', 'demo'], 'demo', 'install', expect.anything()))
@@ -74,8 +74,8 @@ describe('PluginPanel install wiring', () => {
     await user.click(screen.getByRole('button', { name: en('btn.install') }))
     // The modal is open while installing (no click needed) and shows the live trail.
     expect(await screen.findByText(en('install.live.title'))).toBeInTheDocument()
-    act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', message: 'Symlinks' }))
-    expect(screen.getAllByText('Symlinks').length).toBeGreaterThan(0)
+    act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', step: { kind: 'phase', phaseId: 'symlinks', phaseLabel: 'Symlinks', ok: true } }))
+    expect(screen.getAllByText(en('install.phase.symlinks')).length).toBeGreaterThan(0)
 
     // On completion it stays open, swapping to the result with a dismiss action.
     pending.resolve({ installedIds: ['demo'], log: makeInstallLog('demo') })
@@ -136,7 +136,7 @@ describe('PluginPanel run modal dismissal', () => {
     await user.click(within(modal).getByRole('button', { name: en('install.log.close') }))
     expect(screen.queryByText(en('install.live.title'))).not.toBeInTheDocument()
 
-    act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', message: 'Symlinks' }))
+    act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', step: { kind: 'phase', phaseId: 'symlinks', phaseLabel: 'Symlinks', ok: true } }))
     expect(screen.queryByText(en('install.live.title'))).not.toBeInTheDocument()
   })
 })
