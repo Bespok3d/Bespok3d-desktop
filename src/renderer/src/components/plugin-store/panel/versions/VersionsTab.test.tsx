@@ -25,8 +25,12 @@ function renderTab(overrides: Partial<ComponentProps<typeof VersionsTab>> = {}) 
   return { props, ...setup(<VersionsTab {...props} />) }
 }
 
+function versionRows(): HTMLElement[] {
+  return within(screen.getByRole('radiogroup', { name: 'Available versions' })).getAllByRole('radio')
+}
+
 function rowVersions(): string[] {
-  return screen.getAllByRole('radio').map((row) => row.querySelector('.source-version')?.textContent ?? '')
+  return versionRows().map((row) => row.querySelector('.source-version')?.textContent ?? '')
 }
 
 describe('versions on switched-off channels', () => {
@@ -64,14 +68,14 @@ describe('what Install picks', () => {
   it('names the version and tags its row', () => {
     renderTab({ disabledChannels: [], ceiling: 'testing' })
     expect(screen.getByText('Install will pick v1.2.0')).toBeTruthy()
-    const tagged = screen.getAllByRole('radio').filter((row) => within(row).queryByText('Install picks this'))
+    const tagged = versionRows().filter((row) => within(row).queryByText('Install picks this'))
     expect(tagged.map((row) => row.querySelector('.source-version')?.textContent)).toEqual(['v1.2.0'])
   })
 
   it('names a packaged upstream build the same way its row does', () => {
     const upstream = makeSource({ version: '0.1.7', swVersion: '2.3.0', channel: 'stable' })
     renderTab({ plugin: makePlugin({ sources: [upstream] }) })
-    const rowLabel = screen.getByRole('radio').querySelector('.source-version')?.textContent
+    const rowLabel = versionRows()[0].querySelector('.source-version')?.textContent
     expect(screen.getByText(`Install will pick ${rowLabel}`)).toBeTruthy()
   })
 })
@@ -79,21 +83,21 @@ describe('what Install picks', () => {
 describe('the channel this plugin follows', () => {
   it('saves the picked channel for this plugin and selects what that channel installs', async () => {
     const { user, props } = renderTab({ disabledChannels: [] })
-    await user.click(within(screen.getByRole('group', { name: 'Channel for this plugin' })).getByRole('button', { name: /Testing/ }))
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Channel for this plugin' })).getByRole('radio', { name: /Testing/ }))
     expect(props.onChannelPref).toHaveBeenCalledWith('testing')
     expect(props.onSelectVariant).toHaveBeenCalledWith(TESTING)
   })
 
   it('saves nothing when the user clicks the channel the plugin already follows', async () => {
     const { user, props } = renderTab({ disabledChannels: [] })
-    await user.click(within(screen.getByRole('group', { name: 'Channel for this plugin' })).getByRole('button', { name: /Stable/ }))
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Channel for this plugin' })).getByRole('radio', { name: /Stable/ }))
     expect(props.onChannelPref).not.toHaveBeenCalled()
     expect(props.onSelectVariant).not.toHaveBeenCalled()
   })
 
   it('still shows a followed channel the user switched off, as the current choice that cannot be picked again', () => {
     renderTab({ ceiling: 'testing', channelOverride: 'testing' })
-    const followed = within(screen.getByRole('group', { name: 'Channel for this plugin' })).getByRole('button', { name: /Testing/ })
+    const followed = within(screen.getByRole('radiogroup', { name: 'Channel for this plugin' })).getByRole('radio', { name: /Testing/ })
     expect(followed.className).toContain('active')
     expect((followed as HTMLButtonElement).disabled).toBe(true)
   })
@@ -115,7 +119,7 @@ describe('a .b3 file on this machine', () => {
   it('shows as Local, stays visible on a switched-off channel, and can be removed', async () => {
     const onRemoveLocal = vi.fn()
     const { user } = renderTab({ plugin: makePlugin({ sources: [STABLE, SIDELOADED] }), onRemoveLocal })
-    const localRow = screen.getAllByRole('radio').find((row) => row.textContent?.includes('v0.9.0'))
+    const localRow = versionRows().find((row) => row.textContent?.includes('v0.9.0'))
     expect(localRow?.querySelector('.chan-mark[data-tone="experiment"]')).toBeTruthy()
     expect(localRow?.querySelector('.local-badge')).toBeTruthy()
     expect(within(localRow as HTMLElement).queryByText('This computer')).toBeNull()
@@ -142,7 +146,7 @@ describe('keyboard use of the list', () => {
   it('moves the selection with the arrow keys and wraps at the ends', async () => {
     const onSelect = vi.fn()
     const { user } = renderTab({ disabledChannels: [], selectedKey: `${STABLE.registryUrl}::stable`, onSelect })
-    screen.getAllByRole('radio')[2].focus()
+    versionRows()[2].focus()
     await user.keyboard('{ArrowDown}')
     expect(onSelect).toHaveBeenLastCalledWith(`${EXPERIMENT.registryUrl}::experiment`)
   })
@@ -150,7 +154,7 @@ describe('keyboard use of the list', () => {
   it('wraps from the first row to the last going up', async () => {
     const onSelect = vi.fn()
     const { user } = renderTab({ disabledChannels: [], selectedKey: `${EXPERIMENT.registryUrl}::experiment`, onSelect })
-    screen.getAllByRole('radio')[0].focus()
+    versionRows()[0].focus()
     await user.keyboard('{ArrowUp}')
     expect(onSelect).toHaveBeenLastCalledWith(`${STABLE.registryUrl}::stable`)
   })

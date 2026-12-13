@@ -47,7 +47,7 @@ export function VersionList({ sources, selectedKey, installed, pickKey, onSelect
   }
 
   return (
-    <div className="version-list" role="radiogroup" aria-label={t('panel.versions.title')} onKeyDown={moveChoice}>
+    <div className="panel-sources" role="radiogroup" aria-label={t('panel.versions.title')} onKeyDown={moveChoice}>
       {sources.map((source, index) => (
         <VersionRow
           key={keys[index]} source={source} selected={keys[index] === selectedKey} focusable={index === focusIndex}

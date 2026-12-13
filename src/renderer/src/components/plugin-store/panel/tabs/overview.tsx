@@ -19,54 +19,35 @@ export function PanelBody({ plugin, missingDeps, installed, autoUpdate, onAutoUp
   const { t } = useI18n()
 
   return (
-    <div className="panel-body">
+    <div className="panel-section-stack">
       {isOrphan(plugin) && (
         <Explainer brief={t('store.orphan.title')} detail={t('store.orphan.detail')} />
       )}
       {installed && onAutoUpdateChange && <AutoUpdateRow on={autoUpdate === true} onChange={onAutoUpdateChange} />}
       {plugin.description && (
-        <div>
-          <h3>{t('store.about')}</h3>
-          <Markdown source={plugin.description} />
-        </div>
+        <section className="panel-section">
+          <h4 className="panel-section-title">{t('panel.about')}</h4>
+          <div className="prose"><Markdown source={plugin.description} /></div>
+        </section>
       )}
       {plugin.deps.length > 0 && (
-        <div>
-          <h3>{t('store.depends_on')}</h3>
-          <div className="dep-list">
-            {plugin.deps.map((dep) => (
-              <div className="dep-row" key={dep}>
-                <span className="name">{dep}</span>
-              </div>
-            ))}
-          </div>
-          {!installed && missingDeps.length > 0 && (
-            <p className="dep-note">{t('store.deps_autoinstall', { deps: missingDeps.join(', ') })}</p>
-          )}
-        </div>
+        <section className="panel-section">
+          <h4 className="panel-section-title">{t('panel.depends_on')}</h4>
+          <ul className="chip-list">{plugin.deps.map((dep) => <li key={dep} className="cat-chip">{dep}</li>)}</ul>
+          {!installed && missingDeps.length > 0 && <p className="ink-3 small">{t('store.deps_autoinstall', { deps: missingDeps.join(', ') })}</p>}
+        </section>
       )}
       {plugin.endpoints && plugin.endpoints.length > 0 && (
-        <div>
-          <h3>{t('store.endpoints')}</h3>
-          <div className="endpoints">
-            {plugin.endpoints.map((endpoint) => (
-              <div className="endpoint" key={endpoint.path}><span className="endpoint-label">{endpoint.label}</span><code>{endpoint.path}</code></div>
-            ))}
-          </div>
-        </div>
+        <section className="panel-section">
+          <h4 className="panel-section-title">{t('panel.addresses')}</h4>
+          <ul className="plain-list">{plugin.endpoints.map((endpoint) => <li key={endpoint.path}><span className="mono">{endpoint.path}</span> <span className="ink-3">{endpoint.label}</span></li>)}</ul>
+        </section>
       )}
       {plugin.macros && plugin.macros.length > 0 && (
-        <div>
-          <h3>{t('store.macros')}</h3>
-          <div className="macro-list">
-            {plugin.macros.map((macro) => (
-              <div className="macro-row" key={macro.name}>
-                <code className="macro-name">{macro.params ? `${macro.name} ${macro.params}` : macro.name}</code>
-                <span className="macro-desc">{macro.description}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <section className="panel-section">
+          <h4 className="panel-section-title">{t('panel.macros')}</h4>
+          <ul className="plain-list">{plugin.macros.map((macro) => <li key={macro.name}><span className="code-chip mono">{macro.params ? `${macro.name} ${macro.params}` : macro.name}</span> <span className="ink-3">{macro.description}</span></li>)}</ul>
+        </section>
       )}
     </div>
   )

@@ -1,18 +1,20 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Plugin } from '../../../data/types'
+import type { Plugin, ReleaseChannel } from '../../../data/types'
 import { useI18n } from '../../../i18n/context'
 import { sameVersion } from '@bespok3d/contract'
 import { versionLabel } from '../../../utils/version'
 import { IconUsers, IconDownload } from '../../../design-system/icons'
+import { ChannelPill } from '../../common/badges/ChannelPill'
+import { LocalBadge } from '../../common/badges/LocalBadge'
 import { TrustPill } from '../../common/badges/TrustPill'
-import { StatusPill } from '../../common/badges/StatusPill'
+import { StatusPill, type StatusKind } from '../../common/badges/StatusPill'
 import { PluginCategoryIcon } from '../PluginCategoryIcon'
 import { useAssetInfo } from './tabs/sources'
 import { useFreshestVersion } from './freshest-version'
 import type { PackageTrust } from '../../../../../main/registry/model'
 
-export function PanelHead({ plugin, declaresRoot, installed, deactivated, hasUpdate, installedVersion, packageTrust }: { plugin: Plugin; declaresRoot?: boolean; installed: boolean; deactivated?: boolean; hasUpdate: boolean; installedVersion?: string; packageTrust?: PackageTrust | null }) {
+export function PanelHead({ plugin, declaresRoot, installed, deactivated, hasUpdate, installedVersion, installedChannel, packageTrust }: { plugin: Plugin; declaresRoot?: boolean; installed: boolean; deactivated?: boolean; hasUpdate: boolean; installedVersion?: string; installedChannel?: ReleaseChannel; packageTrust?: PackageTrust | null }) {
   const { t } = useI18n()
   const trustLabel = t(`trust.${plugin.trust}.full`)
   const packageTrustLabel = packageTrust ? t(`store.package_trust_${packageTrust}`) : t('store.package_trust_missing')
@@ -27,32 +29,43 @@ export function PanelHead({ plugin, declaresRoot, installed, deactivated, hasUpd
   const remoteSource = plugin.sources.find((source) => source.downloadUrl && /^https?:/.test(source.downloadUrl))
   const stat = useAssetInfo(remoteSource?.downloadUrl)
 
+  const channel = installed ? installedChannel ?? plugin.channel : plugin.channel
+  const status = headStatus({ deactivated, hasUpdate, installed })
+
   return (
-    <div className="panel-head">
-      <div className="panel-hero">
-        <PluginCategoryIcon category={plugin.category} size={30} />
-        <div className="panel-titles">
-          <h1>{plugin.title}</h1>
-          <div className="sub">
-            <code>{plugin.name}</code>
-            <span>·</span>
-            <span>{versionLabel(t, shownVersion, shownSwVersion)}</span>
-          </div>
+    <header className="panel-head">
+      <PluginCategoryIcon category={plugin.category} size={30} />
+      <div className="panel-head-main">
+        <div className="panel-head-row">
+          <h2 className="panel-title">{plugin.title}</h2>
+          {status && <StatusPill status={status} />}
+        </div>
+        <p className="panel-byline">
+          <code>{plugin.name}</code>
+          <span>{plugin.author ? t('panel.by_publisher_author', { publisher: plugin.publisher, author: plugin.author }) : t('panel.by_publisher', { publisher: plugin.publisher })}</span>
+        </p>
+        <div className="panel-head-meta">
+          <ChannelPill channel={channel} installed={installed} />
+          <span className="mono">{versionLabel(t, shownVersion, shownSwVersion)}</span>
+          {plugin.local && <LocalBadge />}
+          <span className="meta-sep" aria-hidden="true" />
+          <TrustPill trust={plugin.trust} icon full title={trustLabel} />
+          {installed && <span className="chip" title={t('store.package_trust_help')}>{packageTrustLabel}</span>}
+          <RootChip declaresRoot={declaresRoot} />
+          {plugin.signer && <span className="chip"><IconUsers size={12} /> {plugin.signer}</span>}
+          {stat.publishedAt && <span className="chip">{t('store.published', { date: stat.publishedAt })}</span>}
+          {stat.downloadCount != null && <span className="chip"><IconDownload size={12} /> {t('store.downloads', { count: stat.downloadCount })}</span>}
         </div>
       </div>
-      <div className="panel-stat-row">
-        <TrustPill trust={plugin.trust} icon full title={trustLabel} />
-        {installed && <span className="chip" title={t('store.package_trust_help')}>{packageTrustLabel}</span>}
-        {deactivated && <StatusPill status="disabled" />}
-        {hasUpdate && !deactivated && <StatusPill status="update" />}
-        {installed && !deactivated && !hasUpdate && <StatusPill status="installed" />}
-        <RootChip declaresRoot={declaresRoot} />
-        {plugin.signer && <span className="chip"><IconUsers size={12} /> {plugin.signer}</span>}
-        {stat.publishedAt && <span className="chip">{t('store.published', { date: stat.publishedAt })}</span>}
-        {stat.downloadCount != null && <span className="chip"><IconDownload size={12} /> {t('store.downloads', { count: stat.downloadCount })}</span>}
-      </div>
-    </div>
+    </header>
   )
+}
+
+function headStatus({ deactivated, hasUpdate, installed }: { deactivated?: boolean; hasUpdate: boolean; installed: boolean }): StatusKind | null {
+  if (deactivated) return 'disabled'
+  if (hasUpdate) return 'update'
+
+  return installed ? 'installed' : null
 }
 
 // A list built before the builder stamped the flag does not say whether the plugin runs as root, so

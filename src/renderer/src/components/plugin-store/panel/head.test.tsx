@@ -20,7 +20,7 @@ function renderWrapperPanel(installedVersion: string, packageTrust?: 'project' |
 }
 
 function headSubText() {
-  return document.querySelector('.panel-head .sub')?.textContent ?? ''
+  return document.querySelector('.panel-head-meta .mono')?.textContent ?? ''
 }
 
 describe('PanelHead version line for a plugin that wraps an upstream project', () => {
@@ -114,21 +114,21 @@ function renderRootPanel(declaresRoot: boolean | undefined) {
 describe('a plugin whose service runs as root', () => {
   it('names root as a permission before install', () => {
     renderRootPanel(true)
-    expect(document.querySelector('.panel-stat-row')?.textContent).toContain('Runs as root')
-    expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('May run as root')
-    expect(document.querySelector('.panel-stat-row [title*="full control of the printer"]')).toBeInTheDocument()
+    expect(document.querySelector('.panel-head-meta')?.textContent).toContain('Runs as root')
+    expect(document.querySelector('.panel-head-meta')?.textContent).not.toContain('May run as root')
+    expect(document.querySelector('.panel-head-meta [title*="full control of the printer"]')).toBeInTheDocument()
   })
 
   it('shows no root chip for a plugin that does not run as root', () => {
     renderRootPanel(false)
-    expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('Runs as root')
-    expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('May run as root')
+    expect(document.querySelector('.panel-head-meta')?.textContent).not.toContain('Runs as root')
+    expect(document.querySelector('.panel-head-meta')?.textContent).not.toContain('May run as root')
   })
 
   it('does not read as safe when the list does not say', () => {
     renderRootPanel(undefined)
-    expect(document.querySelector('.panel-stat-row')?.textContent).toContain('May run as root')
-    expect(document.querySelector('.panel-stat-row [title*="may have full control of the printer"]')).toBeInTheDocument()
+    expect(document.querySelector('.panel-head-meta')?.textContent).toContain('May run as root')
+    expect(document.querySelector('.panel-head-meta [title*="may have full control of the printer"]')).toBeInTheDocument()
   })
 })
 
@@ -145,7 +145,7 @@ describe('the root chip of an installed plugin', () => {
       { withCatalog: true, catalog: [makeIndexEntry({ name: 'remote-agent' })] },
     )
 
-    expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('Runs as root')
-    expect(document.querySelector('.panel-stat-row')?.textContent).not.toContain('May run as root')
+    expect(document.querySelector('.panel-head-meta')?.textContent).not.toContain('Runs as root')
+    expect(document.querySelector('.panel-head-meta')?.textContent).not.toContain('May run as root')
   })
 })

@@ -1,18 +1,19 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { MouseEvent } from 'react'
+import type { KeyboardEvent, MouseEvent } from 'react'
 import type { PluginSource } from '../../../../data/types'
 import { useI18n } from '../../../../i18n/context'
 import cx from '../../../../utils/cx'
 import { versionLabel } from '../../../../utils/version'
 import { IconTrash } from '../../../../design-system/icons'
-import { Button } from '../../../common/Button'
 import { ChannelMark } from '../../../common/badges/ChannelMark'
 import { LocalBadge } from '../../../common/badges/LocalBadge'
 import { StatusPill } from '../../../common/badges/StatusPill'
 import { TrustPill } from '../../../common/badges/TrustPill'
 import { useAssetInfo } from '../tabs/sources'
 import { displayVersion } from './rows'
+
+const SELECT_KEYS = [' ', 'Enter']
 
 interface VersionRowProps {
   source: PluginSource
@@ -32,12 +33,12 @@ function VersionRowSub({ source }: { source: PluginSource }) {
   const stat = useAssetInfo(source.downloadUrl)
 
   return (
-    <span className="source-sub">
-      {source.local ? <LocalBadge /> : <span className="source-label">{source.label}</span>}
+    <div className="source-sub ink-3">
+      {source.local ? <LocalBadge /> : <span>{source.label}</span>}
       {stat.publishedAt && <span>{stat.publishedAt}</span>}
       {stat.downloadCount != null && <span>{t('store.downloads', { count: stat.downloadCount })}</span>}
       <TrustPill trust={source.trust} />
-    </span>
+    </div>
   )
 }
 
@@ -49,25 +50,28 @@ export function VersionRow({ source, selected, focusable, isInstalled, isPick, o
     event.stopPropagation()
     onRemoveLocal?.()
   }
+  function selectFromKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget || !SELECT_KEYS.includes(event.key)) return
+    event.preventDefault()
+    onSelect()
+  }
 
   return (
-    <div className="source-row-wrap">
-      <button type="button" role="radio" aria-checked={selected} tabIndex={focusable ? 0 : -1} className={cx('source-row', selected && 'selected')} onClick={onSelect}>
-        <span className={cx('source-radio', selected && 'on')} aria-hidden="true" />
-        <ChannelMark channel={source.channel} />
-        <span className="source-main">
-          <span className="source-line">
-            <span className="source-version">{versionLabel(t, displayVersion(source.version), source.swVersion)}</span>
-            {isInstalled && <StatusPill status="installed" />}
-            {isPick && <span className="pick-tag">{t('panel.versions.pick_tag')}</span>}
-          </span>
-          <VersionRowSub source={source} />
-        </span>
-      </button>
+    <div className={cx('source-row', selected && 'selected')} role="radio" aria-checked={selected} tabIndex={focusable ? 0 : -1} onClick={onSelect} onKeyDown={selectFromKeyboard}>
+      <span className="radio-dot" aria-hidden="true" />
+      <ChannelMark channel={source.channel} />
+      <div className="source-main">
+        <div className="source-line">
+          <span className="mono source-version">{versionLabel(t, displayVersion(source.version), source.swVersion)}</span>
+          {isInstalled && <StatusPill status="installed" />}
+          {isPick && <span className="pick-tag">{t('panel.versions.pick_tag')}</span>}
+        </div>
+        <VersionRowSub source={source} />
+      </div>
       {onRemoveLocal && (
-        <Button variant="ghost" icon className="source-remove" type="button" title={t('panel.versions.remove_local')} aria-label={t('panel.versions.remove_local')} onClick={removeLocal}>
-          <IconTrash size={14} />
-        </Button>
+        <button type="button" className="icon-btn" title={t('panel.versions.remove_local')} aria-label={t('panel.versions.remove_local')} onClick={removeLocal}>
+          <IconTrash size={15} />
+        </button>
       )}
     </div>
   )

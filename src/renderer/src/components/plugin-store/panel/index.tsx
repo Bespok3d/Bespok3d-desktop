@@ -108,8 +108,8 @@ function PanelLog({ log, pluginName }: { log: InstallLog; pluginName: string }) 
 
 // The status strips below the tab content: the persistent live install bar (any tab), and the
 // post-install report / history shown on the overview tab.
-function PanelZones({ activeTab, ops, activeLog, showOverviewLog, showHistoryZone, history, pluginName, onOpenRun }: {
-  activeTab: DetailTab; ops: UsePluginOpsResult; activeLog?: InstallLog
+function PanelZones({ activeTab, ops, uploadPercent, activeLog, showOverviewLog, showHistoryZone, history, pluginName, onOpenRun }: {
+  activeTab: DetailTab; ops: UsePluginOpsResult; uploadPercent?: number; activeLog?: InstallLog
   showOverviewLog: boolean; showHistoryZone: boolean; history?: PluginHistoryEntry[]; pluginName: string
   onOpenRun: () => void
 }) {
@@ -123,7 +123,7 @@ function PanelZones({ activeTab, ops, activeLog, showOverviewLog, showHistoryZon
         <HistoryZone history={history} pluginName={pluginName} />
       )}
       {ops.phase === 'working' && (
-        <InstallZone phase="working" stepLabel={ops.stepLabel} log={null} pluginName={pluginName} onOpenLive={onOpenRun} />
+        <InstallZone phase="working" stepLabel={ops.stepLabel} log={null} pluginName={pluginName} uploadPercent={uploadPercent} onOpenLive={onOpenRun} />
       )}
     </>
   )
@@ -280,7 +280,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
     <>
       <Modal onClose={onClose} surfaceClassName="plugin-modal">
         <Button variant="ghost" icon className="panel-close" onClick={onClose} aria-label={t('btn.close')}><IconClose size={16} /></Button>
-        <PanelHead plugin={plugin} declaresRoot={headRootFlag(plugin, picked, installed ? { version: installedVersion, source: installedSource } : null)} installed={installed} deactivated={deactivated} hasUpdate={hasUpdate} installedVersion={installedVersion} packageTrust={printer?.installedPackageTrust?.[plugin.id]} />
+        <PanelHead plugin={plugin} declaresRoot={headRootFlag(plugin, picked, installed ? { version: installedVersion, source: installedSource } : null)} installed={installed} deactivated={deactivated} hasUpdate={hasUpdate} installedVersion={installedVersion} installedChannel={installedChannel} packageTrust={printer?.installedPackageTrust?.[plugin.id]} />
         {showTabs && <PanelTabs tabs={tabs} active={activeTab} onTab={openTab} />}
         <div className="panel-scroll">
           {activeTab === 'overview' && <PanelBody plugin={picked} missingDeps={missingDeps} installed={installed} autoUpdate={autoUpdate} onAutoUpdateChange={onAutoUpdateChange} />}
@@ -301,7 +301,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
           {activeTab === 'license' && <PanelLicence plugin={plugin} />}
           {activeTab === 'captured' && <CapturedTab printerId={printerId} plugin={plugin} installed={installed} />}
           <PanelZones
-            activeTab={activeTab} ops={ops} activeLog={activeLog} showOverviewLog={installed && sessionLog != null && ops.phase === 'idle'}
+            activeTab={activeTab} ops={ops} uploadPercent={storeOps?.uploadPercentFor(plugin.id)} activeLog={activeLog} showOverviewLog={installed && sessionLog != null && ops.phase === 'idle'}
             showHistoryZone={showHistoryZone} history={history} pluginName={plugin.title} onOpenRun={() => setRunOpen(true)}
           />
         </div>

@@ -1,30 +1,48 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { KeyboardEvent } from 'react'
 import type { Plugin } from '../../../../data/types'
 import { useI18n } from '../../../../i18n/context'
 import cx from '../../../../utils/cx'
 import { isSideloaded, hasReleaseNotes, hasLicenceInfo } from '../derive'
 
+const ARROW_STEP: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }
+
 export type DetailTab = 'overview' | 'versions' | 'doc' | 'config' | 'changelog' | 'license' | 'log' | 'captured'
 
 const TAB_LABEL: Record<DetailTab, string> = {
-  overview: 'store.tab_overview',
-  versions: 'store.tab_versions',
-  doc: 'store.tab_docs',
-  config: 'store.tab_config',
-  changelog: 'store.tab_changelog',
-  license: 'store.tab_licence',
-  log: 'store.tab_log',
+  overview: 'panel.tab.overview',
+  versions: 'panel.tab.versions',
+  doc: 'panel.tab.docs',
+  config: 'panel.tab.config',
+  changelog: 'panel.tab.changelog',
+  license: 'panel.tab.licence',
+  log: 'panel.tab.log',
   captured: 'store.tab_captured',
 }
 
 export function PanelTabs({ tabs, active, onTab }: { tabs: DetailTab[]; active: DetailTab; onTab: (next: DetailTab) => void }) {
   const { t } = useI18n()
 
+  function handleKey(event: KeyboardEvent<HTMLDivElement>) {
+    const step = ARROW_STEP[event.key]
+    if (!step) return
+    event.preventDefault()
+    onTab(tabs[(tabs.indexOf(active) + step + tabs.length) % tabs.length])
+  }
+
   return (
-    <div className="panel-tabs">
+    <div className="panel-tabs" role="tablist" onKeyDown={handleKey}>
       {tabs.map((tabId) => (
-        <button key={tabId} className={cx('panel-tab', tabId === active && 'active')} onClick={() => onTab(tabId)}>
+        <button
+          key={tabId}
+          type="button"
+          role="tab"
+          aria-selected={tabId === active}
+          tabIndex={tabId === active ? 0 : -1}
+          className={cx('panel-tab', tabId === active && 'active')}
+          onClick={() => onTab(tabId)}
+        >
           {t(TAB_LABEL[tabId])}
         </button>
       ))}

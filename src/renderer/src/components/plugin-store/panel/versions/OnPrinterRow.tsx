@@ -13,19 +13,19 @@ export function OnPrinterRow({ version, channel, sourceLabel }: { version: strin
   const { t } = useI18n()
 
   return (
-    <div className="source-row on-printer">
+    <div className="source-row on-printer" aria-disabled="true">
       <IconChip size={16} aria-hidden="true" />
       {channel && <ChannelMark channel={channel} />}
-      <span className="source-main">
-        <span className="source-line">
-          <span className="source-version">v{displayVersion(version)}</span>
+      <div className="source-main">
+        <div className="source-line">
+          <span className="mono source-version">v{displayVersion(version)}</span>
           <StatusPill status="installed" />
-        </span>
-        <span className="source-sub">
+        </div>
+        <div className="source-sub ink-3">
           <span>{t('panel.versions.on_printer')}</span>
           {sourceLabel && <span>{t('store.installed_from_source', { source: sourceLabel })}</span>}
-        </span>
-      </span>
+        </div>
+      </div>
     </div>
   )
 }
