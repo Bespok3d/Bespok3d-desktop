@@ -24,7 +24,12 @@ const SAMPLES: ReadonlyArray<{ id: AppRefusalId; params: Record<string, string>;
   { id: 'adapter_file_mismatch', params: { adapter: 'u1', file: 'client.js' }, sentence: 'the adapter "u1" file client.js does not match its signed sha256, so it was not loaded' },
   { id: 'adapter_no_client', params: { adapter: 'u1' }, sentence: 'the adapter "u1" names no client bundle in its files, so it was not loaded' },
   { id: 'adapter_no_title', params: { adapter: 'u1' }, sentence: 'the adapter "u1" carries no title or fingerprint, so it was not loaded' },
-  { id: 'adapter_rejected', params: { adapter: 'u1', problem: 'declares an unknown hook' }, sentence: 'the adapter "u1" declares an unknown hook, so it was not loaded' },
+  { id: 'adapter_not_an_adapter', params: { adapter: 'u1' }, sentence: 'the adapter "u1" package is not an adapter, so it was not loaded' },
+  { id: 'adapter_unreadable_sdk', params: { adapter: 'u1' }, sentence: 'the adapter "u1" has no readable adapter SDK version, so it was not loaded' },
+  { id: 'adapter_unsupported_sdk', params: { adapter: 'u1', sdk: '2' }, sentence: 'the adapter "u1" needs adapter SDK 2, which this app cannot serve, so it was not loaded' },
+  { id: 'adapter_unreadable_discovery', params: { adapter: 'u1' }, sentence: 'the adapter "u1" has an unreadable discovery list, so it was not loaded' },
+  { id: 'adapter_no_description', params: { adapter: 'u1' }, sentence: 'the adapter "u1" carries no readable adapter description, so it was not loaded' },
+  { id: 'adapter_unserved_step', params: { adapter: 'u1', step: 'wipe-printer' }, sentence: 'the adapter "u1" names a step wipe-printer its client does not serve, so it was not loaded' },
 ]
 
 describe('the app refusal sentences', () => {
