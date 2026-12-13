@@ -856,7 +856,7 @@
   "githost.storage.unencrypted_detail": "Le trousseau du système était injoignable, votre jeton est donc enregistré non chiffré dans le dossier de données de l'application. Sur macOS, cela veut généralement dire que l'application tourne depuis le DMG ou une copie en quarantaine : déplacez Bespok3d hors du DMG vers un vrai dossier (par ex. Applications) et relancez pour retrouver le stockage chiffré.",
   "githost.storage.sign_in_title": "Connexion enregistrée",
   "githost.storage.shared_file": "Partager la connexion entre les versions de Bespok3d",
-  "githost.storage.shared_file_hint": "Garde ta connexion dans un seul fichier chiffré que chaque version de Bespok3d sur cet ordinateur peut lire, par exemple la version stable et Staging côte à côte. Désactivé : chaque version garde la sienne dans le trousseau du système, ce qui est plus sûr.",
+  "githost.storage.shared_file_hint": "Garde ta connexion dans un seul fichier chiffré que chaque version de Bespok3d sur cet ordinateur peut lire, par exemple la version stable et Staging côte à côte. Sa clé est faite à partir de l'identifiant de cet ordinateur et de ton nom d'utilisateur, qui ne sont pas secrets, donc le fichier n'est pas plus sûr que tes autres fichiers sur cet ordinateur. Désactivé : chaque version garde la sienne dans le trousseau du système, ce qui est plus sûr.",
   "githost.storage.switch_failed": "Ta connexion n'a pas pu être déplacée, elle reste où elle était. Réessaie.",
   "githost.repos.plugins": "Dépôts de plugins",
   "githost.repos.lists": "Dépôts de listes",

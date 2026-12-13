@@ -846,7 +846,7 @@
   "githost.storage.unencrypted_detail": "O chaveiro do sistema não estava acessível, então seu token foi salvo sem criptografia na pasta de dados do app. No macOS isso geralmente significa que o app está rodando do DMG ou de uma cópia em quarentena: mova o Bespok3d do DMG para uma pasta de verdade (por exemplo, Aplicativos) e reabra para restaurar o armazenamento criptografado.",
   "githost.storage.sign_in_title": "Login salvo",
   "githost.storage.shared_file": "Compartilhar o login entre versões do Bespok3d",
-  "githost.storage.shared_file_hint": "Guarda seu login em um único arquivo criptografado que toda versão do Bespok3d neste computador consegue ler, por exemplo a versão estável e a Staging lado a lado. Desligado: cada versão guarda o seu no chaveiro do sistema, o que é mais seguro.",
+  "githost.storage.shared_file_hint": "Guarda seu login em um único arquivo criptografado que toda versão do Bespok3d neste computador consegue ler, por exemplo a versão estável e a Staging lado a lado. A chave desse arquivo é feita a partir do ID deste computador e do seu nome de usuário, que não são secretos, então o arquivo só fica tão protegido quanto seus outros arquivos neste computador. Desligado: cada versão guarda o seu no chaveiro do sistema, o que é mais seguro.",
   "githost.storage.switch_failed": "Não foi possível mover seu login, então ele continua onde estava. Tente de novo.",
   "githost.repos.plugins": "Repositórios de plugins",
   "githost.repos.lists": "Repositórios de listas",

@@ -856,7 +856,7 @@
   "githost.storage.unencrypted_detail": "Der Schlüsselbund des Betriebssystems war nicht erreichbar, daher liegt dein Token unverschlüsselt im App-Datenordner. Auf macOS heißt das meistens, dass die App aus dem DMG oder einer Quarantäne-Kopie läuft: verschiebe Bespok3d aus dem DMG in einen richtigen Ordner (z. B. Programme) und starte neu, um die verschlüsselte Speicherung wiederherzustellen.",
   "githost.storage.sign_in_title": "Gespeicherte Anmeldung",
   "githost.storage.shared_file": "Anmeldung zwischen Bespok3d-Versionen teilen",
-  "githost.storage.shared_file_hint": "Speichert deine Anmeldung in einer verschlüsselten Datei, die jede Bespok3d-Version auf diesem Computer lesen kann, zum Beispiel Live und Staging nebeneinander. Aus: Jede Version speichert ihre eigene im Schlüsselbund des Systems, was sicherer ist.",
+  "githost.storage.shared_file_hint": "Speichert deine Anmeldung in einer verschlüsselten Datei, die jede Bespok3d-Version auf diesem Computer lesen kann, zum Beispiel Live und Staging nebeneinander. Ihr Schlüssel entsteht aus der Kennung dieses Computers und deinem Benutzernamen, die nicht geheim sind, also ist die Datei nur so sicher wie deine anderen Dateien auf diesem Computer. Aus: Jede Version speichert ihre eigene im Schlüsselbund des Systems, was sicherer ist.",
   "githost.storage.switch_failed": "Deine Anmeldung konnte nicht verschoben werden und bleibt, wo sie war. Versuche es erneut.",
   "githost.repos.plugins": "Plugin-Repositories",
   "githost.repos.lists": "Listen-Repositories",

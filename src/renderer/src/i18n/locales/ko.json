@@ -856,7 +856,7 @@
   "githost.storage.unencrypted_detail": "OS 키링에 접근할 수 없어 토큰이 앱 데이터 폴더에 암호화되지 않은 채 저장되었습니다. macOS에서는 보통 앱을 DMG나 격리된 사본에서 실행하고 있다는 뜻입니다. Bespok3d를 DMG에서 실제 폴더(예: 응용 프로그램)로 옮기고 다시 실행하면 암호화 저장이 복원됩니다.",
   "githost.storage.sign_in_title": "저장된 로그인",
   "githost.storage.shared_file": "Bespok3d 버전 간 로그인 공유",
-  "githost.storage.shared_file_hint": "로그인을 하나의 암호화된 파일에 보관해 이 컴퓨터의 모든 Bespok3d 버전(정식 버전과 Staging을 함께 쓰는 경우 등)이 읽을 수 있게 합니다. 끄면: 각 버전이 시스템 키체인에 따로 보관하며, 이쪽이 더 안전합니다.",
+  "githost.storage.shared_file_hint": "로그인을 하나의 암호화된 파일에 보관해 이 컴퓨터의 모든 Bespok3d 버전(정식 버전과 Staging을 함께 쓰는 경우 등)이 읽을 수 있게 합니다. 이 파일의 키는 이 컴퓨터의 ID와 사용자 이름으로 만들어집니다. 둘 다 비밀이 아니므로 이 파일은 이 컴퓨터에 있는 다른 파일만큼만 안전합니다. 끄면: 각 버전이 시스템 키체인에 따로 보관하며, 이쪽이 더 안전합니다.",
   "githost.storage.switch_failed": "로그인을 옮기지 못해 원래 위치에 그대로 있습니다. 다시 시도하세요.",
   "githost.repos.plugins": "플러그인 저장소",
   "githost.repos.lists": "목록 저장소",

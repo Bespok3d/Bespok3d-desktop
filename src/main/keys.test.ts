@@ -1,16 +1,17 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, chmodSync, statSync } from 'fs'
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, chmodSync, statSync, existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 
 vi.mock('electron', () => ({ app: { getPath: vi.fn() } }))
 
-import { generateKey, listKeys, removeKey, setDefault, setAssignments, localProfilesWithKey, importKeyFromProfile, exportPrivateKey, hasMatchingPrivateKey, makeKeyFilesOwnerOnly } from './keys'
+import { generateKey, listKeys, removeKey, setDefault, setAssignments, setPublishedAt, setKeyIcon, localProfilesWithKey, importKeyFromProfile, exportPrivateKey, exportPublicKey, hasPrivateKey, hasMatchingPrivateKey, makeKeyFilesOwnerOnly } from './keys'
 import { app } from 'electron'
 
 const mockGetPath = vi.mocked(app.getPath)
+const GOOD_KEY_ID = '0123456789ABCDEF0123456789ABCDEF01234567'
 
 describe('key store: corrupt file resilience', () => {
   var testDir: string
@@ -19,10 +20,10 @@ describe('key store: corrupt file resilience', () => {
 
   it('skips a corrupt key meta file and still lists the valid keys', () => {
     mkdirSync(join(testDir, 'keys'), { recursive: true })
-    writeFileSync(join(testDir, 'keys', 'good.meta.json'), JSON.stringify({ id: 'good', label: 'Good' }))
+    writeFileSync(join(testDir, 'keys', `${GOOD_KEY_ID}.meta.json`), JSON.stringify({ id: GOOD_KEY_ID, label: 'Good' }))
     writeFileSync(join(testDir, 'keys', 'broken.meta.json'), '{ not valid json')
 
-    expect(listKeys().map((key) => key.id)).toEqual(['good'])
+    expect(listKeys().map((key) => key.id)).toEqual([GOOD_KEY_ID])
   })
 })
 
@@ -183,5 +184,54 @@ describe('the keys folder an older app left open', () => {
 
     expect(statSync(olderKeysDir).mode & 0o777).toBe(0o700)
     expect(statSync(join(olderKeysDir, 'older.priv.asc')).mode & 0o777).toBe(0o600)
+  })
+})
+
+// The window names a key by id; an id that climbs out of the keys folder must reach no file there.
+describe('a key id the app did not make', () => {
+  var testDir: string
+  beforeEach(() => { testDir = mkdtempSync(join(tmpdir(), 'b3-keys-')); mockGetPath.mockReturnValue(testDir) })
+  afterEach(() => { rmSync(testDir, { recursive: true, force: true }) })
+
+  it('removes no file outside the keys folder', async () => {
+    await generateKey({ label: 'Only key' })
+    writeFileSync(join(testDir, 'outside.meta.json'), JSON.stringify({ id: 'outside', label: 'Outside' }))
+
+    expect(() => removeKey('../outside')).toThrow('Invalid key id')
+    expect(existsSync(join(testDir, 'outside.meta.json'))).toBe(true)
+  })
+
+  it('reads no file outside the keys folder', async () => {
+    await generateKey({ label: 'Only key' })
+    writeFileSync(join(testDir, 'outside.priv.asc'), 'private key')
+    writeFileSync(join(testDir, 'outside.meta.json'), JSON.stringify({ id: 'outside', publicKey: 'public key' }))
+
+    expect(() => exportPrivateKey('../outside')).toThrow('Invalid key id')
+    expect(() => exportPublicKey('../outside')).toThrow('Invalid key id')
+  })
+
+  it('writes no file outside the keys folder', async () => {
+    await generateKey({ label: 'Only key' })
+    const outsideMeta = JSON.stringify({ id: 'outside', label: 'Outside' })
+    writeFileSync(join(testDir, 'outside.meta.json'), outsideMeta)
+
+    expect(() => setPublishedAt('../outside', '2026-01-01')).toThrow('Invalid key id')
+    expect(() => setKeyIcon('../outside', 'red')).toThrow('Invalid key id')
+    expect(() => setAssignments('../outside', [])).toThrow('Invalid key id')
+    expect(readFileSync(join(testDir, 'outside.meta.json'), 'utf8')).toBe(outsideMeta)
+  })
+
+  it('is answered as a key the app does not have', async () => {
+    writeFileSync(join(testDir, 'outside.priv.asc'), 'private key')
+
+    expect(hasPrivateKey('../outside')).toBe(false)
+    await expect(hasMatchingPrivateKey('../outside')).resolves.toBe(false)
+  })
+
+  it('is left out of the key list, so the window never offers it', () => {
+    mkdirSync(join(testDir, 'keys'), { recursive: true })
+    writeFileSync(join(testDir, 'keys', 'planted.meta.json'), JSON.stringify({ id: '../outside', label: 'Planted' }))
+
+    expect(listKeys()).toEqual([])
   })
 })

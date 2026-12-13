@@ -817,7 +817,7 @@
   "githost.storage.unencrypted_detail": "The OS keyring was not reachable, so your token is saved unencrypted in the app data folder. On macOS this usually means the app is running from the DMG or a quarantined copy: move Bespok3d out of the DMG into a real folder (e.g. Applications) and relaunch to restore encrypted storage.",
   "githost.storage.sign_in_title": "Saved sign-in",
   "githost.storage.shared_file": "Share sign-in between Bespok3d versions",
-  "githost.storage.shared_file_hint": "Keeps your sign-in in one encrypted file that every Bespok3d version on this computer can read, such as live and Staging side by side. Off: each version keeps its own in the system keychain, which is safer.",
+  "githost.storage.shared_file_hint": "Keeps your sign-in in one encrypted file that every Bespok3d version on this computer can read, such as live and Staging side by side. Its key is made from this computer's ID and your user name, which are not secret, so the file is only as safe as your other files on this computer. Off: each version keeps its own in the system keychain, which is safer.",
   "githost.storage.switch_failed": "Your sign-in could not be moved, so it stays where it was. Try again.",
   "githost.repos.plugins": "Plugin repositories",
   "githost.repos.lists": "List repositories",

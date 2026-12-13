@@ -856,7 +856,7 @@
   "githost.storage.unencrypted_detail": "İşletim sisteminin anahtar zincirine erişilemedi; bu yüzden tokeniniz uygulama veri klasöründe şifrelenmeden kaydedildi. macOS'te bu genellikle uygulamanın DMG içinden veya karantinaya alınmış bir kopyadan çalıştığı anlamına gelir: Bespok3d'yi DMG'den gerçek bir klasöre (örneğin Uygulamalar) taşıyın ve şifreli depolamayı geri getirmek için yeniden başlatın.",
   "githost.storage.sign_in_title": "Kayıtlı oturum",
   "githost.storage.shared_file": "Oturumu Bespok3d sürümleri arasında paylaş",
-  "githost.storage.shared_file_hint": "Oturumunu, bu bilgisayardaki her Bespok3d sürümünün okuyabileceği tek bir şifreli dosyada tutar; örneğin kararlı sürüm ve Staging yan yana. Kapalı: her sürüm kendi oturumunu sistem anahtar zincirinde tutar, bu daha güvenlidir.",
+  "githost.storage.shared_file_hint": "Oturumunu, bu bilgisayardaki her Bespok3d sürümünün okuyabileceği tek bir şifreli dosyada tutar; örneğin kararlı sürüm ve Staging yan yana. Dosyanın anahtarı bu bilgisayarın kimliğinden ve kullanıcı adından üretilir; bunlar gizli değildir, bu yüzden dosya ancak bu bilgisayardaki diğer dosyaların kadar güvenlidir. Kapalı: her sürüm kendi oturumunu sistem anahtar zincirinde tutar, bu daha güvenlidir.",
   "githost.storage.switch_failed": "Oturumun taşınamadı, bu yüzden olduğu yerde kalıyor. Tekrar dene.",
   "githost.repos.plugins": "Eklenti depoları",
   "githost.repos.lists": "Liste depoları",

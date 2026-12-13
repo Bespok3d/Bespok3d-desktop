@@ -6,23 +6,13 @@ import { app } from 'electron'
 import * as openpgp from 'openpgp'
 import { readJsonFile } from './json-store'
 import { userDataPath } from './app-paths'
-import { OWNER_ONLY_FILE_MODE, makeSecretFolderOwnerOnly, ownerOnlyFolder } from './owner-only-files'
+import { OWNER_ONLY_FILE_MODE, makeSecretFolderOwnerOnly } from './owner-only-files'
+import { keysDir, isKeyId, metaPath, privPath } from './key-paths'
 import type { KeyPurpose, KeyAssignment, GenerateKeyOptions, KeyRecord } from '@bespok3d/contract'
-
-function keysDir(): string {
-  return ownerOnlyFolder(userDataPath('keys'))
-}
 
 // The private signing keys themselves.
 export function makeKeyFilesOwnerOnly(): void {
   makeSecretFolderOwnerOnly(userDataPath('keys'))
-}
-
-function metaPath(id: string): string {
-  return join(keysDir(), `${id}.meta.json`)
-}
-function privPath(id: string): string {
-  return join(keysDir(), `${id}.priv.asc`)
 }
 
 const LEGACY_PURPOSE_MAP: Record<string, KeyPurpose[]> = {
@@ -113,6 +103,7 @@ export function listKeys(): KeyRecord[] {
     .map((filename) => readJsonFile<RawRecord | null>(join(dir, filename), null))
     .filter((raw): raw is RawRecord => raw !== null)
     .map(migrateRecord)
+    .filter((record) => isKeyId(record.id))
     .sort((keyA, keyB) => keyA.addedAt.localeCompare(keyB.addedAt))
 
   // Ensure exactly one default; if none, promote the first
@@ -201,10 +192,11 @@ export function exportPrivateKey(id: string): string {
 const BESPOK3D_PROFILES = ['Bespok3d', 'Bespok3d Staging', 'Bespok3d Dev', 'Bespok3d Beta'] as const
 
 function profileKeyPath(profileName: string, fingerprint: string, extension: string): string {
+  var keyId = fingerprint.toUpperCase()
   if (!BESPOK3D_PROFILES.some((name) => name === profileName)) throw new Error('Unknown Bespok3d profile')
-  if (!/^[0-9a-f]{40}$/i.test(fingerprint)) throw new Error('Invalid key fingerprint')
+  if (!isKeyId(keyId)) throw new Error('Invalid key fingerprint')
 
-  return join(app.getPath('appData'), profileName, 'keys', `${fingerprint.toUpperCase()}.${extension}`)
+  return join(app.getPath('appData'), profileName, 'keys', `${keyId}.${extension}`)
 }
 
 async function matchingPrivateKey(profileName: string, fingerprint: string): Promise<string | null> {
@@ -221,11 +213,15 @@ async function matchingPrivateKey(profileName: string, fingerprint: string): Pro
 }
 
 export function hasPrivateKey(fingerprint: string): boolean {
-  return existsSync(privPath(fingerprint.toUpperCase()))
+  var keyId = fingerprint.toUpperCase()
+
+  return isKeyId(keyId) && existsSync(privPath(keyId))
 }
 
 export async function hasMatchingPrivateKey(fingerprint: string): Promise<boolean> {
-  const path = privPath(fingerprint.toUpperCase())
+  var keyId = fingerprint.toUpperCase()
+  if (!isKeyId(keyId)) return false
+  const path = privPath(keyId)
   if (!existsSync(path) || !lstatSync(path).isFile()) return false
   try {
     const key = await openpgp.readPrivateKey({ armoredKey: readFileSync(path, 'utf8') })

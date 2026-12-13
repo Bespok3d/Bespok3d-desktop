@@ -253,6 +253,18 @@ The files that hold each printer's access token, certificate and access key, and
 token, can now be read only by your own user account. Files saved by an older version are fixed
 the first time the new version starts.
 
+### Signing keys stay in their own folder
+
+The app now acts only on signing keys it made or imported. A request naming any other key, such as
+a path to a file outside the keys folder, is refused, so no file outside that folder can be read,
+changed or deleted that way.
+
+### The shared sign-in option says how its file is protected
+
+The option that keeps your GitHub or Gitea sign-in in one shared file now says that the file's key
+is made from this computer's ID and your user name, which are not secret, so the file is only as safe
+as your other files on this computer.
+
 ### Links open only in your browser or mail app
 
 The app now opens only web links (http and https) and mail links outside itself. A mail link opens

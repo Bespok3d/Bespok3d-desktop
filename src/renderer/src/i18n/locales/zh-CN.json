@@ -856,7 +856,7 @@
   "githost.storage.unencrypted_detail": "无法访问操作系统的钥匙串，因此你的令牌以未加密方式保存在应用数据文件夹中。在 macOS 上这通常意味着应用正从 DMG 或被隔离的副本运行：把 Bespok3d 从 DMG 移到一个真正的文件夹（例如“应用程序”）并重新启动，即可恢复加密存储。",
   "githost.storage.sign_in_title": "已保存的登录",
   "githost.storage.shared_file": "在 Bespok3d 各版本之间共享登录",
-  "githost.storage.shared_file_hint": "把你的登录保存在一个加密文件中,这台电脑上的每个 Bespok3d 版本都能读取,例如正式版和 Staging 同时使用。关闭:每个版本把自己的登录保存在系统钥匙串中,这样更安全。",
+  "githost.storage.shared_file_hint": "把你的登录保存在一个加密文件中，这台电脑上的每个 Bespok3d 版本都能读取，例如正式版和 Staging 同时使用。它的密钥由这台电脑的 ID 和你的用户名生成，这两者都不是秘密，所以这个文件只和你在这台电脑上的其他文件一样安全。关闭：每个版本把自己的登录保存在系统钥匙串中，这样更安全。",
   "githost.storage.switch_failed": "无法移动你的登录,它仍留在原处。请重试。",
   "githost.repos.plugins": "插件仓库",
   "githost.repos.lists": "列表仓库",

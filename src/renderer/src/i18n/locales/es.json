@@ -856,7 +856,7 @@
   "githost.storage.unencrypted_detail": "El llavero del sistema no estaba accesible, así que tu token se guarda sin cifrar en la carpeta de datos de la app. En macOS esto suele significar que la app se está ejecutando desde el DMG o desde una copia en cuarentena: mueve Bespok3d fuera del DMG a una carpeta real (p. ej. Aplicaciones) y vuelve a abrirla para restaurar el almacenamiento cifrado.",
   "githost.storage.sign_in_title": "Inicio de sesión guardado",
   "githost.storage.shared_file": "Compartir el inicio de sesión entre versiones de Bespok3d",
-  "githost.storage.shared_file_hint": "Guarda tu inicio de sesión en un único archivo cifrado que puede leer cada versión de Bespok3d en este ordenador, por ejemplo la versión estable y Staging lado a lado. Desactivado: cada versión guarda el suyo en el llavero del sistema, que es más seguro.",
+  "githost.storage.shared_file_hint": "Guarda tu inicio de sesión en un único archivo cifrado que puede leer cada versión de Bespok3d en este ordenador, por ejemplo la versión estable y Staging lado a lado. Su clave se crea a partir del ID de este ordenador y de tu nombre de usuario, que no son secretos, así que el archivo solo está tan protegido como tus otros archivos en este ordenador. Desactivado: cada versión guarda el suyo en el llavero del sistema, que es más seguro.",
   "githost.storage.switch_failed": "No se pudo mover tu inicio de sesión, así que se queda donde estaba. Inténtalo de nuevo.",
   "githost.repos.plugins": "Repositorios de plugins",
   "githost.repos.lists": "Repositorios de listas",
