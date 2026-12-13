@@ -61,6 +61,24 @@ describe('settingFields', () => {
   })
 })
 
+// A manifest may write a config default or a switch's on and off values as a number or true/false;
+// the form holds and saves text, so each reaches it as the text the printer stores.
+describe('settingFields config values', () => {
+  it('writes a number or true/false config default as text', () => {
+    const [hostField, enabledField] = settingFields([{ ...HOST_FIELD, default: 5 }, { key: 'ENABLED', label: 'Enabled', type: 'toggle', default: true }], undefined) ?? []
+
+    expect(hostField.default).toBe('5')
+    expect(enabledField.default).toBe('true')
+  })
+
+  it('writes a switch whose on and off values are numbers as text', () => {
+    const [field] = settingFields([{ key: 'FREEZE_RECOVERY', label: 'Wake a frozen camera', type: 'toggle', onValue: 1, offValue: 0 }], undefined) ?? []
+
+    expect(field.onValue).toBe('1')
+    expect(field.offValue).toBe('0')
+  })
+})
+
 describe('settingFields defaults, as main sends them', () => {
   it('starts a config field from its variable default, which main and the daemon apply over the config one', () => {
     const [field] = settingFields([{ ...HOST_FIELD, default: 'box.local' }], [{ name: 'PANDA_HOST', default: '' }]) ?? []
@@ -75,6 +93,13 @@ describe('settingFields defaults, as main sends them', () => {
     expect(settingFields(undefined, nullDefault)?.[0].default).toBeUndefined()
   })
 
+  it('reads a list default as no default, on the variable and on the config entry, as the printer reads it', () => {
+    const listDefault = [{ name: 'PANDA_HOST', default: ['a', 'b'] }] as unknown as { name: string }[]
+
+    expect(settingFields([{ ...HOST_FIELD, default: 'box.local' }], listDefault)?.[0].default).toBe('box.local')
+    expect(settingFields([{ ...HOST_FIELD, default: ['a', 'b'] as unknown as string }], undefined)?.[0]).not.toHaveProperty('default')
+  })
+
   it('reads a null config default as no default', () => {
     const [field] = settingFields([{ ...HOST_FIELD, default: null }], undefined) ?? []
 
@@ -83,15 +108,15 @@ describe('settingFields defaults, as main sends them', () => {
 })
 
 describe('settingFields required marks, as the printer reads them', () => {
-  it.each([[true], ['true'], [1], ['false'], [[]], [{}]])('asks for a setting marked required with %j', (requiredMarker) => {
-    expect(settingFields(undefined, [{ name: 'PANDA_HOST', required: requiredMarker }])?.[0].required).toBe(true)
-    expect(settingFields([{ ...HOST_FIELD, required: requiredMarker }], undefined)?.[0].required).toBe(true)
-    expect(settingFields([HOST_FIELD], [{ name: 'PANDA_HOST', required: requiredMarker }])?.[0].required).toBe(true)
+  it('asks for a setting marked required with the text "true", on the config entry and on the variable', () => {
+    expect(settingFields(undefined, [{ name: 'PANDA_HOST', required: 'true' }])?.[0].required).toBe(true)
+    expect(settingFields([{ ...HOST_FIELD, required: 'true' }], undefined)?.[0].required).toBe(true)
+    expect(settingFields([HOST_FIELD], [{ name: 'PANDA_HOST', required: 'true' }])?.[0].required).toBe(true)
   })
 
-  it.each([[false], [null], [0], [''], [Number.NaN]])('leaves a setting marked %s optional', (requiredMarker) => {
-    expect(settingFields(undefined, [{ name: 'PANDA_HOST', required: requiredMarker }])?.[0]).not.toHaveProperty('required')
-    expect(settingFields([{ ...HOST_FIELD, required: requiredMarker }], undefined)?.[0]).not.toHaveProperty('required')
+  it('leaves a setting marked required false optional, on the config entry and on the variable', () => {
+    expect(settingFields(undefined, [{ name: 'PANDA_HOST', required: false }])?.[0]).not.toHaveProperty('required')
+    expect(settingFields([{ ...HOST_FIELD, required: false }], undefined)?.[0]).not.toHaveProperty('required')
   })
 })
 

@@ -55,6 +55,12 @@ can try again.
   refused the install.
 - A setting whose default the plugin marks as not set now keeps the value the rest of the plugin gives
   it, as the printer does. Before, the app could wipe that value, or send an empty one for a switch.
+- The app and the printer now take the value a setting starts at, and whether it must be filled, from
+  one shared rule, so they can no longer disagree. A default that cannot be written into a file, such
+  as a list, now counts as no default, as on a printer with the matching daemon.
+- A switch whose plugin writes its on and off values as numbers (1 and 0) now reads On or Off and saves
+  them as the printer expects. Before, it showed "0" and saved a number. A default written as a number or
+  true/false now reaches the form as the same text the printer stores.
 - A plugin address is now checked at the port the plugin will use. Before, when the plugin gave its port a
   second default, the check could try a different port from the one the plugin uses.
 - A plugin address is now checked at the plugin's port also when the plugin lists that port only among

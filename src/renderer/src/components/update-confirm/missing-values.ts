@@ -7,7 +7,6 @@ import type { SettingsToCarry } from '../plugin-store/leaving-settings'
 import { configComplete, newOptionalSettings, settingLocked, unseenSettings } from '../plugin-store/config/values'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { varsToSend } from '../../../../main/store/vars-to-send'
-import { settingAsText } from '../../../../main/store/setting-as-text'
 
 type PluginValues = Record<string, string>
 
@@ -94,9 +93,7 @@ export function pluginsToAskThePrinter(specs: PluginUpdateSpec[], plugins: Plugi
 // plugin's own build (pluginsWithPrinterName), so a build picked from another source that starts from
 // it is still asked for, where main would send the name.
 function configDefaults(plugin: Plugin): PluginValues {
-  const fieldsWithDefault = (plugin.config ?? []).filter((field) => field.default !== undefined)
-
-  return Object.fromEntries(fieldsWithDefault.map((field) => [field.key, settingAsText(field.default)]))
+  return Object.fromEntries((plugin.config ?? []).flatMap((field) => field.default === undefined ? [] : [[field.key, field.default]]))
 }
 
 // The values the batch carries for each plugin, filled the way main fills a spec (withPrinterVars)

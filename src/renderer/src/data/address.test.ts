@@ -203,7 +203,7 @@ describe('addressFieldWebAddress', () => {
   it('reads a port default that arrives as a JSON number', () => {
     const [numberDefaultHost] = settingFields([
       { key: 'PANDA_HOST', label: 'Host', type: 'text' },
-      { key: 'PANDA_PORT', label: 'Port', type: 'number', default: 8080 as unknown as string },
+      { key: 'PANDA_PORT', label: 'Port', type: 'number', default: 8080 },
     ], undefined) ?? []
 
     expect(addressFieldWebAddress(numberDefaultHost, '192.168.1.50', pluginPortValue(numberDefaultHost, {})))

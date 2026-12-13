@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { isPlainSettingValue, settingAsText } from '@bespok3d/contract'
 import type { MergedEntry } from '../registry/model'
 import { isRecord } from '../is-record'
 import type { PluginVars } from './vars-to-send'
 import { PRINTER_NAME_DEFAULT, printerNameDefault } from './printer-name-default'
-import { declaresDefault, settingAsText } from './setting-as-text'
 
 function recordsIn(list: unknown): Record<string, unknown>[] {
   return Array.isArray(list) ? list.filter(isRecord) : []
@@ -18,12 +18,19 @@ function hasTextKey(field: Record<string, unknown>, keyName: string): boolean {
   return typeof field[keyName] === 'string'
 }
 
+// A default a config file cannot hold, such as a list, counts as none, as the printer reads it, so
+// main never sends a value the printer would have refused to start the setting at.
+function plainDefaultEntry(setting: Record<string, unknown>, nameKey: string): [string, string][] {
+  const declared = setting.default
+  if (!hasTextKey(setting, nameKey) || !isPlainSettingValue(declared)) return []
+
+  return [[String(setting[nameKey]), settingAsText(declared)]]
+}
+
 // A required setting's default counts like any other: the form starts from it, so an install with no
 // form gets the same value. The user is asked only for a required setting with no default.
 function settingDefaults(entry: MergedEntry): PluginVars {
-  const fields = recordsIn(entry.config).filter((field) => hasTextKey(field, 'key') && declaresDefault(field.default))
-
-  return Object.fromEntries(fields.map((field) => [String(field.key), settingAsText(field.default)]))
+  return Object.fromEntries(recordsIn(entry.config).flatMap((field) => plainDefaultEntry(field, 'key')))
 }
 
 // A setting that starts from the printer's name gets it over any fixed default, which the manifest
@@ -39,9 +46,7 @@ function printerNameDefaults(entry: MergedEntry, printerName: string): PluginVar
 }
 
 function variableDefaults(entry: MergedEntry): PluginVars {
-  const variables = declaredVariables(entry).filter((variable) => hasTextKey(variable, 'name') && declaresDefault(variable.default))
-
-  return Object.fromEntries(variables.map((variable) => [String(variable.name), settingAsText(variable.default)]))
+  return Object.fromEntries(declaredVariables(entry).flatMap((variable) => plainDefaultEntry(variable, 'name')))
 }
 
 // What the plugin's manifest says each setting is when nobody has said anything about it. A daemon from
