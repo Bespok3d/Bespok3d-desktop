@@ -23,15 +23,15 @@ function renderPane(autoUpdatePlugins: string[], selectedPrinter: Printer | null
 }
 
 async function rowFor(name: string): Promise<HTMLElement> {
-  return (await screen.findByText(name)).closest('.auto-update-row') as HTMLElement
+  return (await screen.findByText(name)).closest('.auto-row') as HTMLElement
 }
 
 describe('AutoUpdatePane', () => {
   it('says so when no plugin updates itself', async () => {
     renderPane([])
 
-    expect(await screen.findByText(en('set.auto_update.empty_title'))).toBeInTheDocument()
-    expect(screen.getByText(en('set.auto_update.empty_body'))).toBeInTheDocument()
+    expect(await screen.findByText(en('settings.auto.empty.title'))).toBeInTheDocument()
+    expect(screen.getByText(en('settings.auto.empty.body'))).toBeInTheDocument()
   })
 
   it('does not say none while the saved list is still being read', async () => {
@@ -40,7 +40,7 @@ describe('AutoUpdatePane', () => {
     })
 
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(screen.queryByText(en('set.auto_update.empty_title'))).not.toBeInTheDocument()
+    expect(screen.queryByText(en('settings.auto.empty.title'))).not.toBeInTheDocument()
   })
 
   it('lists a plugin with its channel and the version on the selected printer', async () => {
@@ -50,7 +50,7 @@ describe('AutoUpdatePane', () => {
     row = await rowFor('WLED')
     expect(within(row).getByRole('img', { name: en('chan.rc') })).toBeInTheDocument()
     expect(within(row).getByText('v1.4.0')).toBeInTheDocument()
-    expect(screen.queryByText(en('set.auto_update.empty_title'))).not.toBeInTheDocument()
+    expect(screen.queryByText(en('settings.auto.empty.title'))).not.toBeInTheDocument()
   })
 
   it('shows no version when the selected printer does not have the plugin', async () => {
@@ -62,10 +62,10 @@ describe('AutoUpdatePane', () => {
   it('switching a plugin off saves the list without it and empties the pane', async () => {
     var { user, b3d } = renderPane(['wled'])
 
-    await user.click(within(await rowFor('WLED')).getByRole('switch', { name: en('set.auto_update.turn_off', { name: 'WLED' }) }))
+    await user.click(within(await rowFor('WLED')).getByRole('switch', { name: en('settings.auto.turn_off', { name: 'WLED' }) }))
 
     await waitFor(() => expect(b3d.settings.set).toHaveBeenCalledWith({ autoUpdatePlugins: [] }))
-    expect(screen.getByText(en('set.auto_update.empty_title'))).toBeInTheDocument()
+    expect(screen.getByText(en('settings.auto.empty.title'))).toBeInTheDocument()
   })
 
   it('Open asks to show the plugin in the store', async () => {

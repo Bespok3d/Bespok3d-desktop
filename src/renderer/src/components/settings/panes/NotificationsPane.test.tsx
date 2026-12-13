@@ -6,6 +6,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { setup } from '../../../test/harness'
 import { makeT } from '../../../i18n'
 import { NotificationsPane } from './NotificationsPane'
+import { useNotificationPrefs } from '../../notifications/notification-prefs'
 
 const en = makeT('en')
 const KIND_KEYS = ['channelUpdates', 'newPlugins', 'updateAvailable', 'autoUpdateDone']
@@ -15,10 +16,14 @@ function storedSettings(notifications?: Record<string, boolean>) {
 }
 
 async function switchFor(kind: string): Promise<HTMLElement> {
-  var toggle = screen.getByRole('switch', { name: en(`set.notifications.${kind}`) })
+  var toggle = screen.getByRole('switch', { name: en(`settings.notifications.${kind}`) })
   await waitFor(() => expect(toggle).toBeEnabled())
 
   return toggle
+}
+
+function ShownChoice() {
+  return <output data-testid="center">{String(useNotificationPrefs().updateAvailable)}</output>
 }
 
 describe('NotificationsPane', () => {
@@ -36,7 +41,7 @@ describe('NotificationsPane', () => {
 
     await waitFor(() => expect(get).toHaveBeenCalled())
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(screen.getByRole('switch', { name: en('set.notifications.newPlugins') })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: en('settings.notifications.newPlugins') })).toBeDisabled()
   })
 
   it('shows the saved choices', async () => {
@@ -52,6 +57,14 @@ describe('NotificationsPane', () => {
     await user.click(await switchFor('updateAvailable'))
 
     expect(b3d.settings.set).toHaveBeenCalledWith({ notifications: { channelUpdates: true, newPlugins: false, updateAvailable: false, autoUpdateDone: true } })
-    expect(screen.getByRole('switch', { name: en('set.notifications.updateAvailable') })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('switch', { name: en('settings.notifications.updateAvailable') })).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('tells the notification center the new choices at once', async () => {
+    var { user } = setup(<><NotificationsPane /><ShownChoice /></>, { b3d: storedSettings() })
+
+    await waitFor(() => expect(screen.getByTestId('center')).toHaveTextContent('true'))
+    await user.click(await switchFor('updateAvailable'))
+    await waitFor(() => expect(screen.getByTestId('center')).toHaveTextContent('false'))
   })
 })
