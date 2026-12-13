@@ -33,7 +33,7 @@ function renderInstalledFromLive(tabRequest: TabRequest | null = null, prefs: Ch
       plugin={plugin} printer={makePrinter({ installedSources: { demo: LIVE_URL } })}
       view={{ installedIds: ['demo'], installedVersions: { demo: '1.0.0' }, deactivatedIds: [] }}
       channelPrefs={prefs} printActive={false} blockedActions={[]}
-      onOperationDone={vi.fn()} catalogPlugins={[plugin]} tabRequest={tabRequest} onSelectPlugin={vi.fn()} onTabRequest={vi.fn()}
+      catalogPlugins={[plugin]} tabRequest={tabRequest} onSelectPlugin={vi.fn()} onTabRequest={vi.fn()}
     />,
     { withCatalog: true, b3d: { registry: { catalog: vi.fn().mockResolvedValue(twoListCatalog()) }, store: { install } } },
   )

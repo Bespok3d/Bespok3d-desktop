@@ -36,8 +36,8 @@ export function CapturesView({ captures }: { captures: string[] }) {
   const { t } = useI18n()
   if (captures.length === 0) {
     return (
-      <div className="panel-body">
-        <p className="panel-doc-empty">{t('store.captured_empty')}</p>
+      <div className="panel-section-stack">
+        <p className="ink-3 small">{t('store.captured_empty')}</p>
       </div>
     )
   }

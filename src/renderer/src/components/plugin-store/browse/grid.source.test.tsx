@@ -27,42 +27,41 @@ function showCard(contextOverrides: Partial<StoreCardContext> = {}, sources = [l
 describe('source of the version displayed on a browsing card', () => {
   it('names prerelease even when it is the only source', () => {
     showCard({}, [prerelease])
-    expect(screen.getByText('From Bespok3d Official prerelease')).toHaveClass('multi-source')
+    expect(screen.getByText('Bespok3d Official prerelease')).toHaveClass('source-badge')
   })
 
   it('names the winning source, not every alternative or the running app channel', () => {
     showCard()
-    expect(screen.getByText('From Bespok3d Official prerelease')).toHaveClass('multi-source')
-    expect(screen.queryByText('From Bespok3d Official')).toBeNull()
+    expect(screen.getByText('Bespok3d Official prerelease')).toHaveClass('source-badge')
+    expect(screen.queryByText('Bespok3d Official')).toBeNull()
     expect(screen.getByText('2 sources')).toBeInTheDocument()
   })
 
   it('keeps an installed copy on its recorded Live source when a prerelease exists', () => {
     showCard({ installedIds: ['demo'], installedVersions: { demo: '0.9.0' }, installedSources: { demo: LIVE_URL } })
-    expect(screen.getByText('Installed from Bespok3d Official')).toHaveClass('multi-source')
-    expect(screen.queryByText('Installed from Bespok3d Official prerelease')).toBeNull()
+    expect(screen.getByText('Bespok3d Official')).toHaveClass('source-badge')
+    expect(screen.queryByText('Bespok3d Official prerelease')).toBeNull()
   })
 
   it('shows the displayed source\'s trust when the merged catalog winner has different trust', () => {
     const communityPrerelease = makeSource({ ...prerelease, trust: 'community' })
     showCard({}, [live, communityPrerelease])
 
-    expect(screen.getByText('From Bespok3d Official prerelease')).toBeInTheDocument()
+    expect(screen.getByText('Bespok3d Official prerelease')).toBeInTheDocument()
     expect(screen.getByTitle('community')).toBeInTheDocument()
     expect(screen.queryByTitle('project')).toBeNull()
   })
 
   it('does not assign a different listed source to an older install whose source disappeared', () => {
     showCard({ installedIds: ['demo'], installedVersions: { demo: '0.9.0' }, installedSources: { demo: 'github:old/catalog/index.json' } })
-    expect(screen.queryByText(/Installed from/)).toBeNull()
-    expect(screen.queryByText('Installed from Bespok3d Official prerelease')).toBeNull()
+    expect(document.querySelector('.source-badge')).toBeNull()
   })
 
   it('never displays a registry address when the catalog has no configured name', () => {
     const registryUrl = 'github:example-publisher/plugin-repo/index.json'
     showCard({}, [makeSource({ registryUrl, label: '' })])
 
-    expect(screen.queryByText(/From /)).toBeNull()
+    expect(document.querySelector('.source-badge')).toBeNull()
     expect(screen.queryByText(registryUrl)).toBeNull()
   })
 })
@@ -73,7 +72,8 @@ describe('version shown on a card with an update waiting', () => {
     showCard({
       installedIds: ['demo'], installedVersions: { demo: '0.1.4-dev.6' }, installedSources: { demo: LIVE_URL }, installedFingerprints: { demo: 'build-6' },
     }, [devSource])
-    expect(screen.getAllByText('v0.1.4-dev.6 → v0.1.4-dev.7')).toHaveLength(2)
+    expect(screen.getByText('v0.1.4-dev.6 → v0.1.4-dev.7')).toBeInTheDocument()
+    expect(screen.getByText('v0.1.4-dev.6', { selector: '.card-version' })).toBeInTheDocument()
   })
 
   it('shows no arrow for a rebuild under the same version', () => {
@@ -82,6 +82,7 @@ describe('version shown on a card with an update waiting', () => {
       installedIds: ['demo'], installedVersions: { demo: '0.1.4-dev.6' }, installedSources: { demo: LIVE_URL }, installedFingerprints: { demo: 'build-6' },
     }, [rebuilt])
     expect(screen.getAllByText('v0.1.4-dev.6')).toHaveLength(2)
+    expect(screen.queryByText(/→/)).toBeNull()
   })
 
   it('shows only the offered version when nothing is installed', () => {

@@ -110,7 +110,7 @@ describe('PluginPanel version/source pick wiring', () => {
     const onPrinter = panel?.querySelector('.source-row.on-printer')
     expect(onPrinter).toHaveTextContent(en('panel.versions.on_printer'))
     expect(onPrinter).toHaveTextContent('0.1.1')
-    expect(onPrinter?.querySelector('.status-pill.installed')).toBeTruthy()
+    expect(onPrinter?.querySelector('.status-pill[data-tone="ok"]')).toBeTruthy()
   })
 
   it('hides the Versions tab for a clean install matching the single listed source and version', async () => {
@@ -168,7 +168,7 @@ describe('PluginPanel drifted-source listing', () => {
     expect(bundledRow).toHaveTextContent(en('store.local_source'))
     expect(bundledRow).not.toHaveTextContent('0.1.6')
     expect(bundledRow).not.toHaveTextContent('+dev')
-    expect(bundledRow.querySelector('.status-pill.installed')).toBeNull()
+    expect(bundledRow.querySelector('.status-pill[data-tone="ok"]')).toBeNull()
     expect(githubRow).toHaveTextContent('GitHub')
     expect(githubRow).toHaveTextContent('v0.1.6')
 
@@ -176,7 +176,7 @@ describe('PluginPanel drifted-source listing', () => {
     expect(onPrinter).toHaveTextContent(en('store.installed_from_source', { source: 'Bundled' }))
     expect(onPrinter).toHaveTextContent(en('panel.versions.on_printer'))
     expect(onPrinter).toHaveTextContent('0.1.6')
-    expect(onPrinter?.querySelector('.status-pill.installed')).toBeTruthy()
+    expect(onPrinter?.querySelector('.status-pill[data-tone="ok"]')).toBeTruthy()
   })
 })
 

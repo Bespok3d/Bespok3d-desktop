@@ -131,7 +131,7 @@ function startDemoInstall() {
 }
 
 function liveStepRow(text: string): HTMLElement {
-  const row = screen.getAllByText(text).map((label) => label.closest<HTMLElement>('.install-live-step')).find(Boolean)
+  const row = screen.getAllByText(text).map((label) => label.closest<HTMLElement>('.log-item')).find(Boolean)
   if (!row) throw new Error(`no live step row holds "${text}"`)
 
   return row
@@ -147,8 +147,8 @@ describe('PluginPanel live step trail', () => {
     act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', step: { kind: 'phase', phaseId: 'rollback', phaseLabel: 'Roll back', ok: true } }))
 
     const failedRow = liveStepRow(en('progress.phase_failed', { phase: en('install.phase.start') }))
-    expect(failedRow.querySelector('.install-icon-ok')).toBeNull()
-    expect(failedRow.querySelector('.u-err')).not.toBeNull()
+    expect(failedRow).toHaveAttribute('data-ok', 'false')
+    expect(failedRow.querySelector('.spinner')).toBeNull()
   })
 
   it('keeps a spinner below a failed newest step while the printer recovers from it', async () => {
@@ -159,8 +159,8 @@ describe('PluginPanel live step trail', () => {
     act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', step: { kind: 'phase', phaseId: 'start', phaseLabel: 'Start commands', ok: false } }))
 
     const failedRow = liveStepRow(en('progress.phase_failed', { phase: en('install.phase.start') }))
-    expect(failedRow.querySelector('.u-err')).not.toBeNull()
-    expect(failedRow.nextElementSibling?.querySelector('.install-step-spinner')).not.toBeNull()
+    expect(failedRow).toHaveAttribute('data-ok', 'false')
+    expect(failedRow.nextElementSibling?.querySelector('.spinner')).not.toBeNull()
   })
 
   it('shows only the steps of the printer this install runs on', async () => {

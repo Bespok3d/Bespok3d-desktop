@@ -1,5 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useStoreOps } from './ops/useStoreOps'
+import { StoreOpsProvider } from './ops/context'
+import { useAutoUpdatePlugins } from '../common/hooks/useAutoUpdatePlugins'
 import { useMemo, useState } from 'react'
 import { useI18n } from '../../i18n/context'
 import type { Printer, PluginConfigField } from '../../data/types'
@@ -19,7 +22,7 @@ import { useBatchUninstall } from './select/useBatchUninstall'
 import { SelectModeBars } from './select/ModeBars'
 import { SafetyNoticeOverlay } from './safety/RecoveryModal'
 import { Toolbar, FilterShoulder, useFacetState } from './browse/Toolbar'
-import type { SortKey, SortDir } from './browse/filters'
+import { useStoreSort } from './useStoreSort'
 import type { PluginMigration, UpdateAllPlan } from './migrations'
 import { useInstallState, useUpdateAll, usePluginPanel } from './state'
 import { useChannelPrefs } from '../common/hooks/useChannelPrefs'
@@ -102,8 +105,7 @@ export function PluginStore({ printer, density, grouped = false, onPrinterUpdate
   const facets = useFacetState()
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [sortKey, setSortKey] = useState<SortKey>('name')
-  const [sortDir, setSortDir] = useState<SortDir>('asc')
+  const { sortKey, sortDir, onSort } = useStoreSort()
   const [panelCollection, setPanelCollection] = useState<Collection | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const { plugins: listedPlugins, collections, loading, refresh, sources, failures, needsNewerApp } = useCatalog()
@@ -112,6 +114,8 @@ export function PluginStore({ printer, density, grouped = false, onPrinterUpdate
   const { disabledChannels, ceilingFor } = channelPrefs
   const { liveInstalledIds, liveInstalledVersions, liveDeactivatedIds, pluginHistory, onOperationDone, safetyNotice, dismissSafetyNotice } = useInstallState(printer, onPrinterUpdate, installingSelected || uninstallingSelected || updatingAll)
   const { printActive, blockedActions } = usePrintState(printer)
+  const storeOps = useStoreOps({ printerId: managedId, printActive, onDone: onOperationDone })
+  const autoUpdate = useAutoUpdatePlugins()
   const { installedIds, installedVersions, installedSources, installedFingerprints, deactivatedIds, orphans, displayPlugins, matchOpts, showFlat, matchingPlugins, flatPlugins } = deriveStoreView({
     printer, catalogPlugins, catalogCollections: collections,
     live: { installedIds: liveInstalledIds, installedVersions: liveInstalledVersions, deactivatedIds: liveDeactivatedIds },
@@ -120,20 +124,13 @@ export function PluginStore({ printer, density, grouped = false, onPrinterUpdate
   const batch = useBatchInstall({ catalogPlugins, installedIds, deactivatedIds, savedVars: savedPluginVars ?? {}, printerId: managedId, printActive, blockedActions, daemonVersion: printer?.daemonVersion, onSaveVars, onInstallSelected, scopeFor })
   const uninstall = useBatchUninstall({ plugins: catalogPlugins, installedIds, printerId: managedId, onUninstallSelected })
   const selection = activeSelection(batch, uninstall)
-  const cardCtx: StoreCardContext = { installedIds, installedVersions, installedSources, installedFingerprints, installedChannels: printer?.installedChannels ?? {}, deactivatedIds, ceilingFor, disabledChannels, selection }
+  const cardInstall = managedId ? { printerId: managedId, printActive, blockedActions, daemonVersion: printer?.daemonVersion, catalogPlugins, savedVars: savedPluginVars ?? {}, onSaveVars, scopeFor } : undefined
+  const cardCtx: StoreCardContext = { installedIds, installedVersions, installedSources, installedFingerprints, installedChannels: printer?.installedChannels ?? {}, deactivatedIds, ceilingFor, disabledChannels, selection, autoUpdatedIds: autoUpdate.pluginIds, install: cardInstall }
   const { updatableCount, updateBlock, updateAll } = useUpdateAll({ printerId: managedId, plugins: catalogPlugins, installedIds, installedVersions, installedSources, installedFingerprints, savedVars: savedPluginVars ?? {}, ceilingFor, disabledChannels, printActive, blockedActions, collections, onUpdateAll })
 
   // A b3d:// link or a dropped file names a package by id, and only what the store shows may be opened
   // that way. The daemon and the jinni are not in that set: their update belongs to the printer.
   const { panelPlugin, tabRequest, selectPanelPlugin, requestTab } = usePluginPanel({ pluginId: focusPluginId, view: focusView }, displayPlugins, onFocusHandled)
-
-  function onSort(key: SortKey) {
-    if (key === sortKey) { setSortDir(sortDir === 'asc' ? 'desc' : 'asc');
-
- return }
-    setSortKey(key)
-    setSortDir(key === 'name' ? 'asc' : 'desc')
-  }
 
   async function handleRefresh() {
     setRefreshing(true)
@@ -145,6 +142,7 @@ export function PluginStore({ printer, density, grouped = false, onPrinterUpdate
   const selecting = batch.active || uninstall.active
 
   return (
+    <StoreOpsProvider ops={storeOps}>
     <div className="store">
       <Toolbar
         query={query} count={matchingPlugins.length} layout={layout} filtersOpen={filtersOpen} filtersActive={facets.active} sortKey={sortKey} sortDir={sortDir}
@@ -168,7 +166,7 @@ export function PluginStore({ printer, density, grouped = false, onPrinterUpdate
         <StoreDetailPanel
           plugin={panelPlugin} printer={printer} view={{ installedIds, installedVersions, deactivatedIds }} channelPrefs={channelPrefs}
           printActive={printActive} blockedActions={blockedActions} savedPluginVars={savedPluginVars} onSaveVars={onSaveVars} scopeFor={scopeFor}
-          onOperationDone={onOperationDone} history={pluginHistory.get(panelPlugin.id)} catalogPlugins={catalogPlugins} tabRequest={tabRequest}
+          history={pluginHistory.get(panelPlugin.id)} catalogPlugins={catalogPlugins} tabRequest={tabRequest}
           onSelectPlugin={selectPanelPlugin} onTabRequest={requestTab}
         />
       )}
@@ -182,5 +180,6 @@ export function PluginStore({ printer, density, grouped = false, onPrinterUpdate
       )}
       <SafetyNoticeOverlay notice={safetyNotice} plugins={catalogPlugins} printer={printer} onClose={dismissSafetyNotice} />
     </div>
+    </StoreOpsProvider>
   )
 }

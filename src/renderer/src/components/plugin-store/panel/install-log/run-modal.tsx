@@ -6,36 +6,35 @@ import { UploadBar } from '../../../upload'
 import type { LiveStepLine } from '../../../../utils/live-step'
 import { InstallLogShell } from './shell'
 import { InstallLogView } from './view'
-import { PhaseIcon } from './phase-icon'
+import { Spinner } from '../../../common/feedback/Spinner'
+import { IconCheck, IconClose } from '../../../../design-system/icons'
 
-function LiveStepSpinner() {
-  return <div className="au-spinner install-step-spinner" />
+function LiveStepMark({ step, newest }: { step: LiveStepLine; newest: boolean }) {
+  if (!step.failed && newest) return <Spinner />
+
+  return step.failed ? <IconClose size={12} /> : <IconCheck size={12} />
 }
 
-function LiveStepIcon({ step, newest }: { step: LiveStepLine; newest: boolean }) {
-  if (!step.failed && newest) return <LiveStepSpinner />
-
-  return <PhaseIcon ok={!step.failed} />
-}
-
-// The live step trail while an install is running. Each line shows whether its step passed or failed;
-// the newest one spins while it runs. A failed step keeps its failure mark even as the newest line and
-// gets a spinner row of its own below it: the printer is still working (rolling back), and a spinner
-// on the failed line would hide that it failed. The daemon streams these over the install-progress feed.
+// The live step trail while an install is running, in the install log's own markup. Each line shows
+// whether its step passed or failed; the newest one spins while it runs. A failed step keeps its
+// failure mark even as the newest line and gets a spinner row of its own below it: the printer is
+// still working (rolling back), and a spinner on the failed line would hide that it failed.
 function LiveSteps({ steps }: { steps: LiveStepLine[] }) {
   const { t } = useI18n()
   const newestFailed = steps.at(-1)?.failed === true
 
   return (
-    <div className="log-body live-steps">
-      {steps.length === 0 && <div className="install-live-hint">{t('install.live.starting')}</div>}
-      {steps.map((step, idx) => (
-        <div key={idx} className="install-live-step">
-          <LiveStepIcon step={step} newest={idx === steps.length - 1} />
-          <span>{step.text}</span>
-        </div>
-      ))}
-      {newestFailed && <div className="install-live-step"><LiveStepSpinner /></div>}
+    <div className="install-log">
+      {steps.length === 0 && <p className="ink-3 small">{t('install.live.starting')}</p>}
+      <ul className="log-items">
+        {steps.map((step, position) => (
+          <li key={position} className="log-item" data-ok={!step.failed}>
+            <LiveStepMark step={step} newest={position === steps.length - 1} />
+            <span>{step.text}</span>
+          </li>
+        ))}
+        {newestFailed && <li className="log-item"><Spinner /></li>}
+      </ul>
     </div>
   )
 }

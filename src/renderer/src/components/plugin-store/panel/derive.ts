@@ -128,7 +128,10 @@ export function installGate(t: TFunction, plugin: Plugin, state: {
   const addressError = multiFields ? configAddressError(multiFields, state.multiVars) : null
   const canInstall = !!state.printerId && configReady && state.conflicts.length === 0
     && !state.portProblem && !addressError && !state.printActive && !state.daemonFloorUnmet
-  const block = installBlockReason(t, { ...state, configReady, missingFields, addressError })
+  const printBlock = installBlockReason(t, { ...state, configReady, missingFields, addressError })
+  // A print only makes the install wait; when something else also refuses it, that is what to show.
+  const otherBlock = state.printActive ? installBlockReason(t, { ...state, printActive: false, configReady, missingFields, addressError }) : null
+  const block = otherBlock ?? printBlock
 
   return { block, canInstall }
 }

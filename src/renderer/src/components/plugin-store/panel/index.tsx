@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useStoreOpsContext } from '../ops/context'
 import { useState, useEffect } from 'react'
 import type { Plugin, Printer, ReleaseChannel, PluginConfigField } from '../../../data/types'
 import type { PluginVarsSave, ScopeChoice } from '../../../data/plugin-vars'
@@ -9,6 +10,7 @@ import { Markdown } from '../../common/content/Markdown'
 import { docAssetsFor } from '../../../data/catalog/shape'
 import { useCatalog } from '../../../data/catalog'
 import { pluginWithPrinterName } from '../../../data/printer-name-default'
+import { usePanelPrimary } from './use-panel-primary'
 import { usePluginOps, type UsePluginOpsResult } from '../../../hooks/pluginOps'
 import { InstallZone, HistoryZone, InstallLogView, InstallRunModal } from './install-log'
 import type { PluginHistoryEntry } from '../state'
@@ -87,7 +89,7 @@ function PanelChangelog({ plugin }: { plugin: Plugin }) {
   const changelog = useReleasedDoc(plugin.changelogUrl, plugin.changelog)
 
   return (
-    <div className="panel-body panel-doc">
+    <div className="prose">
       <Markdown source={changelog ?? ''} assets={docAssetsFor(plugin.id)} />
     </div>
   )
@@ -245,7 +247,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
   const dependents = installed ? installedDependents(plugins, plugin.id, allInstalledIds ?? []) : []
   const conflicts = installed ? [] : installedConflicts(plugins, plugin.id, allInstalledIds ?? [])
   const daemonFloor = daemonFloorVerdict(plugin, daemonVersion)
-  const { block, canInstall } = installGate(t, picked, { multiVars, printerId, conflicts, portProblem, printActive: !!printActive, blockedActions: blockedActions ?? [], daemonFloorUnmet: daemonFloor.floorUnmet })
+  const { block } = installGate(t, picked, { multiVars, printerId, conflicts, portProblem, printActive: !!printActive, blockedActions: blockedActions ?? [], daemonFloorUnmet: daemonFloor.floorUnmet })
   // A completed install persists the vars it sent into the preference store (under each field's
   // chosen scope), so the next printer's form starts from what the user actually picked.
   function handleOperationDone(ids: string[], pluginId: string, action: 'install' | 'uninstall', log?: InstallLog) {
@@ -253,7 +255,9 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
     onOperationDone?.(ids, pluginId, action, log)
   }
   const localRemove = useSideloadedRemove(plugin.id, printerId, handleOperationDone, onClose)
-  const ops = usePluginOps(handleOperationDone)
+  const standaloneOps = usePluginOps(handleOperationDone)
+  const storeOps = useStoreOpsContext()
+  const ops = storeOps ? storeOps.opsFor(plugin.id, () => configState.persistInstallVars()) : standaloneOps
   const [runOpen, setRunOpen] = useRunModalState(ops.phase)
   const actions = usePanelActions({ ops, printerId, pluginId: plugin.id, installVars, missingDeps, dependents, warnDaemonUnknown: daemonFloor.versionUnknown, selectedSource: selectedVariant?.registryUrl, selectedChannel: selectedVariant?.channel, beforeInstall: () => configState.claimFormPort(installVars ?? {}) })
   const switching = isSwitchingVariant(installed, selectedVariant, installedSource, installedChannel, installedVersion)
@@ -265,6 +269,7 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
     if (step === 'install') actions.requestInstall()
     else openTab(step)
   }
+  const { installQueued, handlePrimary } = usePanelPrimary({ storeOps, pluginId: plugin.id, printerId, printActive: !!printActive, installVars, missingDeps, variant: selectedVariant, persistInstallVars: configState.persistInstallVars, runInstall: clickInstall })
   const tabs = detailTabs(picked, hasLog, installed && !!plugin.log, installed, installedVersion, installedSource)
   // Keep the tabs through an install (was hidden while working, which made Doc/Config vanish); the
   // live status is shown as its own persistent strip below, so it does not need the overview tab.
@@ -301,10 +306,9 @@ export function PluginPanel({ plugin, printer, installed, deactivated, hasUpdate
           />
         </div>
         <PanelFoot
-          ops={ops} installed={installed} systemPackage={plugin.systemPackage === true} hasUpdate={hasUpdate} newerSameChannel={newerSameChannel} switching={switching} canInstall={canInstall}
-          orphan={isOrphan(plugin)} dependents={dependents} block={block} printActive={!!printActive}
-          onInstall={clickInstall} onUninstall={actions.uninstall}
-          onConfigure={() => openTab('config')} onClose={onClose}
+          ops={ops} installed={installed} systemPackage={plugin.systemPackage === true} hasUpdate={hasUpdate} newerSameChannel={newerSameChannel} switching={switching}
+          orphan={isOrphan(plugin)} dependents={dependents} block={block} printActive={!!printActive} installQueued={installQueued}
+          onPrimary={handlePrimary} onUninstall={actions.uninstall} onConfigure={() => openTab('config')} onClose={onClose}
         />
       </Modal>
       <PanelGates plugin={plugin} printer={printer} ops={ops} dependents={dependents} actions={actions} localRemove={localRemove} onClose={onClose} />
