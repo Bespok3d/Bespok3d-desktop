@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -12,6 +12,10 @@ import { loadSettings, saveSettings, setSourceEnabled, setChannelEnabled } from 
 
 const OFFICIAL = 'github:Bespok3d/main-index/index.json'
 const OTHER = 'github:other/repo/index.json'
+
+function writeOlderSettings(stored: object) {
+  writeFileSync(join(userDataDir, 'settings.json'), JSON.stringify(stored))
+}
 
 beforeEach(() => {
   rmSync(join(userDataDir, 'settings.json'), { force: true })
@@ -65,6 +69,13 @@ describe('setChannelEnabled', () => {
     expect(loadSettings().disabledChannels).toEqual(['testing', 'experiment'])
   })
 
+  it('keeps an older install\'s own default channel on when it has never switched a channel', () => {
+    writeOlderSettings({ primaryReleaseChannel: 'testing' })
+    expect(loadSettings().disabledChannels).toEqual(['experiment'])
+    writeOlderSettings({ primaryReleaseChannel: 'experiment' })
+    expect(loadSettings().disabledChannels).toEqual([])
+  })
+
   it('switches a default-off channel on then back off', () => {
     setChannelEnabled('testing', true)
     expect(loadSettings().disabledChannels).toEqual(['experiment'])
@@ -94,5 +105,34 @@ describe('notification defaults', () => {
   it('leaves the auto-update list and the known plugin list unset on a fresh install', () => {
     expect(loadSettings().autoUpdatePlugins).toBeUndefined()
     expect(loadSettings().knownPluginIds).toBeUndefined()
+  })
+})
+
+describe('the first-run channels question on an unattended run', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('is still to be asked on a person\'s run', () => {
+    vi.stubEnv('B3D_AUTOMATED_RUN', '')
+    expect(loadSettings().channelsIntroSeen).toBeUndefined()
+  })
+
+  it('counts as seen on an unattended run, so its window never opens', () => {
+    vi.stubEnv('B3D_AUTOMATED_RUN', '1')
+    expect(loadSettings().channelsIntroSeen).toBe(true)
+  })
+
+  it('keeps a stored answer over the unattended default', () => {
+    vi.stubEnv('B3D_AUTOMATED_RUN', '1')
+    saveSettings({ channelsIntroSeen: false })
+    expect(loadSettings().channelsIntroSeen).toBe(false)
+  })
+
+  it('never saves the unattended default, so a person later using the same profile is still asked', () => {
+    vi.stubEnv('B3D_AUTOMATED_RUN', '1')
+    saveSettings({ workbenchLayout: 'B' })
+    vi.stubEnv('B3D_AUTOMATED_RUN', '')
+    expect(loadSettings().channelsIntroSeen).toBeUndefined()
   })
 })

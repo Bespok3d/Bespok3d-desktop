@@ -123,8 +123,6 @@ const DEFAULTS: AppSettings = {
   appUpdateInstallOnQuit: true,
   workbenchLayout: 'A',
   primaryReleaseChannel: 'stable',
-  // Testing and Experiment builds are for people who chose them: a new install offers RC, Stable and LTS.
-  disabledChannels: ['testing', 'experiment'],
   notifications: { channelUpdates: true, newPlugins: true, updateAvailable: true, autoUpdateDone: true },
   theme: 'system',
   density: 'comfortable',
@@ -135,15 +133,40 @@ function settingsPath(): string {
   return userDataPath('settings.json')
 }
 
+// An unattended run has nobody to answer the first-run channels question, and the window that asks
+// it would stand in front of everything the run drives. It is never asked, as with usage reporting.
+// The default is only read, never saved, so a profile reused by a person still asks them.
+function unattendedRunDefaults(): Partial<AppSettings> {
+  return process.env.B3D_AUTOMATED_RUN ? { channelsIntroSeen: true } : {}
+}
+
+const CHANNELS_STABLEST_FIRST: ReleaseChannel[] = ['lts', 'stable', 'rc', 'testing', 'experiment']
+const OFF_UNTIL_CHOSEN: ReleaseChannel[] = ['testing', 'experiment']
+
+// Testing and Experiment builds are for people who chose them, so a new install starts with them off.
+// An install from before the switches existed may already follow one of them as its default channel:
+// it keeps every channel up to that default on, so the upgrade hides none of its builds.
+function defaultDisabledChannels(primaryChannel: ReleaseChannel): ReleaseChannel[] {
+  const riskierThanPrimary = CHANNELS_STABLEST_FIRST.slice(CHANNELS_STABLEST_FIRST.indexOf(primaryChannel) + 1)
+
+  return OFF_UNTIL_CHOSEN.filter((channel) => riskierThanPrimary.includes(channel))
+}
+
+function storedSettings(): AppSettings {
+  const stored = readJsonFile<Partial<AppSettings>>(settingsPath(), {})
+  const primaryChannel = stored.primaryReleaseChannel ?? DEFAULTS.primaryReleaseChannel ?? 'stable'
+
+  return { ...DEFAULTS, disabledChannels: defaultDisabledChannels(primaryChannel), ...stored }
+}
+
 export function loadSettings(): AppSettings {
-  return { ...DEFAULTS, ...readJsonFile<Partial<AppSettings>>(settingsPath(), {}) }
+  return { ...unattendedRunDefaults(), ...storedSettings() }
 }
 
 export function saveSettings(patch: Partial<AppSettings>): AppSettings {
-  const next = { ...loadSettings(), ...patch }
-  writeFileSync(settingsPath(), JSON.stringify(next, null, 2))
+  writeFileSync(settingsPath(), JSON.stringify({ ...storedSettings(), ...patch }, null, 2))
 
-  return next
+  return loadSettings()
 }
 
 // Switch a plugin source on or off by registry url. Off adds it to disabledSources; on removes it.
