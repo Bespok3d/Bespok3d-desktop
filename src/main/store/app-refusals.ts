@@ -15,6 +15,7 @@ export const APP_REFUSALS = {
   older_version: 'the package served for "{plugin}" is version {version}, older than the listed {listed}, so it was not installed',
   no_signed_files: 'the signed package for "{plugin}" lists no files, so its signature covers nothing that would be installed',
   unreadable_package: 'the package for "{plugin}" could not be read ({problem}), so it was not installed',
+  hidden_root: 'the package for "{plugin}" runs something as root, which its listing says it does not, so it was not installed',
   untrusted_signature: 'the signature on the package for "{plugin}" does not check out against any key this app trusts, so it was not installed',
   dependency_unnamed: 'not installed because a plugin it needs was not installed either',
   adapter_no_version: 'the adapter "{adapter}" names no version, so it was not loaded',

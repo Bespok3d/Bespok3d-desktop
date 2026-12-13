@@ -4,6 +4,11 @@
 
 ## 0.7.8-beta - unreleased
 
+### A plugin cannot hide that it runs as root
+
+A plugin whose store listing says it does not run as root, but whose package does, is now refused
+at install, with a message that says why.
+
 ### Erase a plugin's data when you remove it
 
 Removing a plugin can now also erase its own data and secrets from the printer, such as an

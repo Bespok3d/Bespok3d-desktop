@@ -486,6 +486,7 @@
   "refusal.app.older_version": "O pacote enviado para \"{plugin}\" é a versão {version}, mais antiga que a listada {listed}, por isso não foi instalado.",
   "refusal.app.no_signed_files": "O pacote assinado de \"{plugin}\" não lista nenhum arquivo, então sua assinatura não protege nada. Ele não foi instalado.",
   "refusal.app.unreadable_package": "Não foi possível ler o pacote de \"{plugin}\" ({problem}), por isso ele não foi instalado.",
+  "refusal.app.hidden_root": "O pacote de \"{plugin}\" executa algo como root, mas a listagem dele diz que não, por isso não foi instalado.",
   "refusal.app.untrusted_signature": "O pacote de \"{plugin}\" não está assinado por nenhuma chave em que este app confia, por isso não foi instalado.",
   "refusal.app.dependency_unnamed": "Não instalado porque um plugin de que ele precisa também não foi instalado.",
   "refusal.app.adapter_no_version": "O adaptador \"{adapter}\" não informa uma versão, por isso não foi carregado.",

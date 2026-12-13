@@ -11,6 +11,7 @@ const SAMPLES: ReadonlyArray<{ id: AppRefusalId; params: Record<string, string>;
   { id: 'older_version', params: { plugin: 'camera', version: '1.0.0', listed: '1.2.0' }, sentence: 'the package served for "camera" is version 1.0.0, older than the listed 1.2.0, so it was not installed' },
   { id: 'no_signed_files', params: { plugin: 'camera' }, sentence: 'the signed package for "camera" lists no files, so its signature covers nothing that would be installed' },
   { id: 'unreadable_package', params: { plugin: 'camera', problem: 'bad gzip' }, sentence: 'the package for "camera" could not be read (bad gzip), so it was not installed' },
+  { id: 'hidden_root', params: { plugin: 'camera' }, sentence: 'the package for "camera" runs something as root, which its listing says it does not, so it was not installed' },
   { id: 'untrusted_signature', params: { plugin: 'camera' }, sentence: 'the signature on the package for "camera" does not check out against any key this app trusts, so it was not installed' },
   { id: 'dependency_unnamed', params: {}, sentence: 'not installed because a plugin it needs was not installed either' },
   { id: 'adapter_no_version', params: { adapter: 'u1' }, sentence: 'the adapter "u1" names no version, so it was not loaded' },

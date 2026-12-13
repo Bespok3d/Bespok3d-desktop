@@ -486,6 +486,7 @@
   "refusal.app.older_version": "「{plugin}」として届いたパッケージはバージョン {version} で、一覧のバージョン {listed} より古いため、インストールしませんでした。",
   "refusal.app.no_signed_files": "「{plugin}」の署名付きパッケージにはファイルが一つも記載されておらず、署名が何も守っていないため、インストールしませんでした。",
   "refusal.app.unreadable_package": "「{plugin}」のパッケージを読み取れなかったため ({problem})、インストールしませんでした。",
+  "refusal.app.hidden_root": "「{plugin}」のパッケージは root として何かを実行しますが、一覧の記載では実行しないとされているため、インストールしませんでした。",
   "refusal.app.untrusted_signature": "「{plugin}」のパッケージは、このアプリが信頼するどの鍵でも署名されていないため、インストールしませんでした。",
   "refusal.app.dependency_unnamed": "必要なプラグインもインストールされなかったため、インストールされませんでした。",
   "refusal.app.adapter_no_version": "アダプター「{adapter}」はバージョンを示していないため、読み込みませんでした。",

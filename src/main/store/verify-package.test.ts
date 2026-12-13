@@ -280,6 +280,50 @@ describe('verifiedPackageTrust binding to the chosen catalog entry', () => {
   })
 })
 
+// A list can say a plugin does not run as root, and the store shows the plugin so. The package
+// sent is held to that word, signed or not: before, the word was shown and never checked.
+describe('verifiedPackageTrust holding the package to its root listing', () => {
+  const ROOT_SERVICE_MANIFEST = { ...IDLE_TIMEOUT_MANIFEST, install: { ...IDLE_TIMEOUT_MANIFEST.install, service: [{ name: 'idle-timeout' }] } }
+  const SYSTEM_LINK_MANIFEST = { ...IDLE_TIMEOUT_MANIFEST, install: { ...IDLE_TIMEOUT_MANIFEST.install, symlinks: [{ from: 'config/main.cfg', to: '/etc/init.d/S99idle' }] } }
+  const LISTED_NOT_ROOT = { declares_root: false }
+  const HIDDEN_ROOT_REFUSAL = /runs something as root, which its listing says it does not/
+
+  it('refuses a signed package with a root service behind a listing that says no root', async () => {
+    const publisher = await throwawayPublisher('Anchored Publisher')
+    const archive = await signedPackage(ROOT_SERVICE_MANIFEST, publisher)
+    await expect(verifiedPackageTrust(archive, listedEntry(LISTED_NOT_ROOT), [publisher.anchor])).rejects.toThrow(HIDDEN_ROOT_REFUSAL)
+  })
+
+  it('refuses a package that links into a folder root reads, behind a listing that says no root', async () => {
+    const publisher = await throwawayPublisher('Anchored Publisher')
+    const archive = await signedPackage(SYSTEM_LINK_MANIFEST, publisher)
+    await expect(verifiedPackageTrust(archive, listedEntry(LISTED_NOT_ROOT), [publisher.anchor])).rejects.toThrow(HIDDEN_ROOT_REFUSAL)
+  })
+
+  it('refuses an unsigned package with a root service behind a listing that says no root', async () => {
+    await expect(verifiedPackageTrust(unsignedPackage(ROOT_SERVICE_MANIFEST), listedEntry(LISTED_NOT_ROOT), [])).rejects.toThrow(HIDDEN_ROOT_REFUSAL)
+  })
+
+  it('installs a package with a root service when its listing says it runs as root', async () => {
+    const publisher = await throwawayPublisher('Anchored Publisher')
+    const archive = await signedPackage(ROOT_SERVICE_MANIFEST, publisher)
+    expect(await verifiedPackageTrust(archive, listedEntry({ declares_root: true }), [publisher.anchor])).toBe('project')
+  })
+
+  // A listing with no word on root is shown as "may run as root", so the user was told.
+  it('installs a package with a root service when its listing says nothing about root', async () => {
+    const publisher = await throwawayPublisher('Anchored Publisher')
+    const archive = await signedPackage(ROOT_SERVICE_MANIFEST, publisher)
+    expect(await verifiedPackageTrust(archive, listedEntry(), [publisher.anchor])).toBe('project')
+  })
+
+  it('installs a package that runs nothing as root behind a listing that says no root', async () => {
+    const publisher = await throwawayPublisher('Anchored Publisher')
+    const archive = await signedPackage(IDLE_TIMEOUT_MANIFEST, publisher)
+    expect(await verifiedPackageTrust(archive, listedEntry(LISTED_NOT_ROOT), [publisher.anchor])).toBe('project')
+  })
+})
+
 // Bytes that are not a package at all. A download cut short, an error page saved under the package's
 // name, or a file built wrong all arrive at the check as bytes, and until this Stage the zip reader
 // and the manifest parser refused them in THEIR words: no plugin named, and worded like the app's

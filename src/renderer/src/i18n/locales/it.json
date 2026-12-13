@@ -486,6 +486,7 @@
   "refusal.app.older_version": "Il pacchetto inviato per \"{plugin}\" è la versione {version}, più vecchia di quella indicata {listed}, quindi non è stato installato.",
   "refusal.app.no_signed_files": "Il pacchetto firmato di \"{plugin}\" non elenca alcun file, quindi la sua firma non protegge nulla. Non è stato installato.",
   "refusal.app.unreadable_package": "Non è stato possibile leggere il pacchetto di \"{plugin}\" ({problem}), quindi non è stato installato.",
+  "refusal.app.hidden_root": "Il pacchetto di \"{plugin}\" esegue qualcosa come root, ma la sua scheda nell'elenco dice di no, quindi non è stato installato.",
   "refusal.app.untrusted_signature": "Il pacchetto di \"{plugin}\" non è firmato da nessuna chiave di cui questa app si fida, quindi non è stato installato.",
   "refusal.app.dependency_unnamed": "Non installato perché nemmeno un plugin di cui ha bisogno è stato installato.",
   "refusal.app.adapter_no_version": "L'adattatore \"{adapter}\" non indica una versione, quindi non è stato caricato.",

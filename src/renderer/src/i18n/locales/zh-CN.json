@@ -486,6 +486,7 @@
   "refusal.app.older_version": "为“{plugin}”发送的软件包是 {version} 版本，比列出的 {listed} 旧，因此没有安装。",
   "refusal.app.no_signed_files": "“{plugin}”的已签名软件包没有列出任何文件，签名什么也没有保护，因此没有安装。",
   "refusal.app.unreadable_package": "无法读取“{plugin}”的软件包（{problem}），因此没有安装。",
+  "refusal.app.hidden_root": "“{plugin}”的软件包会以 root 身份运行内容，但列表中说它不会，因此没有安装。",
   "refusal.app.untrusted_signature": "“{plugin}”的软件包没有用本应用信任的任何密钥签名，因此没有安装。",
   "refusal.app.dependency_unnamed": "未安装，因为它需要的一个插件也未安装。",
   "refusal.app.adapter_no_version": "适配器“{adapter}”没有写明版本，因此没有加载。",
