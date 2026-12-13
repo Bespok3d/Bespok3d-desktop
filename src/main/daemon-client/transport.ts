@@ -56,6 +56,18 @@ export function printerRefusedFor(failure: unknown, refusalReason: string): bool
     && (failure.detail as { error?: string } | null)?.error === refusalReason
 }
 
+// A port that turns the app away, as while the printer's service restarts. A printer that stays silent
+// is not one: every try has already waited out the full silence bound.
+const SERVICE_DOWN_CODES = new Set(['ECONNREFUSED', 'ECONNRESET'])
+
+// A failure the printer gets past on its own: its service is down for a moment, or it failed on its
+// side (a 5xx). A 4xx is the printer's answer, the same on every try.
+export function printerMayAnswerLater(failure: unknown): boolean {
+  if (failure instanceof DaemonHttpError) return failure.statusCode >= 500
+
+  return SERVICE_DOWN_CODES.has((failure as NodeJS.ErrnoException | null)?.code ?? '')
+}
+
 function parseDaemonDetail(text: string): unknown {
   try {
     return (JSON.parse(text) as { detail?: unknown }).detail ?? text

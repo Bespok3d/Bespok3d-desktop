@@ -622,6 +622,9 @@ describe('a batch sends the dependencies it worked out for itself, not only the 
   })
 })
 
+// A refusal, not a passing failure, so the printer is not asked again before the plugin is refused.
+const READ_REFUSED = new DaemonHttpError(409, 'outside the plugin root', 'daemon 409: outside the plugin root')
+
 describe('a batch whose printer will not say the settings it keeps', () => {
   beforeEach(() => vi.clearAllMocks())
 
@@ -629,10 +632,10 @@ describe('a batch whose printer will not say the settings it keeps', () => {
   // defaults replace the owner's saved values; the healthy plugins beside it still go.
   it('leaves out only the plugin whose settings the printer will not say, and says why', async () => {
     stubBatchWhereOnePackageIsRefused('none of them')
-    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === 'camera' ? Promise.reject(new Error('printer unreachable')) : Promise.resolve(null)))
+    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === 'camera' ? Promise.reject(READ_REFUSED) : Promise.resolve(null)))
     const result = await runStoreUpdateBatch({} as BrowserWindow, 'printer-1', [{ pluginId: 'idle-timeout' }, { pluginId: 'camera', vars: { PORT: '8080' } }])
     expect(pluginIdsSentToThePrinter()).toEqual(['idle-timeout'])
-    expect(reasonFor(result, 'camera')).toBe(printerSettingsUnreadMessage('camera', 'printer unreachable'))
+    expect(reasonFor(result, 'camera')).toBe(printerSettingsUnreadMessage('camera', READ_REFUSED.message))
     expect(Object.keys(recordAfterTheBatch().failedInstallLogs ?? {})).toEqual(['camera'])
   })
 
@@ -640,10 +643,10 @@ describe('a batch whose printer will not say the settings it keeps', () => {
   // the printer's values.
   it('leaves out a dependency the window asked with whose settings the printer will not say, and the plugin needing it', async () => {
     stubBatchWhereOnePackageIsRefused('none of them')
-    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === 'spoolman' ? Promise.reject(new Error('printer unreachable')) : Promise.resolve(null)))
+    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === 'spoolman' ? Promise.reject(READ_REFUSED) : Promise.resolve(null)))
     const result = await runStoreUpdateBatch({} as BrowserWindow, 'printer-1', [{ pluginId: 'camera', depIds: ['spoolman'] }])
     expect(updateBatchPackages).not.toHaveBeenCalled()
-    expect(reasonFor(result, 'spoolman')).toBe(printerSettingsUnreadMessage('spoolman', 'printer unreachable'))
+    expect(reasonFor(result, 'spoolman')).toBe(printerSettingsUnreadMessage('spoolman', READ_REFUSED.message))
     expect(reasonFor(result, 'camera')).toMatch(/because "spoolman", which it needs, was not installed/)
   })
 })

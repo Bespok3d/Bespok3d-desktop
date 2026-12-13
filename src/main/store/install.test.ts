@@ -49,6 +49,7 @@ import { daemonGuardMessage } from '../daemon-client/guard'
 import { PLACEMENT_REFUSED_PREFIX } from './package-refused'
 import { dependencyFailedMessage } from './dependency-failed'
 import { printerSettingsUnreadMessage } from './settings-unread'
+import { DaemonHttpError } from '../daemon-client/transport'
 import { malformedPackageMessage } from './malformed-package'
 
 const LISTED_ENTRY: MergedEntry = {
@@ -92,6 +93,8 @@ function install(): Promise<unknown> {
 }
 
 const DEP_ID = 'print-prefs-core'
+// A refusal, not a passing failure, so the printer is not asked again before the plugin is refused.
+const READ_REFUSED = new DaemonHttpError(409, 'outside the plugin root', 'daemon 409: outside the plugin root')
 
 // A dependency is resolved and uploaded by a code path of its own inside the same install, so the two
 // archives have to be told apart: the stub answers per plugin id rather than handing back one buffer.
@@ -182,8 +185,8 @@ describe('runStoreInstall with settings the printer already holds', () => {
   // values alone would replace the settings the user saved there.
   it('sends nothing and says why when the printer will not say which settings it keeps', async () => {
     stubTheHappyPathAround(packageWith(HONEST_MANIFEST))
-    vi.mocked(fetchPluginConfig).mockRejectedValue(new Error('connect ETIMEDOUT 192.0.2.51:7130'))
-    await expect(installGuarded({} as BrowserWindow, 'printer-1', 'idle-timeout', { PORT: '7999' })).rejects.toThrow(printerSettingsUnreadMessage('idle-timeout', 'connect ETIMEDOUT 192.0.2.51:7130'))
+    vi.mocked(fetchPluginConfig).mockRejectedValue(READ_REFUSED)
+    await expect(installGuarded({} as BrowserWindow, 'printer-1', 'idle-timeout', { PORT: '7999' })).rejects.toThrow(printerSettingsUnreadMessage('idle-timeout', READ_REFUSED.message))
     expect(installPlugin).not.toHaveBeenCalled()
   })
 
@@ -368,24 +371,24 @@ describe('an install whose printer will not say the settings it keeps', () => {
   // owner a dependency he never chose, for a plugin that never arrived.
   it('puts nothing on the printer when it will not say the settings it keeps for the plugin', async () => {
     stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
-    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === DEP_ID ? Promise.resolve(null) : Promise.reject(new Error('printer unreachable'))))
-    await expect(installWithDependency()).rejects.toThrow(printerSettingsUnreadMessage('idle-timeout', 'printer unreachable'))
+    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === DEP_ID ? Promise.resolve(null) : Promise.reject(READ_REFUSED)))
+    await expect(installWithDependency()).rejects.toThrow(printerSettingsUnreadMessage('idle-timeout', READ_REFUSED.message))
     expect(installPlugin).not.toHaveBeenCalled()
     expect(Object.keys(failedLogsWritten())).toEqual(['idle-timeout'])
   })
 
   it('refuses the plugin the user picked, not a dependency, when the printer answers no settings read', async () => {
     stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
-    vi.mocked(fetchPluginConfig).mockRejectedValue(new Error('printer unreachable'))
-    await expect(installWithDependency()).rejects.toThrow(printerSettingsUnreadMessage('idle-timeout', 'printer unreachable'))
+    vi.mocked(fetchPluginConfig).mockRejectedValue(READ_REFUSED)
+    await expect(installWithDependency()).rejects.toThrow(printerSettingsUnreadMessage('idle-timeout', READ_REFUSED.message))
     expect(installPlugin).not.toHaveBeenCalled()
     expect(Object.keys(failedLogsWritten())).toEqual(['idle-timeout'])
   })
 
   it('puts nothing on the printer when it will not say the settings it keeps for a dependency', async () => {
     stubADependencyResolvingTo(packageWith({ ...HONEST_MANIFEST, name: DEP_ID }), packageWith(HONEST_MANIFEST))
-    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === DEP_ID ? Promise.reject(new Error('printer unreachable')) : Promise.resolve(null)))
-    await expect(installWithDependency()).rejects.toThrow(printerSettingsUnreadMessage(DEP_ID, 'printer unreachable'))
+    vi.mocked(fetchPluginConfig).mockImplementation((_record, pluginId) => (pluginId === DEP_ID ? Promise.reject(READ_REFUSED) : Promise.resolve(null)))
+    await expect(installWithDependency()).rejects.toThrow(printerSettingsUnreadMessage(DEP_ID, READ_REFUSED.message))
     expect(installPlugin).not.toHaveBeenCalled()
     expect(Object.keys(failedLogsWritten())).toEqual([DEP_ID, 'idle-timeout'])
   })

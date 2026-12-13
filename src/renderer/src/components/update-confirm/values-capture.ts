@@ -8,7 +8,7 @@ import type { PendingUpdate } from '../batch-ops/pending-update'
 import { withLeavingPluginSettings } from '../batch-ops/migrate-op'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { editedCapturedValues, initialBatchValues } from '../plugin-store/select/batch-install'
-import { batchPlugins, heldValuesOf, knownPluginValues, newOptionalByPlugin, printerValuesOf, pluginsTheValuesStepMayAsk, sentPluginValues, shownSettings, pluginsToAskThePrinter, planWithCapturedValues, planWithDependencySpecs } from './missing-values'
+import { batchPlugins, capturedToSend, heldValuesOf, knownPluginValues, newOptionalByPlugin, printerValuesOf, sentPluginValues, shownSettings, pluginsToAskThePrinter, planWithCapturedValues, planWithDependencySpecs } from './missing-values'
 import type { KnownPluginValues, PrinterAnswer, PrinterAnswers, ShownSettings } from './missing-values'
 
 // An Update all the user confirmed, held while they give the values some of its plugins still need
@@ -18,6 +18,7 @@ export interface ValuesCapture {
   plan: UpdateAllPlan
   plugins: Plugin[]
   known: KnownPluginValues
+  answers: PrinterAnswers
   shown: ShownSettings
   // The shown settings a new version added that may stay as they come, named as good news.
   newOptional: ShownSettings
@@ -54,9 +55,11 @@ export async function valuesCaptureFor(pending: PendingUpdate, offeredPlan: Upda
   const printerValues = printerValuesOf(answers)
   const known = knownPluginValues(specs, plugins, printerValues)
   const heldValues = heldValuesOf(answers)
-  const shown = shownSettings(pluginsTheValuesStepMayAsk(plugins, answers), sentPluginValues(specs, plugins, printerValues), heldValues)
+  // A printer that would not answer is read as holding nothing, so a required setting the batch has no
+  // value for is still asked here rather than refused on the printer.
+  const shown = shownSettings(plugins, sentPluginValues(specs, plugins, printerValues), heldValues)
 
-  return { pending, plan, plugins: plugins.filter((plugin) => plugin.id in shown), known, shown, newOptional: newOptionalByPlugin(plugins, heldValues) }
+  return { pending, plan, plugins: plugins.filter((plugin) => plugin.id in shown), known, answers, shown, newOptional: newOptionalByPlugin(plugins, heldValues) }
 }
 
 // The step between "Update" and the batch: a plugin with a required setting nobody gave a value to is
@@ -93,7 +96,8 @@ export function useValuesCapture(pending: PendingUpdate | null, catalogPlugins: 
   function confirmCaptured(captured: CapturedPluginValues) {
     if (!capture) return
     setCapture(null)
-    onConfirm(planWithCapturedValues(capture.plan, captured, editedCapturedValues(captured, initialBatchValues(capture.plugins, {}, capture.known, capture.shown))))
+    const edited = editedCapturedValues(captured, initialBatchValues(capture.plugins, {}, capture.known, capture.shown))
+    onConfirm(planWithCapturedValues(capture.plan, capturedToSend(captured, edited, capture.answers), edited))
   }
 
   function cancelCapture() {

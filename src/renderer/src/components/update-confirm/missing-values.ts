@@ -48,13 +48,6 @@ export function heldValuesOf(answers: PrinterAnswers): HeldPluginValues {
   return Object.fromEntries(Object.entries(answers).filter(isHeldValues))
 }
 
-// A plugin whose printer would not answer is not asked about: a value typed for it would either be
-// lost, as main leaves that plugin out and says why, or replace the settings the printer keeps, if it
-// answers main. Main reads it again when the batch goes out.
-export function pluginsTheValuesStepMayAsk(plugins: Plugin[], answers: PrinterAnswers): Plugin[] {
-  return plugins.filter((plugin) => answers[plugin.id] !== 'unreadable')
-}
-
 function lacksRequiredValue(plugin: Plugin, values: PluginValues): boolean {
   return !configComplete(plugin.config ?? [], values)
 }
@@ -156,6 +149,12 @@ function specWithCapturedValues(spec: PluginUpdateSpec, captured: CapturedPlugin
   const capturedValues = captured[spec.pluginId]
 
   return capturedValues ? { ...spec, vars: { ...spec.vars, ...capturedValues } } : spec
+}
+
+// For a plugin whose printer would not answer, only the values the user changed go out: main reads the
+// printer again as the batch runs, and a value the step only showed must not replace one saved there.
+export function capturedToSend(captured: CapturedPluginValues, edited: CapturedPluginValues, answers: PrinterAnswers): CapturedPluginValues {
+  return Object.fromEntries(Object.entries(captured).map(([pluginId, values]) => [pluginId, answers[pluginId] === 'unreadable' ? (edited[pluginId] ?? {}) : values]))
 }
 
 // A value the user changed is theirs: the switch must not replace it with the leaving plugin's when it

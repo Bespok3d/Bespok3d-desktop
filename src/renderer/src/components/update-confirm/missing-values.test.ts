@@ -5,7 +5,7 @@ import { makePlugin, makeSource } from '../../test/fixtures'
 import type { PluginConfigField } from '../../data/types'
 import type { UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
-import { batchPlugins, heldValuesOf, knownPluginValues, newOptionalByPlugin, planWithCapturedValues, planWithDependencySpecs, pluginsTheValuesStepMayAsk, printerValuesOf, sentPluginValues, shownSettings, pluginsToAskThePrinter } from './missing-values'
+import { batchPlugins, heldValuesOf, knownPluginValues, newOptionalByPlugin, planWithCapturedValues, planWithDependencySpecs, printerValuesOf, sentPluginValues, shownSettings, pluginsToAskThePrinter } from './missing-values'
 import type { PrinterAnswers } from './missing-values'
 import { settingFields } from '../../data/setting-fields'
 import { declaredDefaults } from '../../../../main/store/declared-defaults'
@@ -31,7 +31,7 @@ function shownFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof m
   const plugins = batchPlugins(specs, catalogPlugins)
   const sent = sentPluginValues(specs, plugins, printerValuesOf(printerAnswers))
 
-  return shownSettings(pluginsTheValuesStepMayAsk(plugins, printerAnswers), sent, heldValuesOf(printerAnswers))
+  return shownSettings(plugins, sent, heldValuesOf(printerAnswers))
 }
 
 function missingFor(specs: PluginUpdateSpec[], catalogPlugins: ReturnType<typeof makePlugin>[], printerAnswers: PrinterAnswers) {
@@ -118,8 +118,9 @@ describe('the defaults the values step counts on', () => {
 })
 
 describe('a printer that gives no values', () => {
-  it('asks nothing for a plugin whose printer would not answer, so no typed value replaces the saved ones', () => {
-    expect(missingFor([{ pluginId: 'camera' }], [CAMERA], { camera: 'unreadable' })).toEqual([])
+  // Before, the question was skipped: the plugin went out without a setting it requires and was refused.
+  it('still asks for a required setting when the printer would not answer', () => {
+    expect(shownKeysFor([{ pluginId: 'camera' }], [CAMERA], { camera: 'unreadable' })).toEqual({ camera: ['CAMERA_FREEZE_RECOVERY'] })
   })
 
   it('takes the default of a required setting when an older printer has no answer for it, as main does', () => {

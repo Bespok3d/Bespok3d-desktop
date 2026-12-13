@@ -64,7 +64,11 @@ can try again.
 - When the printer does not answer the question of which settings it keeps for a plugin, that plugin is
   not installed or updated and the app names it and says why; the other plugins in the same update
   still go. Before, it went ahead and the printer could put the defaults in place of your saved
-  settings.
+  settings. A printer that is restarting its service, or fails once, is asked again a few times
+  first, so a short hiccup no longer stops the plugin.
+- When the printer does not answer which settings it keeps, Update all still asks you for a setting a
+  plugin needs and has no value for. Before, it could skip the question and the printer refused the
+  plugin.
 - A step that fails while a plugin installs now shows a red mark in the live step list. Before, it
   showed a green check once the next step began.
 - With several printers, each install window shows only the steps of its own printer. Before, two

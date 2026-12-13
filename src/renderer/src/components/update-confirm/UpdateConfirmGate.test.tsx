@@ -75,3 +75,24 @@ describe('UpdateConfirmGate', () => {
     expect(screen.getByRole('note')).toHaveTextContent('New options: Notify address.')
   })
 })
+
+// Main reads the printer again as the batch goes out; a default the step only showed would replace the
+// value saved there if that read gets through.
+describe('UpdateConfirmGate when the printer would not say the settings it keeps', () => {
+  it('sends only the values the user typed, not the defaults the step showed', async () => {
+    const withDefaultedSetting = makeIndexEntry({
+      ...CAMERA_ENTRY,
+      config: [...(CAMERA_ENTRY.config ?? []), { key: 'CAMERA_MODE', label: 'Mode', type: 'text', required: true, default: 'auto' }],
+    })
+    const onConfirm = vi.fn()
+    const { user } = setup(
+      <UpdateConfirmGate pending={PENDING} printers={[PRINTER]} onConfirm={onConfirm} onCancel={vi.fn()} />,
+      { withCatalog: true, catalog: [withDefaultedSetting], b3d: { store: { pluginConfig: vi.fn().mockRejectedValue(new Error('connect ECONNREFUSED')) } } },
+    )
+    await user.click(await screen.findByRole('button', { name: en('store.update_confirm.confirm') }))
+    await screen.findByDisplayValue('auto')
+    await user.type(screen.getByDisplayValue(''), '1')
+    await user.click(screen.getByRole('button', { name: en('batch_config.update', { count: 1 }) }))
+    expect(onConfirm).toHaveBeenCalledWith({ updates: [{ pluginId: 'camera', vars: { CAMERA_FREEZE_RECOVERY: '1' } }], migrations: [] })
+  })
+})
