@@ -112,6 +112,48 @@ describe('matchesPlugin: status facet', () => {
   })
 })
 
+describe('matchesPlugin: switched-off channels', () => {
+  const experimentOnly = makePlugin({ id: 'exp', sources: [makeSource('experiment', '2.0.0')] })
+  const stableOnly = makePlugin({ id: 'stb', sources: [makeSource('stable', '1.0.0')] })
+  const switchedOff = { ...BASE, disabledChannels: ['experiment' as ReleaseChannel] }
+
+  it('hides a plugin whose builds are all on switched-off channels', () => {
+    expect(matchesPlugin(experimentOnly, switchedOff)).toBe(false)
+  })
+
+  it('keeps a plugin with at least one build on a switched-on channel', () => {
+    const dual = makePlugin({ id: 'dual', sources: [makeSource('stable', '1.0.0'), makeSource('experiment', '2.0.0')] })
+    expect(matchesPlugin(dual, switchedOff)).toBe(true)
+    expect(matchesPlugin(stableOnly, switchedOff)).toBe(true)
+  })
+
+  it('shows the plugin again when its channel is switched back on', () => {
+    expect(matchesPlugin(experimentOnly, { ...BASE, disabledChannels: [] })).toBe(true)
+    expect(matchesPlugin(experimentOnly, BASE)).toBe(true)
+  })
+
+  it('keeps an installed plugin although all its channels are off', () => {
+    expect(matchesPlugin(experimentOnly, { ...switchedOff, installedIds: ['exp'], installedVersions: { exp: '2.0.0' } })).toBe(true)
+  })
+
+  it('hides exactly the uninstalled plugin when two have the same switched-off channel', () => {
+    const other = makePlugin({ id: 'other', sources: [makeSource('experiment', '1.0.0')] })
+    const opts = { ...switchedOff, installedIds: ['exp'], installedVersions: { exp: '2.0.0' } }
+    const shown = [experimentOnly, other, stableOnly].filter((plugin) => matchesPlugin(plugin, opts)).map((plugin) => plugin.id)
+    expect(shown).toEqual(['exp', 'stb'])
+  })
+
+  it('applies together with the other facets: a listed plugin is still filtered by them', () => {
+    expect(matchesPlugin(stableOnly, { ...switchedOff, categories: ['sensors'] })).toBe(false)
+  })
+
+  it('keeps an installed plugin under the installed status facet and hides an uninstalled one under not-installed', () => {
+    const installedOpts = { ...switchedOff, statuses: ['installed' as const], installedIds: ['exp'], installedVersions: { exp: '2.0.0' } }
+    expect(matchesPlugin(experimentOnly, installedOpts)).toBe(true)
+    expect(matchesPlugin(experimentOnly, { ...switchedOff, statuses: ['not-installed' as const] })).toBe(false)
+  })
+})
+
 describe('matchesPlugin: AND across facets', () => {
   it('every active facet must pass', () => {
     const plugin = makePlugin({ id: 'cam', trust: 'project', category: 'camera', title: 'Camera' })

@@ -71,7 +71,7 @@ describe('AddressField', () => {
     await afterTypingPause()
 
     expect(askPrinterToReach).toHaveBeenCalledWith(SELECTED_PRINTER, 'http://192.0.2.50:8000')
-    expect(container.querySelector('.config-reach-ok')?.textContent).toBe(en('store.address_reachable_printer'))
+    expect(container.querySelector('.inline-note[data-tone="info"]')?.textContent).toBe(en('store.address_reachable_printer'))
   })
 
   it('asks a bare host on the web port, the way the plugin will reach it', async () => {
@@ -91,8 +91,8 @@ describe('AddressField', () => {
 
     await afterTypingPause()
 
-    expect(container.querySelector('.config-reach-warn')?.textContent).toBe(en('store.address_unreachable_printer'))
-    expect(container.querySelector('.config-error')).toBeNull()
+    expect(container.querySelector('.inline-note[data-tone="warn"]')?.textContent).toBe(en('panel.config.unreachable'))
+    expect(container.querySelectorAll('.inline-note')).toHaveLength(1)
   })
 
   it('says the printer could not be asked when there is no printer to ask', async () => {
@@ -102,7 +102,7 @@ describe('AddressField', () => {
     await afterTypingPause()
 
     expect(askPrinterToReach).not.toHaveBeenCalled()
-    expect(container.querySelector('.config-reach-warn')?.textContent).toBe(en('store.address_printer_unasked'))
+    expect(container.querySelector('.inline-note[data-tone="warn"]')?.textContent).toBe(en('store.address_printer_unasked'))
   })
 
   it('names an unusable address and never asks the printer about it', async () => {
@@ -111,7 +111,7 @@ describe('AddressField', () => {
 
     await afterTypingPause()
 
-    expect(container.querySelector('.config-error')?.textContent).toBe(en('store.address_unusable'))
+    expect(container.querySelector('.inline-note[data-tone="warn"]')?.textContent).toBe(en('store.address_unusable'))
     expect(askPrinterToReach).not.toHaveBeenCalled()
   })
 
@@ -133,7 +133,7 @@ describe('AddressField', () => {
 
     await afterTypingPause()
 
-    expect(container.querySelector('.config-error')?.textContent).toBe(en('store.address_port_has_own_setting'))
+    expect(container.querySelector('.inline-note[data-tone="warn"]')?.textContent).toBe(en('store.address_port_has_own_setting'))
     expect(askPrinterToReach).not.toHaveBeenCalled()
   })
 })

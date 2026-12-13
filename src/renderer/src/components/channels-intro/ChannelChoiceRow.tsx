@@ -22,14 +22,14 @@ export function ChannelChoiceRow({ channel, enabled, isDefault, onToggle, onMake
   const choiceId = useId()
 
   return (
-    <li className={cx('chan-card', !enabled && 'disabled', isDefault && 'primary')}>
+    <li className={cx('chan-card', enabled ? 'enabled' : 'disabled', isDefault && 'primary')}>
       <ChannelMark channel={channel} size="lg" />
       <div className="chan-body">
         <div className="chan-head">
           <span className="chan-name" id={nameId}>{channelName}</span>
-          <span className="chan-note">{t(`chan.${channel}.cadence`)}</span>
+          <span className="ink-3 small">{t(`chan.${channel}.cadence`)}</span>
         </div>
-        <span className="chan-note">{t(`chan.${channel}.desc`)}</span>
+        <span className="ink-3 small">{t(`chan.${channel}.desc`)}</span>
         {/* Named with the channel, so the five choices do not all read the same "Make default". */}
         <button type="button" role="radio" aria-checked={isDefault} aria-labelledby={`${nameId} ${choiceId}`} disabled={!enabled} className={cx('default-choice', isDefault && 'active')} onClick={onMakeDefault}>
           <span className="radio-dot" aria-hidden="true" />

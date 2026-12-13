@@ -202,3 +202,14 @@ export function ScopeOfflinePrinter() {
     />
   )
 }
+
+// A setting the installed plugin's new version added carries the New tag beside its label.
+export function NewSettingTagged() {
+  return (
+    <PluginConfigSection
+      fields={[{ ...SPOOLMAN_FIELDS[0], isNew: true }, SPOOLMAN_FIELDS[1]]}
+      current={{ SPOOLMAN_SERVER: 'http://192.0.2.108:7912', SPOOLMAN_MODE: 'auto' }}
+      installed={false} pluginId="spoolman"
+    />
+  )
+}

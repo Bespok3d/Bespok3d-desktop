@@ -20,7 +20,7 @@ function Field({ start }: { start: string }) {
   const [value, setValue] = useState(start)
 
   return (
-    <div className="config-field">
+    <div className="cfg-field">
       <HostnameField field={TAILSCALE_HOSTNAME} value={value} onChange={setValue} />
     </div>
   )

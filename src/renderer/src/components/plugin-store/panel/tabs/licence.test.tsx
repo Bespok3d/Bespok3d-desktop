@@ -33,7 +33,7 @@ describe('the Licence tab appears only when the list entry carries the facts', (
 describe('what the Licence tab shows', () => {
   it('links out to the licence instead of printing the whole licence text', () => {
     setup(<PanelLicence plugin={makePlugin({ licenseUrl: LICENCE_LINK, attributions: ATTRIBUTIONS })} />)
-    const link = document.querySelector<HTMLAnchorElement>('.panel-doc a.doc-homepage-link')
+    const link = document.querySelector<HTMLAnchorElement>('.panel-section-stack a.text-link')
     expect(link?.href).toBe(LICENCE_LINK)
     expect(document.body.textContent).toContain('Upstream: the Fluidd project, GPL-3.0.')
     expect(document.body.textContent).not.toContain('GNU GENERAL PUBLIC LICENSE')
@@ -41,6 +41,6 @@ describe('what the Licence tab shows', () => {
 
   it('says so plainly when the entry carries a licence but nobody to credit', () => {
     setup(<PanelLicence plugin={makePlugin({ licenseUrl: LICENCE_LINK })} />)
-    expect(document.querySelector('.panel-doc-empty')).toBeTruthy()
+    expect(document.querySelector('.panel-section-stack .ink-3')).toBeTruthy()
   })
 })

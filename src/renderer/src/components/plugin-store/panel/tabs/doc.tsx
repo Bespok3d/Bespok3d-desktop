@@ -6,7 +6,7 @@ import { useI18n } from '../../../../i18n/context'
 import { Markdown } from '../../../common/content/Markdown'
 import { docAssetsFor } from '../../../../data/catalog/shape'
 import { useAsyncResource } from '../../../common/hooks/useAsyncResource'
-import { IconGlobe } from '../../../../design-system/icons'
+import { IconExternalLink } from '../../../../design-system/icons'
 import { isSideloaded } from '../derive'
 import { useReleasedDoc } from '../released-doc'
 
@@ -23,7 +23,7 @@ function DocBody({ plugin, doc, localDoc, t }: { plugin: Plugin; doc: string | u
   if (doc) return <Markdown source={doc} assets={docAssetsFor(plugin.id)} />
   if (localDoc != null) return <Markdown source={localDoc} assets={{}} />
 
-  return <p className="panel-doc-empty">{isSideloaded(plugin) ? t('store.doc_none') : t('store.doc_external_only')}</p>
+  return <p className="ink-3 small">{isSideloaded(plugin) ? t('store.doc_none') : t('store.doc_external_only')}</p>
 }
 
 export function PanelDoc({ plugin }: { plugin: Plugin }) {
@@ -32,11 +32,11 @@ export function PanelDoc({ plugin }: { plugin: Plugin }) {
   const localDoc = useLocalDoc(plugin)
 
   return (
-    <div className="panel-body panel-doc">
+    <div className="prose">
       <DocBody plugin={plugin} doc={doc} localDoc={localDoc} t={t} />
       {plugin.homepage && (
-        <a className="btn outline doc-homepage-link" href={plugin.homepage} target="_blank" rel="noreferrer">
-          <IconGlobe size={14} />{t('store.doc_homepage')}
+        <a className="text-link" href={plugin.homepage} target="_blank" rel="noreferrer">
+          {t('panel.docs.homepage')}<IconExternalLink size={13} />
         </a>
       )}
     </div>

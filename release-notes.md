@@ -1,96 +1,75 @@
-# Bespok3d 0.7.7 beta
+# Bespok3d 0.7.8 beta
 
-### Installing several plugins asks for every required value on one screen
+### Install and update from the plugin card
 
-Installing several plugins at once, or a whole list, put every setting of every plugin into one
-shared form, and two plugins using the same setting shared one value. The app now shows one section
-for each plugin that needs required values, keeps each plugin's answers apart, and only installs
-once every one is filled in and valid.
+Install and Update now work right on the plugin card. The card shows the progress, says when it waits
+for a setting you must fill in, and shows the version when it is done.
 
-### Try the next Bespok3d release before it goes live
+### Installs wait for the end of a print
 
-There was no separate app for trying an upcoming release. Bespok3d Staging is a prerelease build
-you can install alongside regular Bespok3d to check it before it goes live. Staging gets its own
-updates without replacing your regular app.
+While a print is running, the main button says "Queue install" instead. The plugin installs by itself
+when the print ends, and "Remove from queue" takes it out before that.
 
-### Try upcoming plugins alongside the regular store
+### Plugins can update themselves
 
-The regular store did not show development versions beside published ones. Bespok3d Dev and the
-new Staging app now show both, with a choice of which version to install.
+Switch it on in a plugin's Overview. The plugin then updates on its channel, and the app tells you when
+it did. Settings has a new Auto-update page that lists these plugins and lets you stop any of them.
 
-### Installing a plugin also installs the plugins it needs
+### Choose your release channels
 
-A plugin that needs another plugin now brings it along. If one cannot be found, nothing is
-installed and the app says which one is missing.
+The first time you open the app with a printer, a redesigned window explains each release channel and
+lets you turn each one on or off. LTS, Stable and RC are on. A plugin that publishes only on channels
+you switched off is hidden in the store, and one you installed stays listed.
 
-### Recovery after a firmware update keeps a newer Bespok3d on the printer
+### Notification settings and a "New in the store" notice
 
-Recovery no longer puts an older Bespok3d service over a newer one. Recovery, repair and updates
-send only the files that changed, and update and repair put back the script that starts Bespok3d at
-boot.
+Settings has a new Notifications page. Turn each kind of message on or off: channel updates, new
+plugins, updates available, and auto-update done. A new plugin in your lists shows a "New in the
+store" notice.
 
-### The recovery report tells the truth about every plugin
+### A plugin's versions in one place
 
-The report no longer says "Recovery complete" when a plugin was switched off, left off, or could not
-be read. It names those plugins. The safety check also runs after a restart you do yourself.
+A plugin's Versions tab lists every version, newest first, with its download count when known. Each
+channel has one coloured letter, and trust has its own plain grey badge. A plugin you added from a
+file shows a plain "Local" badge.
 
-### The install list follows what the printer is really doing
+### Settings are asked before you install
 
-The list now shows the plugin the printer is really working on. Skipped plugins show as skipped, and
-the count matches the rows.
+A plugin that needs settings opens them first, filled with a good start and each with a line that
+explains it. Installing several plugins shows every setting on one screen. A password or token is
+typed in a hidden field. A new setting an update brings is asked about before it installs.
 
-### Plain messages when the app cannot reach or log in to the printer
+### Erase a plugin's data when you remove it
 
-Refused or stuck logins and an unreachable printer now show plain messages in all 10 languages.
-Resetting access asks for your own SSH password instead of trying the factory one.
+Removing a plugin now asks first. You can also erase its data from the printer, and save a backup of
+that data to a file before anything is erased.
 
-### The Spoolman address is checked from the printer
+### Plugins that run as root say so
 
-The Spoolman address in a plugin's settings is now tested from the printer, where the plugin uses it,
-not from your computer.
+A plugin that runs with full control of the printer shows "Runs as root" on its store page before you
+install it. A plugin whose list does not say yet shows "May run as root".
 
-### A fixed release is offered even when its version did not change
+### New printer kinds need no app update
 
-The app, plugins and the printer's Bespok3d service now carry a fingerprint of what is inside, so a
-release fixed and published again under the same version shows up as an update.
+The app picks a printer's adapter from what each adapter says about its own printers. A printer that
+announces OctoPrint, PrusaLink, Repetier or Moonraker shows in the scan list, and you choose its
+adapter. Adapters are now signed files, checked every time, and they run in a locked-down sandbox.
 
-### Plugins with a new setting install on printers with older Bespok3d
+### Log in to a printer with a key or a password
 
-A plugin that gained a new setting is no longer refused by a printer running an older Bespok3d
-service.
+A printer whose login is not root can now be added. The login form takes a key file or a password, and
+asks how to become root: sudo or su -.
 
-### Smaller fixes
+### Messages in your language
 
-- Clearer install progress, and updates ask for missing required values first.
-- After updating the printer's Bespok3d service, the printer setup is put back by itself.
-- The access warning no longer shows while the printer restarts.
-- A computer given access to a printer can now Repair or Recover it.
+The printer's and the app's refusals, and every install step, now read in your language.
 
-### Security updates
+### Safer links, logins and files
 
-Electron 43.8.1 and other security updates.
+The app opens only web and mail links outside itself, and tells you in the bell when it will not open
+one. The main window always shows the app. Printer passwords, tokens and signing keys can be read only
+by your own user account. You can keep one sign-in for live and Staging.
 
-### About Snapmaker U1 Extended Firmware
+### Talk to us on Discord
 
-Running Bespok3d on a U1 with Extended Firmware makes no sense. If you want a feature from Extended
-Firmware, publish a plugin that provides it, or ask for it and someone may build one.
-
-### Plugins and lists from other publishers can now be verified
-
-A plugin or a list signed by anyone other than Bespok3d used to show Signature failed, and a signed
-plugin like that would not install at all, even when the signature was perfectly good: the app only
-knew Bespok3d's own key. The app now looks for the publisher's own key where the publisher keeps it,
-checks it really is that publisher's key, and verifies the signature with it. The badge then reads
-Community verified, and the plugin page names the publisher's account.
-
-Everything else stays as it was: a plugin nobody signed still installs as Unknown publisher, and
-bytes whose signature does not match still read Signature did not match, and a signed plugin like
-that still does not install.
-
-### You can create and publish a signing key from the app
-
-Making a signing key and publishing its public half used to need a development build. Settings > Keys
-is now part of the app: make a key, publish its public half to your bespok3d-publisher repository,
-and download the private half for signing your releases. The Published mark now means the file in
-that repository really is this key; if something else sits there instead, the app says so instead of
-claiming publication.
+Settings, About now has a Discord link for questions and help.

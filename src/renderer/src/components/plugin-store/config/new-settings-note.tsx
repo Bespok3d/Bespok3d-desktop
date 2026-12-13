@@ -11,9 +11,11 @@ export function NewSettingsNote({ fields }: { fields: PluginConfigField[] }) {
   if (fields.length === 0) return null
 
   return (
-    <div className="config-new-settings" role="note">
-      <strong>{t('store.new_settings_title')}</strong>
-      <p>{t('store.new_settings_body', { settings: fields.map((field) => field.label).join(', ') })}</p>
+    <div className="inline-note" data-tone="info" role="note">
+      <span>
+        <strong>{t('store.new_settings_title')}</strong>{' '}
+        {t('store.new_settings_body', { settings: fields.map((field) => field.label).join(', ') })}
+      </span>
     </div>
   )
 }

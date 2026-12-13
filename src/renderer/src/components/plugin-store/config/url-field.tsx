@@ -32,7 +32,7 @@ export function UrlField({ field, value, onChange }: {
     <>
       <div className="config-url">
         <select
-          className="config-select"
+          className="input mono config-select"
           aria-label={t('store.address_protocol')}
           value={typedScheme(value) ?? ''}
           onChange={(event) => pickScheme(event.target.value)}
@@ -40,7 +40,7 @@ export function UrlField({ field, value, onChange }: {
           <option value="" disabled>{t('store.address_protocol')}</option>
           {SERVICE_SCHEMES.map((scheme) => <option key={scheme} value={scheme}>{scheme}</option>)}
         </select>
-        <AddressInput placeholder={field.placeholder} value={value} onChange={onChange} />
+        <AddressInput placeholder={field.placeholder} value={value} inProtocolRow onChange={onChange} />
       </div>
       <ReachNote checking={checking} reach={reach} shapeError={serviceUrlError(value)} />
     </>
