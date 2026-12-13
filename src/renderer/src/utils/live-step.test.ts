@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { makeT } from '../i18n'
 import en from '../i18n/locales/en.json'
 import { APP_STEP_KEYS } from '../../../main/store/live-steps'
-import { KNOWN_PHASE_IDS, UPDATE_RESTART_TEXT_ID, liveStepText, phaseName } from './live-step'
+import { KNOWN_PHASE_IDS, liveStepLine, liveStepText, phaseName } from './live-step'
 
 const french = makeT('fr')
 const englishTexts: Record<string, string> = en
@@ -26,9 +26,17 @@ describe('the live install step line', () => {
     expect(liveStepText(french, step)).toBe('Commandes de démarrage : échec (klipper did not come back)')
   })
 
-  it('tells the update restart apart from the services restart, which the printer sends under one id', () => {
-    expect(phaseName(french, 'restart', 'Restart services')).toBe('Redémarrage des services')
-    expect(phaseName(french, 'restart', 'Restart the installed version')).toBe('Redémarrage de la version installée')
+  it('names the update restart by its own id, never by the printer English label', () => {
+    expect(phaseName(french, 'restart-installed', 'Restart the installed version')).toBe('Redémarrage de la version installée')
+    expect(phaseName(french, 'restart', 'Restart the installed version')).toBe('Redémarrage des services')
+  })
+
+  it('marks a failed printer phase as failed, and a passed phase or an app step as not', () => {
+    const failedPhase = { kind: 'phase', phaseId: 'start', phaseLabel: 'Start commands', ok: false } as const
+
+    expect(liveStepLine(french, failedPhase).failed).toBe(true)
+    expect(liveStepLine(french, { ...failedPhase, ok: true }).failed).toBe(false)
+    expect(liveStepLine(french, { kind: 'app', key: 'sending' }).failed).toBe(false)
   })
 
   it('names a phase this app does not know yet by the printer label', () => {
@@ -41,7 +49,7 @@ describe('the live install step line', () => {
 
   it('has an English text for every app step and every known phase', () => {
     const stepKeys = APP_STEP_KEYS.map((key) => `progress.${key}`)
-    const phaseKeys = [...KNOWN_PHASE_IDS, UPDATE_RESTART_TEXT_ID].map((phaseId) => `install.phase.${phaseId}`)
+    const phaseKeys = [...KNOWN_PHASE_IDS].map((phaseId) => `install.phase.${phaseId}`)
 
     expect([...stepKeys, ...phaseKeys, 'progress.phase_failed', 'progress.phase_failed_output'].filter((key) => !(key in englishTexts))).toEqual([])
   })

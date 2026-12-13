@@ -8,7 +8,7 @@ component, hook, or primitive. Reinvention is a hard-rule violation (feedback_re
 A blank purpose just means nobody has written a one-line `//` comment above that export yet; add one
 as you touch the file.
 
-338 exported components + hooks across 23 areas.
+339 exported components + hooks across 23 areas.
 
 ## Common primitives
 
@@ -262,6 +262,7 @@ as you touch the file.
 - `PanelHead` (component) - [components/plugin-store/panel/head.tsx](../src/renderer/src/components/plugin-store/panel/head.tsx)
 - `PanelLicence` (component) - [components/plugin-store/panel/tabs/licence.tsx](../src/renderer/src/components/plugin-store/panel/tabs/licence.tsx) - The licence is a link, never the wall of text: a full GPL in the panel buries the one line the user
 - `PanelTabs` (component) - [components/plugin-store/panel/tabs/index.tsx](../src/renderer/src/components/plugin-store/panel/tabs/index.tsx)
+- `PhaseIcon` (component) - [components/plugin-store/panel/install-log/phase-icon.tsx](../src/renderer/src/components/plugin-store/panel/install-log/phase-icon.tsx)
 - `PluginCard` (component) - [components/plugin-store/browse/PluginCard.tsx](../src/renderer/src/components/plugin-store/browse/PluginCard.tsx)
 - `PluginCategoryIcon` (component) - [components/plugin-store/PluginCategoryIcon.tsx](../src/renderer/src/components/plugin-store/PluginCategoryIcon.tsx) - The tinted tile a plugin shows wherever it is listed: its category's icon on its category's colour.
 - `PluginConfigSection` (component) - [components/plugin-store/config/config-section.tsx](../src/renderer/src/components/plugin-store/config/config-section.tsx)

@@ -23,7 +23,7 @@
     "multi_exported_component_tsx": 0,
     "stories_fake_component": 0,
     "prod_standin_component": 0,
-    "components_without_story": 120,
+    "components_without_story": 114,
     "weak_identifiers": 17,
     "unguarded_fetch_effects": 2
   },

@@ -116,6 +116,66 @@ describe('PluginPanel install wiring', () => {
   })
 })
 
+function startDemoInstall() {
+  var install = vi.fn(() => new Promise<never>(function never() {}))
+  var harness = setup(
+    <PluginPanel
+      plugin={makePlugin({ id: 'demo' })}
+      installed={false} hasUpdate={false} printerId="printer-1" allInstalledIds={[]}
+      onClose={vi.fn()} onOperationDone={vi.fn()}
+    />,
+    { withCatalog: true, catalog: [makeIndexEntry({ name: 'demo' })], b3d: { store: { install } } },
+  )
+
+  return harness
+}
+
+function liveStepRow(text: string): HTMLElement {
+  const row = screen.getAllByText(text).map((label) => label.closest<HTMLElement>('.install-live-step')).find(Boolean)
+  if (!row) throw new Error(`no live step row holds "${text}"`)
+
+  return row
+}
+
+describe('PluginPanel live step trail', () => {
+  it('marks a failed step as failed, not with a green check, once a later step arrives', async () => {
+    var { user, emit } = startDemoInstall()
+    await user.click(screen.getByRole('button', { name: en('btn.install') }))
+    await screen.findByText(en('install.live.title'))
+
+    act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', step: { kind: 'phase', phaseId: 'start', phaseLabel: 'Start commands', ok: false } }))
+    act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', step: { kind: 'phase', phaseId: 'rollback', phaseLabel: 'Roll back', ok: true } }))
+
+    const failedRow = liveStepRow(en('progress.phase_failed', { phase: en('install.phase.start') }))
+    expect(failedRow.querySelector('.install-icon-ok')).toBeNull()
+    expect(failedRow.querySelector('.u-err')).not.toBeNull()
+  })
+
+  it('keeps a spinner below a failed newest step while the printer recovers from it', async () => {
+    var { user, emit } = startDemoInstall()
+    await user.click(screen.getByRole('button', { name: en('btn.install') }))
+    await screen.findByText(en('install.live.title'))
+
+    act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', step: { kind: 'phase', phaseId: 'start', phaseLabel: 'Start commands', ok: false } }))
+
+    const failedRow = liveStepRow(en('progress.phase_failed', { phase: en('install.phase.start') }))
+    expect(failedRow.querySelector('.u-err')).not.toBeNull()
+    expect(failedRow.nextElementSibling?.querySelector('.install-step-spinner')).not.toBeNull()
+  })
+
+  it('shows only the steps of the printer this install runs on', async () => {
+    var { user, emit } = startDemoInstall()
+    await user.click(screen.getByRole('button', { name: en('btn.install') }))
+    await screen.findByText(en('install.live.title'))
+
+    act(() => emit.pluginProgress({ printerId: 'printer-2', pluginId: 'demo', step: { kind: 'app', key: 'sending' } }))
+    expect(screen.queryByText(en('progress.sending'))).not.toBeInTheDocument()
+
+    act(() => emit.pluginProgress({ printerId: 'printer-1', pluginId: 'demo', step: { kind: 'app', key: 'sending' } }))
+    expect(liveStepRow(en('progress.sending'))).toBeInTheDocument()
+  })
+})
+
 describe('PluginPanel run modal dismissal', () => {
   it('the X closes the run modal during install and a later progress event does not reopen it', async () => {
     var pending = deferred<{ installedIds: string[]; log: InstallLog }>()

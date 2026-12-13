@@ -10,21 +10,12 @@ export const KNOWN_PHASE_IDS: ReadonlySet<string> = new Set([
   'extract', 'modes', 'dirs', 'symlinks', 'patches', 'ownership', 'start', 'verify',
   'adopt', 'apply', 'finalize', 'kmodules', 'kmodule-load', 'python', 'relinquish', 'restart', 'retire',
   'rollback', 'services', 'setup', 'site_packages', 'stranded', 'templates', 'auto-recovery', 'safety-net',
-  'reboot-replaces-restart', 'after-reboot',
+  'reboot-replaces-restart', 'after-reboot', 'restart-installed',
 ])
-
-// The printer reports two different steps under the id "restart": the services restart after an install,
-// and a staged update putting the installed version back up. Only the label tells them apart.
-const UPDATE_RESTART_LABEL = 'Restart the installed version'
-export const UPDATE_RESTART_TEXT_ID = 'restart-installed'
-
-function phaseTextId(phaseId: string, printerLabel: string): string {
-  return phaseId === 'restart' && printerLabel === UPDATE_RESTART_LABEL ? UPDATE_RESTART_TEXT_ID : phaseId
-}
 
 // A phase this app does not know and that the printer sent without a label still needs a name.
 export function phaseName(t: TFunction, phaseId: string, printerLabel: string): string {
-  return KNOWN_PHASE_IDS.has(phaseId) ? t(`install.phase.${phaseTextId(phaseId, printerLabel)}`) : printerLabel || phaseId
+  return KNOWN_PHASE_IDS.has(phaseId) ? t(`install.phase.${phaseId}`) : printerLabel || phaseId
 }
 
 // A failed phase's output is the printer's own text and is shown as it came.
@@ -37,4 +28,13 @@ export function phaseStepText(t: TFunction, step: PhaseStep): string {
 
 export function liveStepText(t: TFunction, step: LiveStep): string {
   return step.kind === 'app' ? t(`progress.${step.key}`, step.values) : phaseStepText(t, step)
+}
+
+export interface LiveStepLine {
+  text: string
+  failed: boolean
+}
+
+export function liveStepLine(t: TFunction, step: LiveStep): LiveStepLine {
+  return { text: liveStepText(t, step), failed: step.kind === 'phase' && !step.ok }
 }

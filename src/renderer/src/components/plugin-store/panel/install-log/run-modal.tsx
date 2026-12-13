@@ -3,26 +3,39 @@
 import { useI18n } from '../../../../i18n/context'
 import { Button } from '../../../common/Button'
 import { UploadBar } from '../../../upload'
-import { IconCheckCircle } from '../../../../design-system/icons'
+import type { LiveStepLine } from '../../../../utils/live-step'
 import { InstallLogShell } from './shell'
 import { InstallLogView } from './view'
+import { PhaseIcon } from './phase-icon'
 
-// The live step trail while an install is running. Each message is a phase that completed; the last
-// one is in progress (spinner). The daemon streams these over the install-progress feed.
-function LiveSteps({ steps }: { steps: string[] }) {
+function LiveStepSpinner() {
+  return <div className="au-spinner install-step-spinner" />
+}
+
+function LiveStepIcon({ step, newest }: { step: LiveStepLine; newest: boolean }) {
+  if (!step.failed && newest) return <LiveStepSpinner />
+
+  return <PhaseIcon ok={!step.failed} />
+}
+
+// The live step trail while an install is running. Each line shows whether its step passed or failed;
+// the newest one spins while it runs. A failed step keeps its failure mark even as the newest line and
+// gets a spinner row of its own below it: the printer is still working (rolling back), and a spinner
+// on the failed line would hide that it failed. The daemon streams these over the install-progress feed.
+function LiveSteps({ steps }: { steps: LiveStepLine[] }) {
   const { t } = useI18n()
+  const newestFailed = steps.at(-1)?.failed === true
 
   return (
     <div className="log-body live-steps">
       {steps.length === 0 && <div className="install-live-hint">{t('install.live.starting')}</div>}
       {steps.map((step, idx) => (
         <div key={idx} className="install-live-step">
-          {idx === steps.length - 1
-            ? <div className="au-spinner install-step-spinner" />
-            : <IconCheckCircle size={13} className="install-icon-ok" />}
-          <span>{step}</span>
+          <LiveStepIcon step={step} newest={idx === steps.length - 1} />
+          <span>{step.text}</span>
         </div>
       ))}
+      {newestFailed && <div className="install-live-step"><LiveStepSpinner /></div>}
     </div>
   )
 }
@@ -38,7 +51,7 @@ function runModalTitle(t: ReturnType<typeof useI18n>['t'], working: boolean, fai
 // error (the install POST itself rejected) is owned by InstallErrorModal, not here.
 export function InstallRunModal({ phase, steps, log, pluginName, printerId, onClose }: {
   phase: 'idle' | 'working' | 'error'
-  steps: string[]; log: InstallLog | null; pluginName: string; printerId?: string; onClose: () => void
+  steps: LiveStepLine[]; log: InstallLog | null; pluginName: string; printerId?: string; onClose: () => void
 }) {
   const { t } = useI18n()
   const working = phase === 'working'

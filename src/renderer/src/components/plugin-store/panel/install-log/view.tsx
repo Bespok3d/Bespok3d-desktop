@@ -5,13 +5,8 @@ import { useI18n } from '../../../../i18n/context'
 import cx from '../../../../utils/cx'
 import { appWrittenRefusalInUserWords } from '../../../../utils/app-refusals'
 import { phaseName } from '../../../../utils/live-step'
-import { IconCheckCircle, IconAlert, IconChevron } from '../../../../design-system/icons'
-
-function PhaseIcon({ ok }: { ok: boolean }) {
-  return ok
-    ? <IconCheckCircle size={14} className="install-icon-ok" />
-    : <IconAlert size={14} className="u-err u-shrink-0" />
-}
+import { IconChevron } from '../../../../design-system/icons'
+import { PhaseIcon } from './phase-icon'
 
 function LogItem({ item, itemKey, expanded, onToggle }: {
   item: InstallLogItem; itemKey: string; expanded: boolean; onToggle: (key: string) => void

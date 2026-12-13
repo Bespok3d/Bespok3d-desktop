@@ -60,6 +60,13 @@ can try again.
   not installed or updated and the app names it and says why; the other plugins in the same update
   still go. Before, it went ahead and the printer could put the defaults in place of your saved
   settings.
+- A step that fails while a plugin installs now shows a red mark in the live step list. Before, it
+  showed a green check once the next step began.
+- With several printers, each install window shows only the steps of its own printer. Before, two
+  installs of the same plugin on two printers mixed their steps.
+- The step where an update puts the installed version back up is now recognised by a fixed name the
+  printer sends, not by its English text. A printer daemon older than 0.16.0 shows it as restarting
+  the services.
 
 ### Plugins that run as root say so
 

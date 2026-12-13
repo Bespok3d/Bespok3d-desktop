@@ -3,7 +3,7 @@
 import { useState, useRef, type Dispatch, type SetStateAction } from 'react'
 import { useGatedInstall } from './installGate'
 import { useI18n } from '../i18n/context'
-import { liveStepText } from '../utils/live-step'
+import { liveStepLine, liveStepText, type LiveStepLine } from '../utils/live-step'
 import type { ReleaseChannel } from '../data/types'
 import type { LiveStep } from '../../../main/store/live-steps'
 
@@ -22,7 +22,7 @@ interface LastCall {
 }
 
 export interface UsePluginOpsResult {
-  phase: Phase; errorKind: LastCall['op']; stepLabel: string; steps: string[]; errorMsg: string; log: InstallLog | null
+  phase: Phase; errorKind: LastCall['op']; stepLabel: string; steps: LiveStepLine[]; errorMsg: string; log: InstallLog | null
   install: (printerId: string, pluginId: string, vars?: Record<string, string>, depIds?: string[], sourceUrl?: string, channel?: ReleaseChannel) => void
   uninstall: (printerId: string, pluginId: string, cascade?: boolean, eraseData?: boolean) => void
   retry: () => void
@@ -64,7 +64,7 @@ interface OpHandlers {
 
 function subscribeOpProgress(call: LastCall, handlers: OpHandlers): () => void {
   return window.b3d.store.onPluginProgress((progressEvent) => {
-    if (progressEvent.pluginId !== call.pluginId) return
+    if (progressEvent.printerId !== call.printerId || progressEvent.pluginId !== call.pluginId) return
     handlers.setCurrentStep(progressEvent.step)
     handlers.setSteps((prev) => [...prev, progressEvent.step])
   })
@@ -118,7 +118,7 @@ export function usePluginOps(
     phase, errorKind, errorMsg, log,
     // Worded on every render, so a language change rewords the steps already shown.
     stepLabel: currentStep ? liveStepText(t, currentStep) : '',
-    steps: steps.map((step) => liveStepText(t, step)),
+    steps: steps.map((step) => liveStepLine(t, step)),
     // Every single-plugin install goes through the install gate here, at the one seam it has, so no
     // caller can start one without the listing being offered first. A retry does not: it repeats a
     // call that already passed the gate.
