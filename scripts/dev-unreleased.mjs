@@ -4,7 +4,7 @@
 // being worked on is installable from the dev build without anyone listing it by hand.
 //
 // Live is the signed main index the store reads. When it cannot be read (offline, or no list key in
-// this checkout), a version with a prerelease suffix is the best local signal that it is not released
+// the workspace), a version with a prerelease suffix is the best local signal that it is not released
 // yet, and the build says once that it fell back.
 
 import { servedCatalog, verifiedIndex } from './live-index.mjs'
@@ -46,10 +46,10 @@ export async function liveCatalog(rootUrl, publicKey, services, warn) {
   }
 }
 
-export async function readLiveVersions(fsPromises, join, sourceRoot, builder, warn) {
-  const publicKey = await readListPublicKey(fsPromises, join, sourceRoot)
+export async function readLiveVersions(fsPromises, join, workspaceRoot, builder, warn) {
+  const publicKey = await readListPublicKey(fsPromises, join, workspaceRoot)
   if (!publicKey) {
-    warn('No list public key in this checkout: Live not read, plugins with a -suffix version count as unreleased')
+    warn('No list public key in this workspace: Live not read, plugins with a -suffix version count as unreleased')
 
     return null
   }

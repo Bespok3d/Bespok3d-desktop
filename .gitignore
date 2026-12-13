@@ -32,6 +32,9 @@ __pycache__/
 *.pyc
 *.pyo
 
+# The other repos the drift guards read, fetched at their pins (pinned-sources.json)
+.pinned-sources/
+
 # Logs
 *.log
 npm-debug.log*

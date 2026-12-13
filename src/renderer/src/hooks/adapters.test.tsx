@@ -97,7 +97,7 @@ describe('the adapter set a screen waits for', () => {
     setup(<LoadedAdapterCount />, { withCatalog: true, b3d: { printers: { adaptersList } } })
 
     expect(await screen.findByText('failed')).toBeInTheDocument()
-    expect(logged).toHaveBeenCalledWith('[adapters] the adapter list could not be read', '')
+    await waitFor(() => expect(logged).toHaveBeenCalledWith('[adapters] the adapter list could not be read', ''))
   })
 
   it('reports a failed read and says it failed, rather than answering with no adapters', async () => {
@@ -106,7 +106,7 @@ describe('the adapter set a screen waits for', () => {
     setup(<LoadedAdapterCount />, { withCatalog: true, b3d: { printers: { adaptersList } } })
 
     expect(await screen.findByText('failed')).toBeInTheDocument()
-    expect(logged).toHaveBeenCalledWith('[adapters] the adapter list could not be read', 'unreadable manifest')
+    await waitFor(() => expect(logged).toHaveBeenCalledWith('[adapters] the adapter list could not be read', 'unreadable manifest'))
   })
 
   it('reads the list again on retry and shows what it brought', async () => {

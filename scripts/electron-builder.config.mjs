@@ -43,7 +43,7 @@ export function electronBuilderConfig(buildFlavor, version) {
     protocols: [{ name: 'Bespok3d Deep Link', schemes: [channel.scheme] }],
     directories: { buildResources: BUILD_RESOURCES, output: RELEASE_OUTPUT },
     npmRebuild: false,
-    files: ['**/*', '!dist/**', '!release/**', '!**/node_modules/cpu-features/**'],
+    files: ['**/*', '!dist/**', '!release/**', '!.pinned-sources/**', '!**/node_modules/cpu-features/**'],
     publish: publishingFor(channel),
     extraResources: [{ from: './dist/plugins', to: 'plugins', filter: ['*.b3', 'index.json', 'index.json.sig'] }],
     fileAssociations: [

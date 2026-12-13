@@ -8,7 +8,7 @@ import type { IndexEntry, Printer, ReleaseChannel } from '../types'
 import { officialListUrl } from '../../../../main/channel'
 import type { BuildFlavor } from '../../../../main/channel'
 import channelTable from '../../../../../scripts/channel-table.json'
-import { PLUGIN_MANIFESTS, NO_PLUGIN_SOURCES } from '../../test/plugin-sources'
+import { PLUGIN_MANIFESTS } from '../../test/plugin-sources'
 // @ts-expect-error - build-time generator, plain JS with no type declarations
 import { buildIndex } from '../../../../../scripts/app-bundle.mjs'
 
@@ -37,7 +37,7 @@ function makePrinter(installedVersions: Record<string, string>): Printer {
   }
 }
 
-describe.skipIf(NO_PLUGIN_SOURCES)('pluginUpdateCount', () => {
+describe('pluginUpdateCount', () => {
   it('counts a plugin whose installed version differs from the catalog', () => {
     expect(pluginUpdateCount(makePrinter({ [known.id]: `old-${known.version}` }), PLUGINS)).toBe(1)
   })

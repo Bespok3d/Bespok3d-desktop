@@ -19,9 +19,10 @@
 # (previously a perf shortcut, never exercised by an automated caller: predev/prebuild and e2e.sh always
 # call this with no args).
 #
-# Requires: jq, node, git (the adapters sibling must be a git checkout: its adapter list comes from
-# git), npm (to install the adapter client's toolchain its stage-package.sh bundles the
-# client with), and the @bespok3d/builder dev dependency installed (npm install).
+# Requires: jq, node, npm (to install the adapter client's toolchain its stage-package.sh bundles the
+# client with), and the @bespok3d/builder dev dependency installed (npm install). A release
+# (B3D_RELEASE=1) also needs git, network and python3 with venv: it lays out the commits
+# pinned-sources.json names (scripts/pinned-workspace.mjs) instead of reading the sibling repos.
 #
 # SIGNING: app-bundle.mjs signs every packed .b3 and the index when REGISTRY_SIGNING_KEY holds an
 # armored private key, and stamps that key's fingerprint as the publisher of every packed manifest and
@@ -37,48 +38,73 @@ DIST_DIR="$REPO_DIR/dist/plugins"
 BUNDLE_CONFIG="$SCRIPT_DIR/bundle.json"
 B3_BUILDER_DIR="$REPO_DIR/node_modules/@bespok3d/builder"
 
-# Plugin sources live in the sibling plugins/ tree (the repo split); the monorepo packs them into the
-# bundled dev index. Each plugin owns its version in its own repo. Identity is the manifest .name, so
-# the directory layout (a solo repo's plugin/ vs a co-repo's <id>/) does not matter.
-SIBLING_PLUGINS_DIR="$(cd "$REPO_DIR/.." && pwd)/plugins"
 PLUGIN_MAP=""
 
+# The workspace the bundle is built from, laid out like the real one (plugins/, daemon/, adapters/,
+# main-index/).
+# A release builds from the commits pinned-sources.json names (pinned-workspace.mjs lays them out and
+# stages the daemon and adapters), so a release ships the plugin commits the app's tests read and
+# nothing has to be remembered to keep the two together. Any other build reads the sibling repos as
+# they are, so a plugin being worked on packs without moving its pin.
+workspace_dir() {
+  if release_mode; then
+    node "$SCRIPT_DIR/pinned-workspace.mjs"
+  else
+    (cd "$REPO_DIR/.." && pwd)
+  fi
+}
+
+# Plugin sources live in the workspace's plugins/ tree (the repo split). Each plugin owns its version
+# in its own repo. Identity is the manifest .name, so the directory layout (a solo repo's plugin/ vs a
+# co-repo's <id>/) does not matter.
+#
 # The daemon and the adapters bundle like any other plugin (see bundle.json), but neither repo holds a
 # package as it ships: the daemon root would package the whole repo, tests and all, and an adapter
 # package is composed (the bundled client, a manifest merged with the client's metadata, the jinni
-# trees). So discovery must be pointed at the STAGED output, never a repo dir. stage_bundled_packages
-# runs each repo's own stage-package.sh first (skipped when the sibling repo is absent, e.g. a bare
-# checkout).
-DAEMON_STAGE_SCRIPT="$REPO_DIR/../daemon/scripts/stage-package.sh"
-ADAPTERS_REPO_DIR="$REPO_DIR/../adapters"
-ADAPTERS_STAGE_SCRIPT="$ADAPTERS_REPO_DIR/scripts/stage-package.sh"
-ADAPTER_DIRS_SCRIPT="$ADAPTERS_REPO_DIR/scripts/adapter-dirs.mjs"
-DAEMON_PACKAGE_DIR="$REPO_DIR/../daemon/dist/package"
-ADAPTERS_PACKAGE_DIR="$ADAPTERS_REPO_DIR/dist/package"
+# trees). So discovery must be pointed at the STAGED output, never a repo dir.
+set_workspace_paths() {
+  PLUGINS_DIR="$WORKSPACE_DIR/plugins"
+  DAEMON_DIR="$WORKSPACE_DIR/daemon"
+  ADAPTERS_DIR="$WORKSPACE_DIR/adapters"
+  DAEMON_PACKAGE_DIR="$DAEMON_DIR/dist/package"
+  ADAPTERS_PACKAGE_DIR="$ADAPTERS_DIR/dist/package"
+}
 
-# The adapter's stage script bundles its client with the client's own esbuild, so a fresh checkout
-# installs it first, the way build_core installs b3-builder's. npm ci gets no input: the caller
-# loops over a pipe of adapter names that npm ci would otherwise drain.
+# An adapter is a top-level folder of the adapters repo carrying a manifest.json, the same rule
+# pinned-workspace.mjs stages a release by. The repo's stage script stages only the folders it is named.
+adapter_folders() {
+  for manifest in "$ADAPTERS_DIR"/*/manifest.json; do
+    [ -f "$manifest" ] || continue
+    basename "$(dirname "$manifest")"
+  done
+}
+
+# Each adapter's client is bundled with its own esbuild, so a fresh checkout installs it first, the
+# way build_core installs b3-builder's.
 install_adapter_toolchain() {
-  adapter_client_dir="$ADAPTERS_REPO_DIR/$1"
-  [ -d "$adapter_client_dir/node_modules" ] && return 0
-  echo "Installing the $1 adapter client toolchain (npm ci)..."
-  ( cd "$adapter_client_dir" && npm ci < /dev/null ) || { echo "ERROR: $1 adapter client npm ci failed." >&2; exit 1; }
+  adapter_dir="$1"
+  [ -d "$adapter_dir/node_modules" ] && return 0
+  echo "Installing the $(basename "$adapter_dir") client toolchain (npm ci)..."
+  ( cd "$adapter_dir" && npm ci ) || { echo "ERROR: $(basename "$adapter_dir") npm ci failed." >&2; exit 1; }
 }
 
-# The adapters stage script stages only the adapter folders it is named. The bundle carries every
-# adapter, so it is named all of them, listed the way the adapters pull-request build lists them.
 stage_adapters() {
-  adapter_folders=$(node "$ADAPTER_DIRS_SCRIPT" "$ADAPTERS_REPO_DIR") || { echo "ERROR: listing the adapters failed." >&2; exit 1; }
-  printf '%s\n' "$adapter_folders" | while read -r adapter; do install_adapter_toolchain "$adapter"; done || exit 1
-  printf '%s\n' "$adapter_folders" | xargs sh "$ADAPTERS_STAGE_SCRIPT" || { echo "ERROR: adapters stage-package.sh failed." >&2; exit 1; }
+  folders=$(adapter_folders)
+  [ -n "$folders" ] || return 0
+  for folder in $folders; do
+    install_adapter_toolchain "$ADAPTERS_DIR/$folder"
+  done
+  # shellcheck disable=SC2086 # one argument per adapter folder; a folder name holds no space
+  sh "$ADAPTERS_DIR/scripts/stage-package.sh" $folders || { echo "ERROR: adapters stage-package.sh failed." >&2; exit 1; }
 }
 
+# A dev build stages the sibling repos with their own stage-package.sh (each skipped when the sibling
+# repo is absent, e.g. a bare checkout). A release workspace arrives already staged.
 stage_bundled_packages() {
-  if [ -f "$DAEMON_STAGE_SCRIPT" ]; then
-    sh "$DAEMON_STAGE_SCRIPT" || { echo "ERROR: daemon stage-package.sh failed." >&2; exit 1; }
+  if [ -f "$DAEMON_DIR/scripts/stage-package.sh" ]; then
+    sh "$DAEMON_DIR/scripts/stage-package.sh" || { echo "ERROR: daemon stage-package.sh failed." >&2; exit 1; }
   fi
-  if [ -f "$ADAPTERS_STAGE_SCRIPT" ]; then
+  if [ -f "$ADAPTERS_DIR/scripts/stage-package.sh" ]; then
     stage_adapters
   fi
 }
@@ -89,7 +115,7 @@ stage_bundled_packages() {
 # own path already contains "dist", which is why they get a separate find call rather than sharing
 # the plugins/ tree's exclusion list).
 discover_plugin_dirs() {
-  find "$SIBLING_PLUGINS_DIR" -name manifest.json -type f \
+  find "$PLUGINS_DIR" -name manifest.json -type f \
     ! -path '*/files/*' ! -path '*/doc/*' \
     ! -path '*/dist/*' ! -path '*/node_modules/*' ! -path '*/.git/*' 2>/dev/null \
     | while read -r manifest; do dirname "$manifest"; done
@@ -111,7 +137,7 @@ build_plugin_map() {
   PLUGIN_MAP=$(mktemp)
   variant_exclusions=$(mktemp)
   all_variant_dirs | while read -r rel; do
-    printf '%s\n' "$SIBLING_PLUGINS_DIR/$rel"
+    printf '%s\n' "$PLUGINS_DIR/$rel"
   done > "$variant_exclusions"
   discover_plugin_dirs | grep -vxF -f "$variant_exclusions" | while read -r dir; do
     name=$(jq -r '.name' "$dir/manifest.json" 2>/dev/null)
@@ -253,8 +279,8 @@ precheck_one() {
 variant_names() {
   release_mode && return 0
   all_variant_dirs | while read -r rel; do
-    manifest="$SIBLING_PLUGINS_DIR/$rel/manifest.json"
-    [ -f "$manifest" ] && [ -d "$SIBLING_PLUGINS_DIR/$rel/files" ] && jq -r '.name' "$manifest" 2>/dev/null
+    manifest="$PLUGINS_DIR/$rel/manifest.json"
+    [ -f "$manifest" ] && [ -d "$PLUGINS_DIR/$rel/files" ] && jq -r '.name' "$manifest" 2>/dev/null
   done
 }
 
@@ -265,12 +291,18 @@ build_core() {
   channel="$1"
   # app-bundle.mjs now owns the refuse-to-pack bake gate (assertBaked); a non-zero exit means a bundled
   # plugin was unbaked (or a bake failed), so abort the build rather than ship an incomplete index.
-  node "$SCRIPT_DIR/app-bundle.mjs" --source "$REPO_DIR" --out "$DIST_DIR" --channel "$channel" \
+  node "$SCRIPT_DIR/app-bundle.mjs" --source "$REPO_DIR" --workspace "$WORKSPACE_DIR" --out "$DIST_DIR" --channel "$channel" \
     || { echo "ERROR: app-bundle.mjs failed (a bundled plugin may be unbaked; see the refuse-to-pack error above)." >&2; exit 1; }
 }
 
 check_deps
-stage_bundled_packages
+WORKSPACE_DIR="$(workspace_dir)" || { echo "ERROR: could not lay out the workspace the bundle is built from." >&2; exit 1; }
+if release_mode; then
+  trap 'rm -rf "$WORKSPACE_DIR"' EXIT
+  trap 'exit 1' INT TERM
+fi
+set_workspace_paths
+release_mode || stage_bundled_packages
 build_plugin_map
 
 if [ $# -gt 0 ] && [ "$1" != "all" ]; then

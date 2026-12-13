@@ -48,6 +48,12 @@ RUN_TS=1
 RUN_SHELL=1
 CHANGED=""
 
+# The shell rails also read pinned-sources.json (the pinned workspace they build from) and the CI
+# workflow (the tools it sets up), so a change to either reruns them.
+shell_rails_changed() {
+    grep -Eq '^(scripts/|\.github/workflows/|pinned-sources\.json$)'
+}
+
 if [ "$MODE" = "smart" ]; then
     if git -C "$REPO_ROOT" rev-parse HEAD > /dev/null 2>&1; then
         CHANGED="$( { git -C "$REPO_ROOT" diff --name-only HEAD --; \
@@ -55,7 +61,7 @@ if [ "$MODE" = "smart" ]; then
         RUN_TS=0
         RUN_SHELL=0
         if grep -Eq '^(src|tests|e2e)/|\.(json|mjs)$' <<< "$CHANGED"; then RUN_TS=1; fi
-        if grep -Eq '^scripts/' <<< "$CHANGED"; then RUN_SHELL=1; fi
+        if shell_rails_changed <<< "$CHANGED"; then RUN_SHELL=1; fi
     else
         echo "  smart gate: git/base-ref unavailable, running the full gate"
         MODE="full"
@@ -209,6 +215,8 @@ if [ "$RUN_SHELL" -eq 1 ]; then
     # app-bundle.mjs's relocation rail (relay stage 4): proves buildBundle() still reproduces the
     # pre-consolidation monorepo bundle against the golden relocated from b3-builder.
     run_check "app-bundle relocation rail" node --test "$REPO_ROOT/scripts/test/app-bundle.test.mjs"
+    # The pinned workspace rail: a release bundles the plugin, daemon and adapter commits the pins name.
+    run_check "pinned workspace rail" node --test "$REPO_ROOT/scripts/test/pinned-workspace.test.mjs"
 
     # The signing rail: builds the bundle under a throwaway key and reads the signatures back out of the
     # artifacts, so a bundled build that silently packs unsigned (the app can only rate those 'unknown')
@@ -246,6 +254,10 @@ if [ "$RUN_SHELL" -eq 1 ]; then
     # v0.7.5-beta went out with no Linux Flatpak and nothing said so: a platform can go missing in
     # silence, in the build and again on the release.
     run_check "release completeness rail" node --test "$REPO_ROOT/scripts/test/release-artifacts.test.mjs"
+
+    # The bundle names the list key at the main-index pin; a release stops when that is not the key
+    # live on main-index main.
+    run_check "live list key rail" node --test "$REPO_ROOT/scripts/test/live-list-key.test.mjs"
 
     # The gate itself: its helpers come from the shared gate-lib.sh and it writes to no fixed path.
     run_check "gate wiring rail" node --test "$REPO_ROOT/scripts/test/check-sh.test.mjs"

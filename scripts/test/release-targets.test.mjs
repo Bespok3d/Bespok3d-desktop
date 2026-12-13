@@ -14,6 +14,7 @@ const releaseScript = join(repositoryRoot, 'scripts', 'release.sh')
 const fixtureRoot = mkdtempSync(join(tmpdir(), 'b3d-release-targets-'))
 const fixtureDriver = join(fixtureRoot, 'driver.mjs')
 const stubDirectory = join(fixtureRoot, 'bin')
+const listKeyCheckStandIn = join(fixtureRoot, 'list-key-check.mjs')
 const repositoryVersion = JSON.parse(readFileSync(join(repositoryRoot, 'package.json'), 'utf8')).version
 const liveVersion = repositoryVersion
 const stagingVersion = versionForChannel('staging', liveVersion)
@@ -114,6 +115,7 @@ if (command === 'gh') {
 function prepareFixtures() {
   mkdirSync(stubDirectory, { recursive: true })
   writeFixtureDriver()
+  writeFileSync(listKeyCheckStandIn, '')
   createStub('npm', `exec node "$B3D_FIXTURE_DRIVER" npm "$@"`)
   createStub('gh', `exec node "$B3D_FIXTURE_DRIVER" gh "$@"`)
   createStub('git', `exec node "$B3D_FIXTURE_DRIVER" git "$@"`)
@@ -140,6 +142,7 @@ function runRelease(argumentsList, options = {}) {
     B3D_COMMAND_LOG: commandLog,
     B3D_OUTPUT_DIRECTORY: outputDirectory,
     B3D_RELEASE_OUTPUT_DIR: outputDirectory,
+    B3D_RELEASE_LIST_KEY_CHECK: listKeyCheckStandIn,
     B3D_RELEASE_PACKAGE_JSON: packageJsonPath,
     B3D_RELEASE_PACKAGE_LOCK_JSON: packageLockPath,
     B3D_FIXTURE_SKIP_ARTIFACT: options.skipArtifact ?? '',

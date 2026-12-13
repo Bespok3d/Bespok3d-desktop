@@ -6,6 +6,7 @@ interface LinuxTarget {
 interface ElectronBuilderConfig {
   appId: string
   productName: string
+  files: string[]
   extraMetadata: { version: string }
   publish: Array<{ channel: string; releaseType: 'release' | 'prerelease' }>
   protocols: Array<{ name: string; schemes: string[] }>

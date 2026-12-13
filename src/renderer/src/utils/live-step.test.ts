@@ -36,17 +36,19 @@ describe('the live install step line', () => {
     }))
   })
 
-  it('names the update restart by its own id, never by the printer English label', () => {
-    expect(phaseName(french, 'restart-installed', 'Restart the installed version')).toBe('Redémarrage de la version installée')
-    expect(phaseName(french, 'restart', 'Restart the installed version')).toBe('Redémarrage des services')
-  })
-
   it('marks a failed printer phase as failed, and a passed phase or an app step as not', () => {
     const failedPhase = { kind: 'phase', phaseId: 'start', phaseLabel: 'Start commands', ok: false } as const
 
     expect(liveStepLine(french, failedPhase).failed).toBe(true)
     expect(liveStepLine(french, { ...failedPhase, ok: true }).failed).toBe(false)
     expect(liveStepLine(french, { kind: 'app', key: 'sending' }).failed).toBe(false)
+  })
+})
+
+describe('the printer phase name', () => {
+  it('names the update restart by its own id, never by the printer English label', () => {
+    expect(phaseName(french, 'restart-installed', 'Restart the installed version')).toBe('Redémarrage de la version installée')
+    expect(phaseName(french, 'restart', 'Restart the installed version')).toBe('Redémarrage des services')
   })
 
   it('names a phase this app does not know yet by the printer label', () => {

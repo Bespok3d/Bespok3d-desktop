@@ -4,10 +4,11 @@ name: pr-gate
 
 # Every pull request and every push to dev or main runs the app's own gate, so nothing reaches a
 # release branch without the check you run locally. check.sh installs the app's own node_modules
-# itself, and they bring the shared contract and the shared detectors from npm. The daemon and the
-# adapters are checked out beside the app because the drift guards compare the app with their source,
-# and a guard with no sibling to read fails. Each is pinned to a commit, as every cross-repo checkout
-# here is: move the pin when the sibling changes a value a guard compares.
+# itself, and they bring the shared contract and the shared detectors from npm. The drift guards and
+# the bundle rails read the daemon, the adapters, the plugins and main-index at the commits pinned in
+# pinned-sources.json, the same file the local gate reads: they fetch them themselves, so nothing is
+# checked out here. The rails stage the pinned daemon with python3 (venv and pip) and the pinned
+# adapters with npm, so both are set up before the gate.
 on:
   pull_request:
   push:
@@ -18,28 +19,22 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: Bespok3d-desktop
-      - uses: actions/checkout@v7
-        with:
-          repository: Bespok3d/daemon
-          ref: faac6dccb8c2808900d3647b47772f0fb8d8d754
-          path: daemon
-      - uses: actions/checkout@v7
-        with:
-          repository: Bespok3d/adapters
-          ref: 7d940c00da62da5df53e92db0c71e91a15a8ff1a
-          path: adapters
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
+      # 3.11, the python the daemon runs on the printer and the one its own gate uses.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
 
       # check.sh runs the per-file licence check through `reuse`, which is not on the runner image.
       # Without it the check reports itself as skipped, so a file naming a licence whose text is
-      # missing from LICENSES/ would reach main unnoticed. pipx rather than pip because this job has
-      # no setup-python step and the image's system python refuses a direct install. The
-      # charset-normalizer extra is not optional: reuse aborts on start without an encoding backend.
+      # missing from LICENSES/ would reach main unnoticed. pipx keeps the linter in its own venv, out of
+      # the python the gate stages the daemon with. The charset-normalizer extra is not optional:
+      # reuse aborts on start without an encoding backend.
       - name: Install the REUSE licence linter
         run: pipx install 'reuse[charset-normalizer]'
 

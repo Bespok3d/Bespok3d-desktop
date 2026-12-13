@@ -3,18 +3,17 @@
 import { describe, it, expect } from 'vitest'
 // @ts-expect-error - build-time generator, plain JS with no type declarations
 import { buildIndex } from '../../../../scripts/app-bundle.mjs'
-import { fileURLToPath } from 'node:url'
 import { buildLocalIndex, DAEMON_SERVED_SERVICES } from './build-index'
 import { CPU_TEMP_MANIFEST as FULL } from './manifest-fixture'
-import { siblingSource } from '../../sibling-source.test.helpers'
+import { pinnedRepoFile } from '../../pinned-source.test.helpers'
 
-const DAEMON_SERVICES_SOURCE = fileURLToPath(new URL('../../../../../daemon/core/packages/daemon_services.py', import.meta.url))
+const DAEMON_SERVICES_SOURCE = 'core/packages/daemon_services.py'
 
 // The daemon names its served capabilities as `CONST = "service-name"` and puts the constants it
 // actually serves in `DAEMON_SERVICES = frozenset({...})`. Read the pair, so a name defined but not
 // yet served is not counted.
 function daemonServedServiceNames(): string[] {
-  const source = siblingSource(DAEMON_SERVICES_SOURCE, 'daemon')
+  const source = pinnedRepoFile('daemon', DAEMON_SERVICES_SOURCE)
   const nameByConstant = new Map(Array.from(source.matchAll(/^([A-Z_]+) = "([a-z0-9-]+)"$/gm)).map((match) => [match[1], match[2]]))
   const served = source.slice(source.indexOf('DAEMON_SERVICES'))
 

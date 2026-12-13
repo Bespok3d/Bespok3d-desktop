@@ -60,9 +60,8 @@ test('the gate installs exactly the locked dependencies', () => {
   assert.doesNotMatch(GATE_SCRIPT, /npm --prefix "\$APP_DIR" install\b/)
 })
 
-test('the pull request gate checks out the daemon and the adapters the drift guards read', () => {
-  assert.match(PR_GATE_WORKFLOW, /^\s+repository: Bespok3d\/daemon\n\s+ref: [0-9a-f]{40}\n\s+path: daemon$/m)
-  assert.match(PR_GATE_WORKFLOW, /^\s+repository: Bespok3d\/adapters\n\s+ref: [0-9a-f]{40}\n\s+path: adapters$/m)
+test('the pull request gate checks out no other repo: the drift guards fetch theirs at the pins the local gate reads', () => {
+  assert.doesNotMatch(PR_GATE_WORKFLOW, /^\s+repository:/m)
 })
 
 test('the pull request gate runs the full gate on a virtual display', () => {

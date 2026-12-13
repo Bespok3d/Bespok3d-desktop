@@ -17,6 +17,7 @@ import { pathToFileURL } from 'node:url'
 import { after } from 'node:test'
 
 import { APP_REPO_DIR, B3_BUILDER_DIR, WORKSPACE_DIR } from '../monorepo-golden.mjs'
+import { materializePinnedWorkspace, removePinnedWorkspace } from '../pinned-workspace.mjs'
 
 export { APP_REPO_DIR, WORKSPACE_DIR }
 
@@ -49,4 +50,25 @@ export function makeScratchOutputDir(namePrefix) {
   scratchOutputDirs.push(outputDir)
 
   return outputDir
+}
+
+// The rails build from the commits pinned-sources.json names, the same ones a release ships, so they
+// run the same in a bare clone of this repo as inside the workspace. Laying the pins out clones every
+// pinned repo and stages the daemon and the adapters, so a test file does it once, on first use.
+const pinnedWorkspaceRun = { dir: null }
+
+after(function removePinnedWorkspaceDir() {
+  if (pinnedWorkspaceRun.dir) removePinnedWorkspace(pinnedWorkspaceRun.dir)
+})
+
+export function pinnedWorkspace() {
+  pinnedWorkspaceRun.dir ??= materializePinnedWorkspace({ withBakedPayloads: false })
+
+  return pinnedWorkspaceRun.dir
+}
+
+// A shell function lifted verbatim out of a script, so an edit to the script is an edit to what the
+// rail asserts.
+export function shellFunction(script, functionName) {
+  return script.match(new RegExp(`^${functionName}\\(\\) \\{$.*?^\\}$`, 'ms'))[0]
 }

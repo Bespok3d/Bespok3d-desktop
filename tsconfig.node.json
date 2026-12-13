@@ -19,6 +19,7 @@
     "src/main/**/*",
     "src/main/**/*.json",
     "scripts/channel-table.json",
+    "pinned-sources.json",
     "src/preload/**/*",
     "tests/**/*",
     "electron.vite.config.*"
