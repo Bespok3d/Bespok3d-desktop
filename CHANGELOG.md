@@ -56,6 +56,8 @@ can try again.
 - A switch whose plugin writes its on and off values as numbers (1 and 0) now reads On or Off and saves
   them as the printer expects. Before, it showed "0" and saved a number. A default written as a number or
   true/false now reaches the form as the same text the printer stores.
+- A plugin address is now checked at the port the plugin will use. Before, when the plugin gave its port a
+  second default, the check could try a different port from the one the plugin uses.
 - Adding a printer when the app has no printer adapters now says "No adapters loaded." Before, it showed an
   empty list.
 - Retrying after a plugin it needs failed now sends that plugin its own settings, so the retry can work.
