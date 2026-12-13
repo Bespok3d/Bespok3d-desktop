@@ -12,7 +12,7 @@ import type { TabRequest } from './StoreDetailPanel'
 const LIVE_URL = 'github:Bespok3d/main-index/index.json'
 const PRERELEASE_URL = 'github:Bespok3d/main-index/index.json?ref=dev'
 
-const channelPrefs: ChannelPrefs = { primary: 'stable', disabledChannels: [], prefs: {}, ceilingFor: () => 'experiment', setPref: vi.fn() }
+const channelPrefs: ChannelPrefs = { primary: 'stable', disabledChannels: [], prefs: {}, ceilingFor: () => 'experiment', setPref: vi.fn(), clearPref: vi.fn() }
 
 const plugin = makePlugin({ id: 'demo', sources: [
   makeSource({ registryUrl: LIVE_URL, version: '1.0.0' }),
