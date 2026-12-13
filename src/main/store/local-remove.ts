@@ -4,6 +4,7 @@ import type { BrowserWindow } from 'electron'
 import { errorMessage } from '../error-message'
 import { loadPrinters } from '../printers'
 import { removeLocalPackage } from '../registry/local'
+import { isPluginId } from '../registry/local/b3-manifest'
 import { runStoreUninstall } from './uninstall'
 
 export interface LocalRemoveResult {
@@ -45,6 +46,7 @@ function printerNick(printerId: string): string {
 }
 
 export async function runLocalRemove(win: BrowserWindow, pluginId: string, uninstallFrom: string[]): Promise<LocalRemoveResult> {
+  if (!isPluginId(pluginId)) throw new Error('Invalid plugin id')
   const outcomes = await Promise.allSettled(uninstallFrom.map((printerId) => runStoreUninstall(win, printerId, pluginId)))
   const settled = settleLocalRemove(uninstallFrom, outcomes, printerNick)
   // The package stays on this computer while any printer still runs it from there, so a retry has

@@ -12,7 +12,7 @@ import AdmZip from 'adm-zip'
 import { readJsonFile } from '../../json-store'
 import { userDataPath } from '../../app-paths'
 import { buildLocalIndex } from './build-index'
-import { B3ValidationError, parseManifest, metadataComplete } from './b3-manifest'
+import { B3ValidationError, parseManifest, metadataComplete, isPluginId } from './b3-manifest'
 import type { StoredManifest } from './b3-manifest'
 
 const DOC_PREFIX = 'doc/'
@@ -170,6 +170,7 @@ export function addLocalPackages(paths: string[], origin: LocalOrigin = 'sideloa
 }
 
 export function removeLocalPackage(id: string): void {
+  if (!isPluginId(id)) throw new Error('Invalid plugin id')
   clearOrigin(id)
   removeStored(id)
   if (readStoredManifests().length === 0) {
@@ -182,6 +183,7 @@ export function removeLocalPackage(id: string): void {
 
 // Read a staged doc file for the Doc tab of a sideloaded plugin, guarded against path traversal.
 export function readLocalDoc(id: string, relativePath: string): string | null {
+  if (!isPluginId(id)) return null
   const docFile = join(userLocalDir(), id, 'doc', relativePath)
   if (!isInside(join(userLocalDir(), id, 'doc'), docFile) || !existsSync(docFile)) return null
 

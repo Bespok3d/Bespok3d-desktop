@@ -10,6 +10,12 @@ const METADATA_KEYS = ['title', 'description', 'tagline', 'category', 'channel']
 
 export class B3ValidationError extends Error {}
 
+// The only id shape a stored package can have, so an id from elsewhere can never name a path outside
+// the local store. The id may come from the window, so its type is checked too.
+export function isPluginId(candidate: unknown): candidate is string {
+  return typeof candidate === 'string' && SAFE_ID.test(candidate)
+}
+
 export interface StoredManifest {
   name: string
   version: string
@@ -28,7 +34,7 @@ function parseJson(text: string): Record<string, unknown> {
 export function parseManifest(text: string): StoredManifest {
   const manifest = parseJson(text)
   const name = manifest.name
-  if (typeof name !== 'string' || !SAFE_ID.test(name)) {
+  if (!isPluginId(name)) {
     throw new B3ValidationError('its manifest has no valid plugin name (lowercase letters, digits and dashes)')
   }
   if (typeof manifest.version !== 'string' || !SAFE_VERSION.test(manifest.version)) {

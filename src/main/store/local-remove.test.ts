@@ -7,10 +7,12 @@ const printerSide = vi.hoisted(() => ({
   refusing: new Set<string>(),
   stillInstalled: ['spoolman'],
   deletedPackages: [] as string[],
+  askedPrinters: [] as string[],
 }))
 
 vi.mock('./uninstall', () => ({
   runStoreUninstall: async (_win: unknown, printerId: string) => {
+    printerSide.askedPrinters.push(printerId)
     if (printerSide.refusing.has(printerId)) throw new Error('the printer did not answer')
 
     return printerSide.stillInstalled
@@ -30,6 +32,7 @@ const WINDOW = {} as BrowserWindow
 beforeEach(() => {
   printerSide.refusing.clear()
   printerSide.deletedPackages.length = 0
+  printerSide.askedPrinters.length = 0
 })
 
 // Removing a sideloaded plugin from several printers used to stop at the first refusal: the printers
@@ -63,5 +66,15 @@ describe('removing a sideloaded plugin from several printers', () => {
 
     expect(result).toEqual({ removedFrom: [], failedOn: [], packageError: null })
     expect(printerSide.deletedPackages).toEqual(['webcam-usb'])
+  })
+})
+
+// The id comes from the window, and the copy on this computer is deleted by a folder named after it.
+describe('removing a plugin id that is not a plugin name', () => {
+  it('refuses before asking any printer or deleting anything', async () => {
+    await expect(runLocalRemove(WINDOW, '../outside', ['printer-big'])).rejects.toThrow('Invalid plugin id')
+
+    expect(printerSide.askedPrinters).toEqual([])
+    expect(printerSide.deletedPackages).toEqual([])
   })
 })

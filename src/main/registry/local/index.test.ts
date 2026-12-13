@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mkdtempSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import AdmZip from 'adm-zip'
@@ -78,5 +78,31 @@ describe('addLocalPackages refuses what only the Bespok3d list may supply', () =
     const result = addLocalPackages([bundlePath])
     expect(result.added).toEqual([])
     expect(result.errors[0].message).toContain("isn't a valid .b3")
+  })
+})
+
+// The id comes from the window; a path in it must not reach outside the local store.
+describe('a plugin id that is not a plugin name', () => {
+  const outsideDir = join(userDataDir, 'outside')
+
+  beforeEach(() => {
+    mkdirSync(join(outsideDir, 'doc'), { recursive: true })
+    writeFileSync(join(outsideDir, 'doc', 'README.md'), 'not a plugin doc\n')
+  })
+
+  it('refuses to remove it and leaves the folder outside the store alone', () => {
+    addLocalPackages([makeB3(FULL, false)])
+
+    expect(() => removeLocalPackage('../outside')).toThrow('Invalid plugin id')
+    expect(existsSync(join(outsideDir, 'doc', 'README.md'))).toBe(true)
+    expect(userLocalIndexExists()).toBe(true)
+  })
+
+  it('reads no doc for it', () => {
+    expect(readLocalDoc('../outside', 'README.md')).toBeNull()
+  })
+
+  it('reads no doc for an id that is not text', () => {
+    expect(readLocalDoc(5 as unknown as string, 'README.md')).toBeNull()
   })
 })

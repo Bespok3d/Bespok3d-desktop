@@ -259,6 +259,12 @@ The app now acts only on signing keys it made or imported. A request naming any 
 a path to a file outside the keys folder, is refused, so no file outside that folder can be read,
 changed or deleted that way.
 
+### Removing a plugin you added from a file touches only that plugin
+
+Removing a plugin you added from a .b3 file, or opening its doc, now accepts only a real plugin name.
+A request naming anything else, such as a path to a folder outside the app's plugin store, is
+refused, so no folder outside that store can be deleted or read that way.
+
 ### The shared sign-in option says how its file is protected
 
 The option that keeps your GitHub or Gitea sign-in in one shared file now says that the file's key
