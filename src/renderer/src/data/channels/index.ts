@@ -39,6 +39,14 @@ function sourceWins(candidate: PluginSource, current: PluginSource): boolean {
   return SOURCE_TRUST_RANK[candidate.trust] > SOURCE_TRUST_RANK[current.trust]
 }
 
+// A sideloaded .b3 (a source on this machine) is outside the channel rule: the user put that file
+// there on purpose, so neither the ceiling nor a switched-off channel may hide it or refuse it.
+export function isChannelEligible(source: PluginSource, ceiling: ReleaseChannel, disabledChannels: ReleaseChannel[]): boolean {
+  if (source.local) return true
+
+  return allowsChannel(ceiling, source.channel) && !disabledChannels.includes(source.channel)
+}
+
 // The single source (version + channel) the store would display and install for this plugin at the
 // given ceiling: the newest variant at-or-stabler than the ceiling, with trust breaking a version
 // tie. Returns undefined when the plugin publishes nothing within the ceiling, in which case the
@@ -48,10 +56,7 @@ export function effectiveVariant(
   ceiling: ReleaseChannel,
   disabledChannels: ReleaseChannel[] = [],
 ): PluginSource | undefined {
-  const blocked = new Set(disabledChannels)
-  const eligible = (plugin.sources ?? []).filter(
-    (source) => allowsChannel(ceiling, source.channel) && !blocked.has(source.channel),
-  )
+  const eligible = (plugin.sources ?? []).filter((source) => isChannelEligible(source, ceiling, disabledChannels))
 
   return eligible.reduce<PluginSource | undefined>(
     (best, source) => (!best || sourceWins(source, best) ? source : best),

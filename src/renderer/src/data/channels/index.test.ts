@@ -62,6 +62,23 @@ describe('effectiveVariant: disabled channels and tie-breaks', () => {
     expect(effectiveVariant(plugin, 'stable')?.registryUrl).toBe('official')
   })
 
+  it('never filters a sideloaded .b3 by the ceiling or by a switched-off channel', () => {
+    const plugin = makePlugin({
+      sources: [
+        makeSource({ registryUrl: 'official', channel: 'stable', version: '1.0.0' }),
+        makeSource({ registryUrl: '/Users/me/demo.b3', channel: 'experiment', version: '2.0.0', local: true, trust: 'any' }),
+      ],
+    })
+    expect(effectiveVariant(plugin, 'stable', ['experiment'])?.registryUrl).toBe('/Users/me/demo.b3')
+  })
+
+  it('still offers a sideloaded .b3 when it is the only source and its channel is off', () => {
+    const plugin = makePlugin({
+      sources: [makeSource({ registryUrl: '/Users/me/demo.b3', channel: 'testing', version: '0.1.0', local: true, trust: 'any' })],
+    })
+    expect(effectiveVariant(plugin, 'lts', ['testing'])?.version).toBe('0.1.0')
+  })
+
   it('returns undefined for an orphan with no sources', () => {
     expect(effectiveVariant(makePlugin({ sources: [] }), 'experiment')).toBeUndefined()
   })
