@@ -201,7 +201,7 @@ function buildAdapterEntry(manifest, packageFingerprints) {
     doc_url: `${manifest.name}/doc/README.md`,
     download_url: `${manifest.name}-${manifest.version}.b3`,
   }
-  copyIfPresent(entry, manifest, ['author', 'attributions', 'min_app_version', 'icon', 'homepage', 'picker', 'discovery', 'step_labels'])
+  copyIfPresent(entry, manifest, ['author', 'attributions', 'min_app_version', 'icon', 'homepage', 'picker', 'discovery'])
   applyLicenseUrl(entry, manifest)
   applyPackageFingerprint(entry, packageFingerprints)
   if (manifest.changelog) entry.changelog_url = `${manifest.name}/${manifest.changelog}`
