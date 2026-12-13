@@ -25,7 +25,8 @@ erased.
 The first time you open the app with a printer, a window explains each release channel (LTS,
 Stable, RC, Testing and Experiment) and lets you turn each one on or off. RC, Stable and LTS are on.
 "Not now" keeps things as they are, and the question is not asked again. If you already follow
-Testing or Experiment, that channel stays on after the update.
+Testing or Experiment, that channel stays on after the update. The window has a new design, and each
+channel says how often it gets new versions.
 
 ### A plugin's versions in one place
 
@@ -36,8 +37,46 @@ whatever channels are on.
 
 ### Notification and auto-update settings
 
-Settings has two new pages. Notifications turns each kind of message on or off. Auto-update lists
-the plugins that update on their own, and lets you stop any of them.
+Settings has two new pages. Notifications turns each kind of message on or off: channel updates,
+new plugins in the store, updates available, and auto-update done. Auto-update lists the plugins
+that update on their own, and lets you stop any of them.
+
+### A plugin can update itself
+
+A plugin's Overview has a switch to update it on its own, on the channel it follows. A plugin that
+updates itself shows a mark on its card, and the app tells you when it has updated. Those messages
+can be turned off in Settings, Notifications.
+
+### Install and update from the plugin card
+
+Install and Update now work right on the plugin card, without opening the plugin's window. The card
+shows the progress while it works, says when it waits for a setting you must fill in, and shows
+"Installed" with the version when it is done. If it did not finish, the card says so and Details
+opens the reason.
+
+### Installs wait for the end of a print
+
+While a print is running, a plugin's main button says "Queue install" (or Queue update, Queue
+version change, Queue reinstall). The plugin then installs by itself as soon as the print ends.
+"Remove from queue" takes it out again before that.
+
+### The store tells you what is new
+
+When a new plugin shows up in one of your lists, the app shows a "New in the store" notice. It can
+be turned off in Settings, Notifications.
+
+### Channel and trust badges
+
+Each channel has one coloured letter, and the badge on a plugin shows the channel it comes from.
+Trust has its own plain grey badge with words, such as "Any publisher", "Community" or "Printer
+manufacturer", so colour always means the channel and never the trust. A plugin you added from a
+file has a plain "Local" badge. A plugin's versions show how many times each was downloaded, when
+the store knows.
+
+### Plugins on switched-off channels are hidden
+
+A plugin that publishes only on channels you switched off is no longer listed in the store. A plugin
+you already installed stays listed. Making a channel your default switches it on.
 
 ### Removing a plugin from a file on several printers
 
@@ -79,8 +118,8 @@ can try again.
 - When the printer does not answer the question of which settings it keeps for a plugin, that plugin is
   not installed or updated and the app names it and says why; the other plugins in the same update
   still go. Before, it went ahead and the printer could put the defaults in place of your saved
-  settings. A printer that is restarting its service, or fails once, is asked again a few times
-  first, so a short hiccup no longer stops the plugin.
+  settings. A printer that is restarting its service, or fails once, is asked again for up to 30
+  seconds first, so a short hiccup no longer stops the plugin.
 - When the printer does not answer which settings it keeps, Update all still asks you for a setting a
   plugin needs and has no value for. Before, it could skip the question and the printer refused the
   plugin.
@@ -96,6 +135,36 @@ can try again.
 - A setting its plugin locks is now asked for when you install the plugin, and locked only once the
   printer holds a value for it. Before, the form hid it and the printer refused the install when the
   plugin needed it. Its saved value now shows in Settings with the other plugin defaults.
+
+### Log in to a printer with a key or a password
+
+A printer whose login is not root can now be added and used. The login form takes a key file and its
+passphrase, or a password, and asks how to become root: already root, sudo, or su -. The app keeps
+only the kind of login, the key file's place and how to become root, never a secret.
+
+### Plugins your app is too old for are held back
+
+A plugin or adapter whose list entry needs a newer app is no longer offered. The store names them and
+offers the app update, or the website when the app cannot update itself. A plugin list past its expiry
+date is refused, and an empty store says the list is out of date. A fresh copy on another source is
+still used when one copy is expired.
+
+### Printer adapters are signed packages
+
+Each printer adapter now comes as one signed file, checked every time it loads. The app carries a
+copy, and a newer copy from the official list wins. Adapters run in a locked-down sandbox, so no
+printer code runs inside the app itself. An adapter can no longer come from a repository you add or
+from a file you drop in.
+
+### The printer's own reason is shown when it refuses a plugin
+
+When the printer refuses to place a plugin, or a plugin it needs, the window now shows the printer's
+own sentence.
+
+### Removing a plugin that was not installed says so
+
+In the result of a removal, a plugin that was not installed on the printer now says so in plain
+words.
 
 ### Plugins that run as root say so
 
