@@ -11,6 +11,35 @@ account link. Before you erase, you can save that data to a file on your compute
 holds those secrets, so only you can read it. A printer whose daemon is older than 0.16.0 is
 told to update first, so its data is never kept by mistake.
 
+Removing a plugin now asks first. Its data is kept unless you tick "Also erase this plugin's
+data", which is off. With it ticked, you can save a backup to a file you pick before anything is
+erased.
+
+### Choose your release channels
+
+The first time you open the app with a printer, a window explains each release channel (LTS,
+Stable, RC, Testing and Experiment) and lets you turn each one on or off. RC, Stable and LTS are on.
+"Not now" keeps things as they are, and the question is not asked again. If you already follow
+Testing or Experiment, that channel stays on after the update.
+
+### A plugin's versions in one place
+
+A plugin's Versions tab lists every version, newest first. You can pick which channel the plugin
+follows, put it back on your default channel, and choose to update it on its own. Channels have one
+colour and one letter each, everywhere in the store. A plugin you added from a file is always shown,
+whatever channels are on.
+
+### Notification and auto-update settings
+
+Settings has two new pages. Notifications turns each kind of message on or off. Auto-update lists
+the plugins that update on their own, and lets you stop any of them.
+
+### Removing a plugin from a file on several printers
+
+Removing a plugin you added from a file now removes it from every printer at once. If some printers
+fail, a window says which ones worked and which did not, and the file stays on your computer so you
+can try again.
+
 ### Install fixes and refusals in your language
 
 - A plugin setting you must fill but that comes with a default now takes that default when the plugin
