@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PluginConfigField } from '../../../data/types'
-import { typeDefault } from '../../../data/plugin-vars'
+import { startingSettingText } from '@bespok3d/contract'
 
 // A manifest is JSON and a printer reports its saved vars as JSON, so a `number` or `toggle` field
 // arrives carrying a real number or boolean however the string type below reads. Every screen that
@@ -21,7 +21,7 @@ export function initialConfigValues(
   return Object.fromEntries(
     fields.map((field) => [
       field.key,
-      configText(saved?.[field.key] ?? field.default ?? typeDefault(field)),
+      configText(saved?.[field.key] ?? startingSettingText(field)),
     ]),
   )
 }

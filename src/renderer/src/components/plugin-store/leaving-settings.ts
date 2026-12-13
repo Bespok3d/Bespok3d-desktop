@@ -3,7 +3,7 @@
 import type { Plugin } from '../../data/types'
 import type { PluginConfigField } from '../../data/plugin-config'
 import type { CapturedPluginValues } from './select/batch-install'
-import { typeDefault } from '../../data/plugin-vars'
+import { startingSettingText } from '@bespok3d/contract'
 
 // Per arriving plugin, the setting names the plugin it replaces may fill in.
 export type SettingsToCarry = Record<string, string[]>
@@ -15,7 +15,7 @@ export type SettingsToCarry = Record<string, string[]>
 // a select on its first option), so that value counts as a default too. Only the setting names the
 // arriving plugin declares, because the printer keeps any name it is sent.
 function fallsBackToDefault(field: PluginConfigField, sentValue: string | undefined, givenVars: Record<string, string>): boolean {
-  const shownDefault = field.default ?? typeDefault(field)
+  const shownDefault = startingSettingText(field)
 
   return givenVars[field.key] === undefined && (sentValue ?? shownDefault) === shownDefault
 }

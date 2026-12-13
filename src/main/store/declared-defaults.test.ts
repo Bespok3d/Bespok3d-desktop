@@ -65,6 +65,17 @@ describe('declaredDefaults with a null default', () => {
   })
 })
 
+describe('declaredDefaults with a default a config file cannot hold', () => {
+  it('reads a list default as no default, so the config field default stands as the printer keeps it', () => {
+    const entry = entryWith({
+      config: [{ key: 'EVENTS', type: 'text', default: 'complete' }, { key: 'TAGS', type: 'text', default: ['a', 'b'] }],
+      requires: { variables: [{ name: 'EVENTS', default: ['complete', 'error'] }] },
+    } as unknown as Partial<MergedEntry>)
+
+    expect(declaredDefaults(entry, '')).toEqual({ EVENTS: 'complete' })
+  })
+})
+
 describe('declaredDefaults with the printer name', () => {
   it('starts a setting that asks for the printer name from the name this computer gave the printer', () => {
     const entry = entryWith({

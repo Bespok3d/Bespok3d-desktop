@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { settingAsText } from '@bespok3d/contract'
 import type { Plugin, PluginConfigField } from '../../data/types'
 import type { PluginMigration, UpdateAllPlan } from '../plugin-store/migrations'
 import { planSpecs } from '../plugin-store/migrations'
@@ -7,7 +8,6 @@ import type { SettingsToCarry } from '../plugin-store/leaving-settings'
 import { configComplete, newOptionalSettings, settingLocked, unseenSettings } from '../plugin-store/config/values'
 import type { CapturedPluginValues } from '../plugin-store/select/batch-install'
 import { varsToSend } from '../../../../main/store/vars-to-send'
-import { settingAsText } from '../../../../main/store/setting-as-text'
 
 type PluginValues = Record<string, string>
 

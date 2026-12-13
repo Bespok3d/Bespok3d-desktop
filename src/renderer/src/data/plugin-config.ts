@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The plugin config-field types: what a manifest's `config[]` declares, passed through the
 // index untouched and consumed by the store's config forms. Split from types.ts by concern.
+import { isPlainSettingValue, isRequiredSetting } from '@bespok3d/contract'
 import { PRINTER_NAME_DEFAULT } from '../../../main/store/printer-name-default'
-import { declaresDefault } from '../../../main/store/setting-as-text'
 import type { HOSTNAME_TYPE } from '../../../main/store/hostname-label'
 
 // 'address' is a host and a port; 'url' is a whole address, protocol and all, kept exactly as typed
@@ -73,12 +73,6 @@ export type IndexConfigField = Omit<PluginConfigField, 'scope' | 'portSetting' |
   default?: PluginConfigField['default'] | null
 }
 
-// A manifest marks a setting required with any value JavaScript reads as true, "true" or 1 as much as
-// true, and the printer refuses an install without it by the same reading (required_settings).
-export function marksRequired(requiredMarker: unknown): boolean {
-  return Boolean(requiredMarker)
-}
-
 // Published manifests declare a server address as plain 'text', and a released plugin cannot be
 // edited from here, so the key endings we actually ship are what marks a field as an address. '_URL'
 // is left out on purpose: an Apprise URL is a whole URL by design and cleaning it would break it.
@@ -124,11 +118,11 @@ function implicitScope(wireField: IndexConfigField): PluginConfigScope {
 }
 
 function requiredMark(requiredMarker: unknown): Pick<PluginConfigField, 'required'> {
-  return marksRequired(requiredMarker) ? { required: true } : {}
+  return isRequiredSetting({ required: requiredMarker }) ? { required: true } : {}
 }
 
 function declaredDefault(wireDefault: IndexConfigField['default']): Pick<PluginConfigField, 'default'> {
-  return declaresDefault(wireDefault) ? { default: wireDefault } : {}
+  return isPlainSettingValue(wireDefault) ? { default: wireDefault } : {}
 }
 
 export function withExplicitScope(wireField: IndexConfigField): PluginConfigField {

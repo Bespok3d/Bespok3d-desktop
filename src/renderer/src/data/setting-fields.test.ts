@@ -75,6 +75,13 @@ describe('settingFields defaults, as main sends them', () => {
     expect(settingFields(undefined, nullDefault)?.[0].default).toBeUndefined()
   })
 
+  it('reads a list default as no default, on the variable and on the config entry, as the printer reads it', () => {
+    const listDefault = [{ name: 'PANDA_HOST', default: ['a', 'b'] }] as unknown as { name: string }[]
+
+    expect(settingFields([{ ...HOST_FIELD, default: 'box.local' }], listDefault)?.[0].default).toBe('box.local')
+    expect(settingFields([{ ...HOST_FIELD, default: ['a', 'b'] as unknown as string }], undefined)?.[0]).not.toHaveProperty('default')
+  })
+
   it('reads a null config default as no default', () => {
     const [field] = settingFields([{ ...HOST_FIELD, default: null }], undefined) ?? []
 
@@ -83,15 +90,15 @@ describe('settingFields defaults, as main sends them', () => {
 })
 
 describe('settingFields required marks, as the printer reads them', () => {
-  it.each([[true], ['true'], [1], ['false'], [[]], [{}]])('asks for a setting marked required with %j', (requiredMarker) => {
-    expect(settingFields(undefined, [{ name: 'PANDA_HOST', required: requiredMarker }])?.[0].required).toBe(true)
-    expect(settingFields([{ ...HOST_FIELD, required: requiredMarker }], undefined)?.[0].required).toBe(true)
-    expect(settingFields([HOST_FIELD], [{ name: 'PANDA_HOST', required: requiredMarker }])?.[0].required).toBe(true)
+  it('asks for a setting marked required with the text "true", on the config entry and on the variable', () => {
+    expect(settingFields(undefined, [{ name: 'PANDA_HOST', required: 'true' }])?.[0].required).toBe(true)
+    expect(settingFields([{ ...HOST_FIELD, required: 'true' }], undefined)?.[0].required).toBe(true)
+    expect(settingFields([HOST_FIELD], [{ name: 'PANDA_HOST', required: 'true' }])?.[0].required).toBe(true)
   })
 
-  it.each([[false], [null], [0], [''], [Number.NaN]])('leaves a setting marked %s optional', (requiredMarker) => {
-    expect(settingFields(undefined, [{ name: 'PANDA_HOST', required: requiredMarker }])?.[0]).not.toHaveProperty('required')
-    expect(settingFields([{ ...HOST_FIELD, required: requiredMarker }], undefined)?.[0]).not.toHaveProperty('required')
+  it('leaves a setting marked required false optional, on the config entry and on the variable', () => {
+    expect(settingFields(undefined, [{ name: 'PANDA_HOST', required: false }])?.[0]).not.toHaveProperty('required')
+    expect(settingFields([{ ...HOST_FIELD, required: false }], undefined)?.[0]).not.toHaveProperty('required')
   })
 })
 

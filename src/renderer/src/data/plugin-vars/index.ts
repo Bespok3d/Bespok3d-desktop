@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 export { GLOBAL_SCOPE, localScopeKey, printerKeyFor } from './types'
 export type { ScopedPluginVars, ScopeChoice, PluginVarsSave, ScopeFlipHandler } from './types'
-export { resolveFieldValue, resolveFormValues, printerVarsView, typeDefault } from './resolve'
+export { resolveFieldValue, resolveFormValues, printerVarsView } from './resolve'
 export { saveFieldValue, clearFieldScope, clearAllPrinterScopes, effectiveScope, fieldIsPrinterScoped, seedFieldScopes, saveValuesToScopes } from './store'
 export {
   SCHEMA_VERSION_KEY,

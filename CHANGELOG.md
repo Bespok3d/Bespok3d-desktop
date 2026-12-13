@@ -50,6 +50,9 @@ can try again.
   refused the install.
 - A setting whose default the plugin marks as not set now keeps the value the rest of the plugin gives
   it, as the printer does. Before, the app could wipe that value, or send an empty one for a switch.
+- The app and the printer now take the value a setting starts at, and whether it must be filled, from
+  one shared rule, so they can no longer disagree. A default that cannot be written into a file, such
+  as a list, now counts as no default, as on a printer with the matching daemon.
 - Adding a printer when the app has no printer adapters now says "No adapters loaded." Before, it showed an
   empty list.
 - Retrying after a plugin it needs failed now sends that plugin its own settings, so the retry can work.
