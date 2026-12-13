@@ -1363,5 +1363,22 @@
   "migration_results.title_ok": "Your plugin has moved",
   "store.update_confirm.replaced": "This one is not a single plugin any more: it comes off and the {count} plugins that took over its job go on in its place.",
   "store.update_confirm.changed_in_place": "This one is not an ordinary update: it changes what it does on the printer, and the {count} plugins its new shape needs go on with it.",
-  "store.update_confirm.changed_alone": "This one is not an ordinary update: it changes what it does on the printer."
+  "store.update_confirm.changed_alone": "This one is not an ordinary update: it changes what it does on the printer.",
+  "refusal.incompatible_pair": "This printer's {side} is {running}, older than the {required} this daemon works with. Nothing was installed. Update the {side} from the printer's page, then try again.",
+  "refusal.side.jinni": "adapter (jinni)",
+  "refusal.side.daemon": "daemon",
+  "refusal.blocked": "The printer is busy: this would restart {actions}, interrupting the print. Try again when it is idle.",
+  "refusal.conflict": "Cannot be on the printer together with: {plugins}",
+  "refusal.dependents": "Still needed by: {plugins}",
+  "refusal.requirement": "Requires a plugin that provides: {services}",
+  "refusal.undeclared_permission": "{plugin} does more on the printer than it asks permission for, so it cannot be installed. Its maker needs to fix the plugin.",
+  "refusal.unreadable_install": "{plugin} has an install list the printer cannot read, so it cannot be installed. Its maker needs to fix the plugin.",
+  "refusal.ui_modules_unsupported": "Web interface modules are not supported on this printer.",
+  "refusal.ui_module_misnamed": "{plugin} must name its web interface module {module}.",
+  "refusal.runas_unmapped": "{plugin} needs to run a service as the {users} user, which this printer does not offer. An update of the printer's adapter may add it.",
+  "refusal.managed_services_unsupported": "{script}: managed services are not supported on this printer.",
+  "refusal.service_user_unmapped": "{script}: this printer cannot run it as the \"{user}\" user.",
+  "refusal.kernel_modules_unsupported": "{script}: kernel modules are not supported on this printer.",
+  "refusal.dependency_not_installed": "Not installed because \"{plugin}\", which it needs, was not installed either.",
+  "refusal.dependency_not_updated": "Not updated because \"{plugin}\", which it needs, is not on the printer."
 }

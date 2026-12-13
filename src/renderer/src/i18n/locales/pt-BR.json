@@ -1363,5 +1363,22 @@
   "store.update_confirm.replaced": "Esse não é mais um plugin só: ele sai e os {count} plugins que assumiram o trabalho dele entram no lugar.",
   "store.update_confirm.changed_in_place": "Essa não é uma atualização comum: ela muda o que ele faz na impressora, e os {count} plugins de que a nova forma dele precisa entram junto.",
   "store.update_confirm.changed_alone": "Essa não é uma atualização comum: ela muda o que ele faz na impressora.",
-  "store.update_confirm.moved_source": "O lugar de onde essa cópia veio não a oferece mais, então essa atualização vem de outro lugar."
+  "store.update_confirm.moved_source": "O lugar de onde essa cópia veio não a oferece mais, então essa atualização vem de outro lugar.",
+  "refusal.incompatible_pair": "O componente {side} desta impressora está na versão {running}, mais antiga que a {required} com que este daemon funciona. Nada foi instalado. Atualize o componente {side} na página da impressora e tente de novo.",
+  "refusal.side.jinni": "adaptador (jinni)",
+  "refusal.side.daemon": "daemon",
+  "refusal.blocked": "A impressora está ocupada: isso reiniciaria {actions} e interromperia a impressão. Tente de novo quando ela estiver livre.",
+  "refusal.conflict": "Não pode estar na impressora junto com: {plugins}",
+  "refusal.dependents": "Ainda é necessário para: {plugins}",
+  "refusal.requirement": "Precisa de um plugin que forneça: {services}",
+  "refusal.undeclared_permission": "{plugin} faz mais na impressora do que pede permissão para fazer, então não pode ser instalado. O autor precisa corrigir o plugin.",
+  "refusal.unreadable_install": "{plugin} tem uma lista de instalação que a impressora não consegue ler, então não pode ser instalado. O autor precisa corrigir o plugin.",
+  "refusal.ui_modules_unsupported": "Esta impressora não aceita módulos da interface web.",
+  "refusal.ui_module_misnamed": "{plugin} precisa chamar seu módulo da interface web de {module}.",
+  "refusal.runas_unmapped": "{plugin} precisa rodar um serviço como o usuário {users}, que esta impressora não oferece. Uma atualização do adaptador da impressora pode adicioná-lo.",
+  "refusal.managed_services_unsupported": "{script}: esta impressora não aceita serviços gerenciados.",
+  "refusal.service_user_unmapped": "{script}: esta impressora não consegue rodá-lo como o usuário \"{user}\".",
+  "refusal.kernel_modules_unsupported": "{script}: esta impressora não aceita módulos do kernel.",
+  "refusal.dependency_not_installed": "Não foi instalado porque \"{plugin}\", de que ele precisa, também não foi instalado.",
+  "refusal.dependency_not_updated": "Não foi atualizado porque \"{plugin}\", de que ele precisa, não está na impressora."
 }

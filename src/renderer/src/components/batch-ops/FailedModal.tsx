@@ -6,6 +6,7 @@ import { Explainer } from '../common/content/Explainer'
 import { BatchReportModal } from './ReportModal'
 import { daemonDriverMismatch, writtenForMachines } from '../../utils/daemonReason'
 import { knownFailureKey } from '../../utils/knownFailures'
+import { codedRefusalText } from '../../utils/refusal-text'
 import type { TFunction } from '../../i18n'
 import type { BatchVariant } from './variant'
 
@@ -35,18 +36,20 @@ function rawWordsLabel(knownMessageKey: string | null): string {
 // the services the batch would have restarted), so it stays on screen as the printer wrote it. A
 // stack trace or a socket code is not, and reads as Bespok3d itself being broken, so the sentence
 // leads and the printer's own words wait one click away for whoever needs to quote them. A failure the
-// app knows gets its own sentence, and its raw words wait behind the same click.
+// app knows gets its own sentence, and its raw words wait behind the same click. A coded printer
+// refusal is shown as its sentence in the user's language, with nothing set aside.
 export function BatchFailedModal({ variant, reason, onRepairPrinter, onClose }: { variant: BatchVariant; reason: string; onRepairPrinter: () => void; onClose: () => void }) {
   const { t } = useI18n()
-  const setupIsMismatched = daemonDriverMismatch(reason)
+  const refusal = codedRefusalText(t, reason)
+  const setupIsMismatched = refusal === null && daemonDriverMismatch(reason)
   const knownMessageKey = knownFailureKey(reason)
-  const rawWordsAside = writtenForMachines(reason) || knownMessageKey !== null
+  const rawWordsAside = refusal === null && (writtenForMachines(reason) || knownMessageKey !== null)
   const repair = <Button size="sm" variant="primary" onClick={onRepairPrinter}>{t('batch_failed.repair')}</Button>
 
   return (
     <BatchReportModal
       title={t(FAILED_TITLE[variant])}
-      summary={batchFailedSummary(reason, knownMessageKey, t)}
+      summary={refusal ?? batchFailedSummary(reason, knownMessageKey, t)}
       summaryTone="bad"
       size="size-sm"
       action={setupIsMismatched ? repair : undefined}

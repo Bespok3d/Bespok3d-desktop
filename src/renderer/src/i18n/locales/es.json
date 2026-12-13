@@ -1363,5 +1363,22 @@
   "patchsnap.hint_nudge": "desplazar +/-1 línea",
   "patchsnap.read_only_note": "solo lectura - no se escribe nada hasta Aplicar",
   "patchsnap.applied_toast": "Parche aplicado; la rama se conserva para revertir",
-  "batch_results.unreadable_plugin": "La impresora no pudo leer {plugin}."
+  "batch_results.unreadable_plugin": "La impresora no pudo leer {plugin}.",
+  "refusal.incompatible_pair": "El componente {side} de esta impresora está en la versión {running}, anterior a la {required} con la que funciona este daemon. No se instaló nada. Actualiza el componente {side} desde la página de la impresora y vuelve a intentarlo.",
+  "refusal.side.jinni": "adaptador (jinni)",
+  "refusal.side.daemon": "daemon",
+  "refusal.blocked": "La impresora está ocupada: esto reiniciaría {actions} e interrumpiría la impresión. Vuelve a intentarlo cuando esté libre.",
+  "refusal.conflict": "No puede estar en la impresora junto con: {plugins}",
+  "refusal.dependents": "Todavía lo necesitan: {plugins}",
+  "refusal.requirement": "Necesita un plugin que ofrezca: {services}",
+  "refusal.undeclared_permission": "{plugin} hace en la impresora más de lo que pide permiso para hacer, así que no se puede instalar. Su autor tiene que corregir el plugin.",
+  "refusal.unreadable_install": "{plugin} tiene una lista de instalación que la impresora no puede leer, así que no se puede instalar. Su autor tiene que corregir el plugin.",
+  "refusal.ui_modules_unsupported": "Esta impresora no admite módulos de la interfaz web.",
+  "refusal.ui_module_misnamed": "{plugin} debe llamar a su módulo de la interfaz web {module}.",
+  "refusal.runas_unmapped": "{plugin} necesita ejecutar un servicio como el usuario {users}, que esta impresora no ofrece. Una actualización del adaptador de la impresora puede añadirlo.",
+  "refusal.managed_services_unsupported": "{script}: esta impresora no admite servicios gestionados.",
+  "refusal.service_user_unmapped": "{script}: esta impresora no puede ejecutarlo como el usuario \"{user}\".",
+  "refusal.kernel_modules_unsupported": "{script}: esta impresora no admite módulos del kernel.",
+  "refusal.dependency_not_installed": "No se instaló porque \"{plugin}\", que necesita, tampoco se instaló.",
+  "refusal.dependency_not_updated": "No se actualizó porque \"{plugin}\", que necesita, no está en la impresora."
 }

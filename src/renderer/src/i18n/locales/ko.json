@@ -1363,5 +1363,22 @@
   "patchsnap.hint_nudge": "+/-1행 이동",
   "patchsnap.read_only_note": "읽기 전용 - 적용 전에는 쓰지 않음",
   "patchsnap.applied_toast": "패치 적용됨. 되돌리기용 브랜치가 유지됩니다",
-  "batch_results.unreadable_plugin": "프린터가 {plugin}을(를) 읽지 못했습니다."
+  "batch_results.unreadable_plugin": "프린터가 {plugin}을(를) 읽지 못했습니다.",
+  "refusal.incompatible_pair": "이 프린터의 {side} 버전은 {running}(으)로, 이 데몬이 사용하는 {required}보다 오래되었습니다. 아무것도 설치되지 않았습니다. 프린터 페이지에서 {side}을(를) 업데이트한 뒤 다시 시도하세요.",
+  "refusal.side.jinni": "어댑터(jinni)",
+  "refusal.side.daemon": "데몬",
+  "refusal.blocked": "프린터가 사용 중입니다: 이 작업은 {actions}을(를) 다시 시작해 출력이 중단됩니다. 프린터가 쉬고 있을 때 다시 시도하세요.",
+  "refusal.conflict": "다음과 함께 프린터에 있을 수 없습니다: {plugins}",
+  "refusal.dependents": "아직 다음에서 필요합니다: {plugins}",
+  "refusal.requirement": "다음을 제공하는 플러그인이 필요합니다: {services}",
+  "refusal.undeclared_permission": "{plugin}은(는) 요청한 권한보다 더 많은 일을 프린터에서 하므로 설치할 수 없습니다. 작성자가 플러그인을 고쳐야 합니다.",
+  "refusal.unreadable_install": "{plugin}에는 프린터가 읽을 수 없는 설치 목록이 있어 설치할 수 없습니다. 작성자가 플러그인을 고쳐야 합니다.",
+  "refusal.ui_modules_unsupported": "이 프린터는 웹 인터페이스 모듈을 지원하지 않습니다.",
+  "refusal.ui_module_misnamed": "{plugin}은(는) 웹 인터페이스 모듈 이름을 {module}(으)로 지정해야 합니다.",
+  "refusal.runas_unmapped": "{plugin}은(는) {users} 사용자로 서비스를 실행해야 하지만 이 프린터에는 그 사용자가 없습니다. 프린터 어댑터를 업데이트하면 추가될 수 있습니다.",
+  "refusal.managed_services_unsupported": "{script}: 이 프린터는 관리형 서비스를 지원하지 않습니다.",
+  "refusal.service_user_unmapped": "{script}: 이 프린터는 \"{user}\" 사용자로 실행할 수 없습니다.",
+  "refusal.kernel_modules_unsupported": "{script}: 이 프린터는 커널 모듈을 지원하지 않습니다.",
+  "refusal.dependency_not_installed": "필요한 \"{plugin}\"도 설치되지 않아 설치되지 않았습니다.",
+  "refusal.dependency_not_updated": "필요한 \"{plugin}\"이(가) 프린터에 없어 업데이트되지 않았습니다."
 }

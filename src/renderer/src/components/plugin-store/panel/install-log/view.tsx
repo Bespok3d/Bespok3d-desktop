@@ -3,7 +3,10 @@
 import { useState } from 'react'
 import { useI18n } from '../../../../i18n/context'
 import cx from '../../../../utils/cx'
+import { REFUSAL_PREFIX } from '@bespok3d/contract'
+import type { TFunction } from '../../../../i18n'
 import { appWrittenRefusalInUserWords } from '../../../../utils/app-refusals'
+import { refusalText } from '../../../../utils/refusal-text'
 import { IconCheckCircle, IconAlert, IconChevron } from '../../../../design-system/icons'
 
 const PHASE_LABELS: Record<string, string> = {
@@ -21,6 +24,15 @@ function PhaseIcon({ ok }: { ok: boolean }) {
   return ok
     ? <IconCheckCircle size={14} className="install-icon-ok" />
     : <IconAlert size={14} className="u-err u-shrink-0" />
+}
+
+// An output that IS a printer refusal, or a refusal the app wrote, reads in the user's language; any
+// other output is the printer's log and is shown as it came, so no line of it is lost to a refusal it
+// happens to quote.
+function outputText(t: TFunction, output: string): string {
+  if (output.startsWith(REFUSAL_PREFIX)) return refusalText(t, output)
+
+  return appWrittenRefusalInUserWords(t, output) ?? output
 }
 
 function LogItem({ item, itemKey, expanded, onToggle }: {
@@ -42,7 +54,7 @@ function LogItem({ item, itemKey, expanded, onToggle }: {
           <IconChevron size={10} style={{ transform: expanded ? 'rotate(180deg)' : undefined, flexShrink: 0 }} />
         )}
       </button>
-      {expanded && <pre className="log-item-output">{appWrittenRefusalInUserWords(t, item.output) ?? item.output}</pre>}
+      {expanded && <pre className="log-item-output">{outputText(t, item.output)}</pre>}
     </div>
   )
 }

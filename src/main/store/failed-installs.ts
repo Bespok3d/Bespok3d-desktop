@@ -5,6 +5,7 @@
 // way: the phases the printer got through, or the refusal that stopped the package from ever leaving
 // this computer. The trace is kept until that plugin installs, so it outlives the modal that showed it.
 import type { InstallLog, InstallLogPhase, PluginRecoveryResult } from '@bespok3d/contract'
+import { codedRefusal } from '@bespok3d/contract'
 import type { PrinterRecord } from '../printers'
 import { PACKAGE_REFUSED_PREFIX, PLACEMENT_REFUSED_PREFIX, textAfterMarker } from './package-refused'
 import { missingSettings } from './missing-setting'
@@ -35,7 +36,7 @@ export function refusedAttempt(pluginId: string, reason: string): PluginRecovery
 export function waitingOnDependencyReason(dependencyId: string | undefined): string {
   if (!dependencyId) return 'not installed because a plugin it needs was not installed either'
 
-  return `not installed because "${dependencyId}", which it needs, was not installed either`
+  return codedRefusal('dependency_not_installed', { plugin: dependencyId }, `not installed because "${dependencyId}", which it needs, was not installed either`)
 }
 
 // Thrown instead of the dependency's own error so the plugin that was waiting keeps "it never got its

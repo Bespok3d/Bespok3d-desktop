@@ -1363,5 +1363,22 @@
   "patchsnap.hint_nudge": "微调 +/-1 行",
   "patchsnap.read_only_note": "只读：按下应用前不会写入",
   "patchsnap.applied_toast": "补丁已应用；分支已保留以便回滚",
-  "batch_results.unreadable_plugin": "打印机无法读取 {plugin}。"
+  "batch_results.unreadable_plugin": "打印机无法读取 {plugin}。",
+  "refusal.incompatible_pair": "这台打印机的{side}版本为 {running}，比此守护进程所需的 {required} 旧。没有安装任何内容。请在打印机页面更新{side}，然后重试。",
+  "refusal.side.jinni": "适配器（jinni）",
+  "refusal.side.daemon": "守护进程",
+  "refusal.blocked": "打印机正忙：此操作会重启{actions}，导致打印中断。请在打印机空闲时重试。",
+  "refusal.conflict": "不能与以下插件同时在打印机上：{plugins}",
+  "refusal.dependents": "以下插件仍需要它：{plugins}",
+  "refusal.requirement": "需要一个提供以下功能的插件：{services}",
+  "refusal.undeclared_permission": "{plugin} 在打印机上做的事超出了它申请的权限，因此无法安装。需要由作者修复该插件。",
+  "refusal.unreadable_install": "{plugin} 的安装列表打印机无法读取，因此无法安装。需要由作者修复该插件。",
+  "refusal.ui_modules_unsupported": "这台打印机不支持网页界面模块。",
+  "refusal.ui_module_misnamed": "{plugin} 必须将其网页界面模块命名为 {module}。",
+  "refusal.runas_unmapped": "{plugin} 需要以 {users} 用户身份运行服务，但这台打印机不提供该用户。更新打印机的适配器可能会添加它。",
+  "refusal.managed_services_unsupported": "{script}：这台打印机不支持托管服务。",
+  "refusal.service_user_unmapped": "{script}：这台打印机无法以“{user}”用户身份运行它。",
+  "refusal.kernel_modules_unsupported": "{script}：这台打印机不支持内核模块。",
+  "refusal.dependency_not_installed": "未安装，因为它需要的“{plugin}”也没有安装。",
+  "refusal.dependency_not_updated": "未更新，因为它需要的“{plugin}”不在打印机上。"
 }

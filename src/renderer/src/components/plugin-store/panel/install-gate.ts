@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { TFunction } from '../../../i18n'
 import type { PortProblem } from '../../../data/ports'
-import { blockedActionsSummary } from './blocked-actions'
+import { blockedActionsSummary } from '../../../utils/blocked-actions'
 
 // Why the Install button is disabled, in the 3-tier shape the rest of the app uses: a plain-language
 // brief, a deeper detail, and an optional in-place action that takes the user to the fix. Exactly one

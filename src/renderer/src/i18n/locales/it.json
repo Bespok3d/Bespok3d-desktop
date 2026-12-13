@@ -1363,5 +1363,22 @@
   "patchsnap.hint_nudge": "sposta di +/-1 riga",
   "patchsnap.read_only_note": "sola lettura - nessuna scrittura fino ad Applica",
   "patchsnap.applied_toast": "Patch applicata; il branch è conservato per tornare indietro",
-  "batch_results.unreadable_plugin": "La stampante non è riuscita a leggere {plugin}."
+  "batch_results.unreadable_plugin": "La stampante non è riuscita a leggere {plugin}.",
+  "refusal.incompatible_pair": "Il componente {side} di questa stampante è alla versione {running}, più vecchia della {required} con cui lavora questo daemon. Non è stato installato nulla. Aggiorna il componente {side} dalla pagina della stampante, poi riprova.",
+  "refusal.side.jinni": "adattatore (jinni)",
+  "refusal.side.daemon": "daemon",
+  "refusal.blocked": "La stampante è occupata: servirebbe riavviare {actions}, interrompendo la stampa. Riprova quando è libera.",
+  "refusal.conflict": "Non può stare sulla stampante insieme a: {plugins}",
+  "refusal.dependents": "Ancora necessario per: {plugins}",
+  "refusal.requirement": "Richiede un plugin che fornisca: {services}",
+  "refusal.undeclared_permission": "{plugin} fa sulla stampante più di quanto chiede il permesso di fare, quindi non può essere installato. Il suo autore deve correggere il plugin.",
+  "refusal.unreadable_install": "{plugin} ha un elenco di installazione che la stampante non riesce a leggere, quindi non può essere installato. Il suo autore deve correggere il plugin.",
+  "refusal.ui_modules_unsupported": "Questa stampante non supporta i moduli dell'interfaccia web.",
+  "refusal.ui_module_misnamed": "{plugin} deve chiamare il suo modulo dell'interfaccia web {module}.",
+  "refusal.runas_unmapped": "{plugin} deve eseguire un servizio come utente {users}, che questa stampante non offre. Un aggiornamento dell'adattatore della stampante potrebbe aggiungerlo.",
+  "refusal.managed_services_unsupported": "{script}: questa stampante non supporta i servizi gestiti.",
+  "refusal.service_user_unmapped": "{script}: questa stampante non può eseguirlo come utente \"{user}\".",
+  "refusal.kernel_modules_unsupported": "{script}: questa stampante non supporta i moduli del kernel.",
+  "refusal.dependency_not_installed": "Non installato perché \"{plugin}\", che gli serve, non è stato installato neanche lui.",
+  "refusal.dependency_not_updated": "Non aggiornato perché \"{plugin}\", che gli serve, non è sulla stampante."
 }

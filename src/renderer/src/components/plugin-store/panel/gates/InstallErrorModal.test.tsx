@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
+import { codedRefusal } from '@bespok3d/contract'
 import { describe, it, expect, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { setup } from '../../../../test/harness'
@@ -108,5 +109,39 @@ describe('InstallErrorModal', () => {
     await user.click(screen.getByText('Technical details'))
     expect(screen.getByText(/disk full on the printer/)).toBeInTheDocument()
     expect(screen.queryByText(/DEPENDENCY_FAILED/)).toBeNull()
+  })
+})
+
+describe('InstallErrorModal for a coded printer refusal', () => {
+  it('writes a coded placement refusal in the user language', () => {
+    const refusal = codedRefusal('runas_unmapped', { plugin: 'webcam-usb', users: ['klipper'] }, 'webcam-usb needs to run a service as the "klipper" user.')
+    const errorMsg = `Error invoking remote method 'store:install': Error: ${PLACEMENT_REFUSED_PREFIX}${refusal}`
+    setup(<InstallErrorModal plugin={plugin} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByText(en('refusal.runas_unmapped', { plugin: 'webcam-usb', users: '"klipper"' }))).toBeInTheDocument()
+    expect(screen.queryByText(/refusal: /)).toBeNull()
+  })
+
+  it('writes a coded refusal of a plain failure in the user language', () => {
+    const refusal = codedRefusal('blocked', { actions: ['restart-klipper'] }, 'The printer is busy.')
+    const errorMsg = `Error invoking remote method 'store:install': Error: ${refusal}`
+    setup(<InstallErrorModal plugin={plugin} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByText(en('refusal.blocked', { actions: 'Klipper' }))).toBeInTheDocument()
+  })
+
+  it('keeps the printer sentence, never its code, in the technical details and the report', async () => {
+    const sourcelessPlugin = makePlugin({ id: 'webcam-usb', name: 'webcam-usb', title: 'USB Camera', sources: [] })
+    const refusal = codedRefusal('blocked', { actions: ['restart-klipper'] }, 'The printer is busy printing.')
+    const errorMsg = `Error invoking remote method 'store:install': Error: ${refusal}`
+    const { user } = setup(<InstallErrorModal plugin={sourcelessPlugin} kind="install" errorMsg={errorMsg} onRetry={vi.fn()} onClose={vi.fn()} />)
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+
+    await user.click(screen.getByText('Technical details'))
+    await user.click(screen.getByText(en('install_error.copy')))
+
+    expect(screen.getByText('The printer is busy printing.')).toBeInTheDocument()
+    expect(screen.queryByText(/refusal: /)).toBeNull()
+    expect(writeText.mock.calls[0][0]).toContain('The printer is busy printing.')
+    expect(writeText.mock.calls[0][0]).not.toContain('refusal: ')
   })
 })

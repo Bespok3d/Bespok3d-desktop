@@ -1363,5 +1363,22 @@
   "patchsnap.hint_nudge": "décaler de +/-1 ligne",
   "patchsnap.read_only_note": "lecture seule - aucune écriture avant Appliquer",
   "patchsnap.applied_toast": "Patch appliqué ; branche conservée pour revenir en arrière",
-  "batch_results.unreadable_plugin": "L'imprimante n'a pas pu lire {plugin}."
+  "batch_results.unreadable_plugin": "L'imprimante n'a pas pu lire {plugin}.",
+  "refusal.incompatible_pair": "Le composant {side} de cette imprimante est en version {running}, plus ancienne que la {required} avec laquelle ce daemon fonctionne. Rien n'a été installé. Mettez à jour le composant {side} depuis la page de l'imprimante, puis réessayez.",
+  "refusal.side.jinni": "adaptateur (jinni)",
+  "refusal.side.daemon": "daemon",
+  "refusal.blocked": "L'imprimante est occupée : il faudrait redémarrer {actions}, ce qui interromprait l'impression. Réessayez quand elle sera libre.",
+  "refusal.conflict": "Ne peut pas être sur l'imprimante en même temps que : {plugins}",
+  "refusal.dependents": "Encore nécessaire pour : {plugins}",
+  "refusal.requirement": "Nécessite un plugin qui fournit : {services}",
+  "refusal.undeclared_permission": "{plugin} fait plus sur l'imprimante que ce pour quoi il demande la permission, il ne peut donc pas être installé. Son auteur doit corriger le plugin.",
+  "refusal.unreadable_install": "{plugin} a une liste d'installation que l'imprimante ne peut pas lire, il ne peut donc pas être installé. Son auteur doit corriger le plugin.",
+  "refusal.ui_modules_unsupported": "Les modules d'interface web ne sont pas pris en charge sur cette imprimante.",
+  "refusal.ui_module_misnamed": "{plugin} doit nommer son module d'interface web {module}.",
+  "refusal.runas_unmapped": "{plugin} doit exécuter un service en tant qu'utilisateur {users}, que cette imprimante ne propose pas. Une mise à jour de l'adaptateur de l'imprimante peut l'ajouter.",
+  "refusal.managed_services_unsupported": "{script} : les services gérés ne sont pas pris en charge sur cette imprimante.",
+  "refusal.service_user_unmapped": "{script} : cette imprimante ne peut pas l'exécuter en tant qu'utilisateur \"{user}\".",
+  "refusal.kernel_modules_unsupported": "{script} : les modules du noyau ne sont pas pris en charge sur cette imprimante.",
+  "refusal.dependency_not_installed": "Pas installé, car \"{plugin}\", dont il a besoin, n'a pas été installé non plus.",
+  "refusal.dependency_not_updated": "Pas mis à jour, car \"{plugin}\", dont il a besoin, n'est pas sur l'imprimante."
 }
