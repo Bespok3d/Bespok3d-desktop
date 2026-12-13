@@ -28,6 +28,7 @@ vi.mock('../../printers', () => ({
 }))
 
 import { createFeedPool, MAX_FRAME_BYTES } from './feed-pool'
+import { CODED_REFUSALS_HEADER } from '@bespok3d/contract'
 
 function watchOneFeed(onMessage: (data: unknown) => void): void {
   createFeedPool().watch('a-feed', 'p1', { endpoint: () => 'wss://printer.example/ws/feed', onMessage })
@@ -70,5 +71,11 @@ describe('what a live feed is allowed to do to the app', () => {
 
     expect(sockets[0].options.maxPayload).toBe(MAX_FRAME_BYTES)
     expect(MAX_FRAME_BYTES).toBeLessThan(1024 * 1024)
+  })
+
+  it('tells the daemon it reads coded refusals, so a refusal keeps the user\'s language', () => {
+    watchOneFeed(() => {})
+
+    expect(sockets[0].options.headers).toEqual({ [CODED_REFUSALS_HEADER]: '1' })
   })
 })

@@ -6,7 +6,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import type { BrowserWindow } from 'electron'
 import type { MergedEntry } from '../registry/model'
-import type { RecoverResult } from '@bespok3d/contract'
+import { decodedRefusal, type RecoverResult } from '@bespok3d/contract'
 
 vi.mock('electron', () => ({ app: { getPath: () => '', getVersion: () => '0.7.8' } }))
 vi.mock('@electron-toolkit/utils', () => ({ is: { dev: false } }))
@@ -85,6 +85,12 @@ const NO_CATALOG: MergedEntry[] = []
 
 function reasonFor(result: RecoverResult, pluginId: string): string {
   return result.results.find((row) => row.pluginId === pluginId)?.reason ?? ''
+}
+
+function missingDependencyNamed(result: RecoverResult, pluginId: string): unknown {
+  const refusal = decodedRefusal(reasonFor(result, pluginId))
+
+  return refusal?.code === 'dependency_not_installed' ? refusal.params.plugin : null
 }
 
 describe('orderedBatchPluginIds', () => {
@@ -272,7 +278,7 @@ describe('store batch installs the plugins it can and reports the ones it cannot
     const result = await runStoreUpdateBatch({} as BrowserWindow, 'printer-1', specs)
     expect(pluginIdsSentToThePrinter()).toEqual(['idle-timeout'])
     expect(reasonFor(result, 'spoolman')).toMatch(/served for "spoolman" contains plugin "a-different-plugin"/)
-    expect(reasonFor(result, 'camera')).toMatch(/because "spoolman", which it needs, was not installed/)
+    expect(missingDependencyNamed(result, 'camera')).toBe('spoolman')
   })
 
   it('sends nothing to the printer when every package in the batch is refused', async () => {
@@ -310,7 +316,7 @@ describe('store batch report', () => {
     const specs = [{ pluginId: 'camera', depIds: ['idle-timeout', 'spoolman'] }]
     const result = await runStoreUpdateBatch({} as BrowserWindow, 'printer-1', specs)
     expect(updateBatchPackages).not.toHaveBeenCalled()
-    expect(reasonFor(result, 'camera')).toMatch(/because "spoolman", which it needs, was not installed/)
+    expect(missingDependencyNamed(result, 'camera')).toBe('spoolman')
   })
 
   // The plugin that needs the refused one is left out, and so is the plugin that needs THAT one: a
@@ -320,7 +326,7 @@ describe('store batch report', () => {
     const specs = [{ pluginId: 'spoolman' }, { pluginId: 'camera', depIds: ['spoolman'] }, { pluginId: 'idle-timeout', depIds: ['camera'] }]
     const result = await runStoreUpdateBatch({} as BrowserWindow, 'printer-1', specs)
     expect(updateBatchPackages).not.toHaveBeenCalled()
-    expect(reasonFor(result, 'idle-timeout')).toMatch(/because "camera", which it needs, was not installed/)
+    expect(missingDependencyNamed(result, 'idle-timeout')).toBe('camera')
   })
 
   it('reports what the printer said about the plugins it installed alongside the ones it left out', async () => {

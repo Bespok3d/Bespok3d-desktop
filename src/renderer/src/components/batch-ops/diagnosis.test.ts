@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { missingSettingBatchReason } from '@bespok3d/contract'
+import { codedRefusal, missingSettingBatchReason } from '@bespok3d/contract'
 import { describe, it, expect } from 'vitest'
 import { makeT } from '../../i18n'
 import { diagnosisText } from './diagnosis'
@@ -24,6 +24,12 @@ describe('diagnosisText', () => {
     const sentence = 'install error: MissingSettingError: panda-breath needs a value for: PANDA_HOST'
 
     expect(diagnosisText(en, sentence)).toBe(sentence)
+  })
+
+  it('writes a printer refusal in the user language', () => {
+    const reason = codedRefusal('dependency_not_installed', { plugin: 'spoolman' }, 'not installed because "spoolman", which it needs, was not installed either')
+
+    expect(diagnosisText(en, reason)).toBe(en('refusal.dependency_not_installed', { plugin: 'spoolman' }))
   })
 
   it('says a plugin the printer did not have was not installed', () => {

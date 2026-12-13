@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { MISSING_SETTING_CODE } from '@bespok3d/contract'
+import { decodedRefusal, MISSING_SETTING_CODE } from '@bespok3d/contract'
 import { describe, it, expect } from 'vitest'
 import { DaemonHttpError } from './transport'
 import { daemonGuardMessage } from './guard'
@@ -12,19 +12,46 @@ describe('daemonGuardMessage', () => {
   it('reads a required-service 409 into a line naming the missing service', () => {
     const error = new DaemonHttpError(409, { error: 'requirement', plugin_id: 'zerotier', missing: ['tun'] }, 'daemon 409')
 
-    expect(daemonGuardMessage(error)).toBe('Requires a plugin that provides: tun')
+    expect(decodedRefusal(String(daemonGuardMessage(error)))).toEqual({
+      code: 'requirement', params: { services: ['tun'] }, message: 'Requires a plugin that provides: tun',
+    })
   })
 
   it('joins several missing services', () => {
     const error = new DaemonHttpError(409, { error: 'requirement', missing: ['tun', 'spoolman'] }, 'daemon 409')
 
-    expect(daemonGuardMessage(error)).toBe('Requires a plugin that provides: tun, spoolman')
+    expect(decodedRefusal(String(daemonGuardMessage(error)))?.params).toEqual({ services: ['tun', 'spoolman'] })
   })
 
-  it('still maps a conflict 409 unchanged', () => {
+})
+
+describe('daemonGuardMessage for plugins that clash or depend on each other', () => {
+  it('codes a conflict 409 with the plugins it clashes with', () => {
     const error = new DaemonHttpError(409, { error: 'conflict', conflicts: ['force-bed-mesh'] }, 'daemon 409')
 
-    expect(daemonGuardMessage(error)).toBe('Conflicts with installed plugin(s): force-bed-mesh')
+    expect(decodedRefusal(String(daemonGuardMessage(error)))).toEqual({
+      code: 'conflict', params: { plugins: ['force-bed-mesh'] }, message: 'Conflicts with: force-bed-mesh',
+    })
+  })
+
+  it('codes a dependents 409 with the plugins that still need it', () => {
+    const error = new DaemonHttpError(409, { error: 'dependents', plugin_id: 'spoolman', dependents: ['camera'] }, 'daemon 409')
+
+    expect(decodedRefusal(String(daemonGuardMessage(error)))).toEqual({
+      code: 'dependents', params: { plugins: ['camera'] }, message: 'Still needed by: camera',
+    })
+  })
+
+})
+
+describe('daemonGuardMessage for a printer that cannot take it now', () => {
+  it('codes a print-blocked 409 with the action tokens, so the window names the services in the user\'s language', () => {
+    const error = new DaemonHttpError(409, { error: 'blocked', blocked_actions: ['restart-klipper', 'restart-display'] }, 'daemon 409')
+    const refusal = decodedRefusal(String(daemonGuardMessage(error)))
+
+    expect(refusal?.code).toBe('blocked')
+    expect(refusal?.params).toEqual({ actions: ['restart-klipper', 'restart-display'] })
+    expect(refusal?.message).toContain('Klipper, the screen')
   })
 
   it('encodes an integrity 409 as a malformed-package message carrying the reason token and offending paths', () => {
@@ -47,6 +74,7 @@ describe('daemonGuardMessage', () => {
     expect(message).toContain('0.1.5')
     expect(message).toContain('0.1.7')
     expect(message).toContain('Nothing was installed')
+    expect(decodedRefusal(String(message))?.params).toEqual({ side: 'jinni', required: '0.1.7', running: '0.1.5' })
   })
 
   it('names a side it has never heard of rather than showing a blank instruction', () => {

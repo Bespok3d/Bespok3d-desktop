@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
+import { codedRefusal } from '@bespok3d/contract'
 import { describe, it, expect, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { setup } from '../../../test/harness'
@@ -82,6 +83,17 @@ describe('PluginConfigSection', () => {
     await user.click(screen.getByRole('button', { name: en('store.update_config') }))
 
     expect(await screen.findByText(en('store.config_missing_setting', { settings: 'Server' }))).toBeInTheDocument()
+  })
+
+  it('writes a printer refusal of the save in the user language', async () => {
+    var refusal = codedRefusal('blocked', { actions: ['restart-klipper'] }, 'The printer is busy.')
+    var refused = `Error invoking remote method 'store:reconfigure': Error: ${refusal}`
+    var { user, container } = installedSection(vi.fn(), vi.fn().mockRejectedValue(new Error(refused)))
+
+    await pickHttps(user, container)
+    await user.click(screen.getByRole('button', { name: en('store.update_config') }))
+
+    expect(await screen.findByText(en('refusal.blocked', { actions: 'Klipper' }))).toBeInTheDocument()
   })
 })
 

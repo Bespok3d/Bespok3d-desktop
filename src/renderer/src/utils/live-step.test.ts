@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
+import { codedRefusal } from '@bespok3d/contract'
 import { makeT } from '../i18n'
 import en from '../i18n/locales/en.json'
 import { APP_STEP_KEYS } from '../../../main/store/live-steps'
@@ -24,6 +25,15 @@ describe('the live install step line', () => {
     const step = { kind: 'phase', phaseId: 'start', phaseLabel: 'Start commands', ok: false, output: 'klipper did not come back' } as const
 
     expect(liveStepText(french, step)).toBe('Commandes de démarrage : échec (klipper did not come back)')
+  })
+
+  it('says a printer refusal on a failed phase as its sentence in the user language, never as its code', () => {
+    const refusal = codedRefusal('kernel_modules_unsupported', { script: 'S50usb' }, 'S50usb: kernel modules not supported on this printer')
+    const step = { kind: 'phase', phaseId: 'kmodules', phaseLabel: 'Kernel modules', ok: false, output: refusal } as const
+
+    expect(liveStepText(french, step)).toBe(french('progress.phase_failed_output', {
+      phase: french('install.phase.kmodules'), output: french('refusal.kernel_modules_unsupported', { script: 'S50usb' }),
+    }))
   })
 
   it('names the update restart by its own id, never by the printer English label', () => {

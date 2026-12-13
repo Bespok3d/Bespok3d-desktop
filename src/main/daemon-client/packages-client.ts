@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { PrinterRecord } from '../printers'
 import type { InstallLogPhase, InstallLog } from '@bespok3d/contract'
+import { REFUSAL_KIND } from '@bespok3d/contract'
 import type { BatchResult } from './batch-result'
 import { manifestWarningsIn } from './batch-result'
 import { DaemonHttpError, doRequest, isNotFound, LONG_OP_TIMEOUT_MS, printerRefusedFor, type UploadProgressFn } from './transport'
@@ -171,7 +172,7 @@ export async function repairSetupOnly(record: PrinterRecord): Promise<BatchResul
   try {
     return parseBatchResult(await doRequest(record, 'POST', '/packages/repair-setup', undefined, undefined, LONG_OP_TIMEOUT_MS))
   } catch (error) {
-    if (!printerRefusedFor(error, 'needs_recover')) throw error
+    if (!printerRefusedFor(error, REFUSAL_KIND.needsRecover)) throw error
 
     return null
   }
@@ -180,7 +181,7 @@ export async function repairSetupOnly(record: PrinterRecord): Promise<BatchResul
 // A daemon that predates the setup repair has nothing new to wire, and a printer that started a print
 // meanwhile is not touched. Either way the printer's own report still says what is wrong.
 function setupLeftForThePrinterReport(failure: unknown): void {
-  if (isNotFound(failure) || printerRefusedFor(failure, 'blocked')) return
+  if (isNotFound(failure) || printerRefusedFor(failure, REFUSAL_KIND.blocked)) return
   throw failure
 }
 

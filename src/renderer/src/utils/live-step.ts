@@ -3,6 +3,7 @@
 import type { PhaseStep } from '../../../main/daemon-client/feeds/install-progress'
 import type { LiveStep } from '../../../main/store/live-steps'
 import type { TFunction } from '../i18n'
+import { refusalText } from './refusal-text'
 
 // The phases a printer reports, by the id it gives them; each has an "install.phase.<id>" text. A phase
 // missing here is one a newer printer added, and it shows under the printer's own name until it is added.
@@ -18,12 +19,13 @@ export function phaseName(t: TFunction, phaseId: string, printerLabel: string): 
   return KNOWN_PHASE_IDS.has(phaseId) ? t(`install.phase.${phaseId}`) : printerLabel || phaseId
 }
 
-// A failed phase's output is the printer's own text and is shown as it came.
+// A failed phase's output is the printer's own text and is shown as it came, except a printer refusal,
+// which reads as its sentence in the user's language, never as its code.
 export function phaseStepText(t: TFunction, step: PhaseStep): string {
   const name = phaseName(t, step.phaseId, step.phaseLabel)
   if (step.ok) return name
 
-  return step.output ? t('progress.phase_failed_output', { phase: name, output: step.output }) : t('progress.phase_failed', { phase: name })
+  return step.output ? t('progress.phase_failed_output', { phase: name, output: refusalText(t, step.output) }) : t('progress.phase_failed', { phase: name })
 }
 
 export function liveStepText(t: TFunction, step: LiveStep): string {

@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { literalPatternSource } from '../regexp-literal'
 
-// The sentences the app refuses a package or an adapter with, written once. Only an Error's message
-// crosses to the window, so the window reads a sentence back against these same templates to say it in
-// the user's language; a sentence that matches none is shown as it came. It imports nothing but a leaf on
-// purpose: the renderer imports it directly, as it does package-refused.ts.
+// The sentences the app refuses a package or an adapter with, written once, plus the one that says a
+// plugin only waited on a dependency it cannot name (not a refusal of that plugin, but translated the
+// same way). Only an Error's message crosses to the window, so the window reads a sentence back against
+// these same templates to say it in the user's language; a sentence that matches none is shown as it
+// came. It imports nothing but a leaf on purpose: the renderer imports it directly, as it does
+// package-refused.ts.
 export const APP_REFUSALS = {
   unreadable_archive: 'the package for "{plugin}" is not a readable .b3 archive, so it was not installed',
   no_manifest: 'the package for "{plugin}" has no manifest.json, so nothing about it can be verified',
@@ -14,6 +16,7 @@ export const APP_REFUSALS = {
   no_signed_files: 'the signed package for "{plugin}" lists no files, so its signature covers nothing that would be installed',
   unreadable_package: 'the package for "{plugin}" could not be read ({problem}), so it was not installed',
   untrusted_signature: 'the signature on the package for "{plugin}" does not check out against any key this app trusts, so it was not installed',
+  dependency_unnamed: 'not installed because a plugin it needs was not installed either',
   adapter_no_version: 'the adapter "{adapter}" names no version, so it was not loaded',
   adapter_unreadable_archive: 'the adapter "{adapter}" is not a readable .b3 archive, so it was not loaded',
   adapter_file_too_large: 'the adapter "{adapter}" carries a {file} too large to be one, so it was not loaded',

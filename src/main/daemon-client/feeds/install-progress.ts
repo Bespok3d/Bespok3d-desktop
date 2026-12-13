@@ -9,6 +9,7 @@
 import WebSocket from 'ws'
 
 import { makeAgent } from '../client'
+import { READS_CODED_REFUSALS } from '../coded-refusals-header'
 import { reportPrinterWork } from '../printer-at-work'
 import { MAX_FRAME_BYTES } from './feed-pool'
 import { DAEMON_PORT } from '../../printers/ports'
@@ -123,7 +124,9 @@ export function watchInstallProgress(record: ProgressTarget, onEvent: (event: In
   return new Promise((resolve) => {
     if (!record.daemonCert || !record.daemonToken) return resolve(() => {})
     const url = `wss://${record.ip}:${DAEMON_PORT}/ws/install-progress?token=${encodeURIComponent(record.daemonToken)}`
-    const socket = new WebSocket(url, { agent: makeAgent(record.daemonCert), maxPayload: MAX_FRAME_BYTES, handshakeTimeout: FEED_HANDSHAKE_LIMIT_MS })
+    const socket = new WebSocket(url, {
+      agent: makeAgent(record.daemonCert), maxPayload: MAX_FRAME_BYTES, handshakeTimeout: FEED_HANDSHAKE_LIMIT_MS, headers: READS_CODED_REFUSALS,
+    })
     const runWatch: RunWatch = { runUnderWay: false, lastHeardAt: Date.now() }
     const stopReporting = reportWorkWhileOpen(record.id, socket, runWatch)
     function close(): void { stopReporting(); closeSocket(socket) }

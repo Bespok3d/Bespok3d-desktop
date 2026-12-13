@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @vitest-environment jsdom
+import { codedRefusal } from '@bespok3d/contract'
 import { describe, it, expect, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { setup } from '../../test/harness'
@@ -26,5 +27,21 @@ describe('BatchFailedModal', () => {
 
     await user.click(screen.getByTitle(en('explainer.show')))
     expect(screen.getByText(unfinishedLogin)).toBeInTheDocument()
+  })
+
+  it('writes a printer refusal in the user language, with no raw words set aside', () => {
+    var reason = codedRefusal('kernel_modules_unsupported', { script: 'S80camera' }, 'S80camera wants kernel modules.')
+    setup(<BatchFailedModal variant="uninstall" reason={reason} onRepairPrinter={vi.fn()} onClose={vi.fn()} />)
+
+    expect(screen.getByText(en('refusal.kernel_modules_unsupported', { script: 'S80camera' }))).toBeInTheDocument()
+    expect(screen.queryByTitle(en('explainer.show'))).toBeNull()
+  })
+
+  it('offers no printer repair for a refusal that happens to quote a driver error', () => {
+    var reason = codedRefusal('conflict', { plugins: ['unknown verb: probe'] }, 'Conflicts with: unknown verb: probe')
+    setup(<BatchFailedModal variant="uninstall" reason={reason} onRepairPrinter={vi.fn()} onClose={vi.fn()} />)
+
+    expect(screen.getByText(en('refusal.conflict', { plugins: 'unknown verb: probe' }))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: en('batch_failed.repair') })).toBeNull()
   })
 })

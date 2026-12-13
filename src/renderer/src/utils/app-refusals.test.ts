@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { makeT } from '../i18n'
 import { appRefusalInUserWords } from './app-refusals'
 import { printerSettingsUnreadMessage } from '../../../main/store/settings-unread'
+import { appRefusalText } from '../../../main/store/app-refusals'
 
 const french = makeT('fr')
 const REFUSAL = 'the package served for "camera" is version 1.0.0, older than the listed 1.2.0, so it was not installed'
@@ -36,6 +37,12 @@ describe('appRefusalInUserWords', () => {
     const failure = `Error invoking remote method 'store:install': Error: ${printerSettingsUnreadMessage('camera', 'connect ETIMEDOUT 192.0.2.51:7130')}`
 
     expect(appRefusalInUserWords(french, failure)).toBe(french('failure.printer_settings_unread', { plugin: 'camera' }))
+  })
+
+  it('says a plugin waited on a dependency it cannot name in the user language', () => {
+    expect(appRefusalInUserWords(french, appRefusalText('dependency_unnamed', {}))).toBe(
+      'Non installé, car un plugin dont il a besoin n\'a pas été installé non plus.',
+    )
   })
 
   it('leaves any other failure to the caller', () => {

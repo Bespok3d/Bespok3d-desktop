@@ -11,6 +11,7 @@ import { isMalformedPackage, malformedPackageDetail, type MalformedPackageDetail
 import { missingSettings } from '../../../../../../main/store/missing-setting'
 import { knownFailureText } from '../../../../utils/knownFailures'
 import { appRefusalInUserWords } from '../../../../utils/app-refusals'
+import { codedRefusalText, refusalMessage, refusalText } from '../../../../utils/refusal-text'
 import { settingLabels } from '../../../../data/plugin-config'
 import { useCatalog } from '../../../../data/catalog'
 import { withoutDependencyMarker } from '../../../../../../main/store/dependency-failed'
@@ -30,7 +31,8 @@ import { failedPlugin } from './failed-plugin'
 // is not a plugin defect at all: it names the settings to fill in, and offers no Retry, since the
 // same values would be refused again. A PLACEMENT refusal (the printer will not take the package as it
 // stands) shows the daemon's sentence as the guidance and offers no Retry: the same package is refused
-// the same way every time.
+// the same way every time. A printer refusal comes as a code: the guidance is its sentence in the user's
+// language, and the technical details and the report keep the printer's English sentence.
 type Translate = ReturnType<typeof useI18n>['t']
 
 interface ErrorCopy {
@@ -88,14 +90,18 @@ function placementCopy(t: Translate, plugin: Plugin, errorMsg: string): ErrorCop
   return {
     title: t('install_refused.title', { name: plugin.title }),
     subtitle: t('install_placement_refused.subtitle'),
-    guidance: placementReason(errorMsg),
+    guidance: refusalText(t, placementReason(errorMsg)),
     showRetry: false,
   }
 }
 
-// A failure the app knows (the printer did not answer, say) is told in its own words; any other keeps
-// the generic advice, with the raw words behind the Technical-details toggle either way.
+// A printer refusal or a failure the app knows (the printer did not answer, say) is told in its own
+// words; any other keeps the generic advice, with the raw words behind the Technical-details toggle
+// either way.
 function failureGuidance(t: Translate, prefix: string, errorMsg: string): string {
+  const refusal = codedRefusalText(t, errorMsg)
+  if (refusal !== null) return refusal
+
   return knownFailureText(errorMsg, t) ?? t(`${prefix}.guidance`)
 }
 
@@ -106,7 +112,7 @@ function genericCopy(t: Translate, plugin: Plugin, kind: 'install' | 'uninstall'
     title: t(`${prefix}.title`, { name: plugin.title }),
     subtitle: t(`${prefix}.subtitle`),
     guidance: failureGuidance(t, prefix, errorMsg),
-    tech: errorMsg,
+    tech: refusalMessage(errorMsg),
     showRetry: true,
   }
 }
@@ -122,13 +128,14 @@ function errorCopy(t: Translate, plugin: Plugin, kind: 'install' | 'uninstall', 
 }
 
 // The shareable report shows the decoded fault for a malformed package or a missing setting (their raw
-// messages are a JSON blob behind a prefix), and the raw daemon text for every other failure.
+// messages are a JSON blob behind a prefix), the printer's English sentence for a coded refusal, and the
+// raw daemon text for every other failure.
 function reportDetail(errorMsg: string, malformed: MalformedPackageDetail | null): string {
   if (malformed) return `malformed package (${malformed.reason}):\n${malformed.paths.join('\n')}`
   const missing = missingSettings(errorMsg)
   if (missing) return `missing settings: ${missing.join(', ')}`
 
-  return errorMsg
+  return refusalMessage(errorMsg)
 }
 
 export function InstallErrorModal({ plugin: pickedPlugin, printer, kind, errorMsg, onRetry, onClose }: {

@@ -10,6 +10,7 @@ vi.mock('https', () => ({
 import { request as httpsRequest } from 'https'
 import { doRequest, doRequestBytes, setAddressResolver, DaemonHttpError } from './transport'
 import type { PrinterRecord } from '../printers'
+import { CODED_REFUSALS_HEADER } from '@bespok3d/contract'
 
 // A fake request that either errors (transport failure) or returns a 200 body, captured per host so we
 // can assert which address each attempt hit.
@@ -48,6 +49,14 @@ describe('doRequest re-resolves and retries a moved printer', () => {
     fakeRequest({ '192.0.2.109': { error: new Error('connect ECONNREFUSED') }, '192.0.2.66': { body: 'ok' } })
     setAddressResolver(async () => '192.0.2.66')
     await expect(doRequest(record, 'GET', '/status')).resolves.toBe('ok')
+  })
+
+  // Without the header the daemon sends the English sentence alone, so the user's language is lost.
+  it('tells the daemon it reads coded refusals', async () => {
+    fakeRequest({ '192.0.2.109': { body: 'ok' } })
+    await doRequest(record, 'GET', '/status')
+    expect(vi.mocked(httpsRequest)).toHaveBeenCalledWith(
+      expect.objectContaining({ headers: expect.objectContaining({ [CODED_REFUSALS_HEADER]: '1' }) }), expect.any(Function))
   })
 
   it('does not retry a real HTTP error (the daemon answered)', async () => {
