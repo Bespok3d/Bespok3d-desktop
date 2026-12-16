@@ -38,7 +38,7 @@ export default defineConfig(({ command }) => ({
   // outside a terminal, as in CI.
   preload: {
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         input: {
           index: resolve(__dirname, 'src/preload/index.ts'),
           'adapter-sandbox': resolve(__dirname, 'src/preload/adapter-sandbox.ts'),
@@ -50,7 +50,7 @@ export default defineConfig(({ command }) => ({
     define: { __APP_VERSION__: JSON.stringify(version) },
     root: resolve(__dirname, 'src/renderer'),
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         input: resolve(__dirname, 'src/renderer/index.html'),
       },
     },

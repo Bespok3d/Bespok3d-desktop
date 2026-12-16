@@ -46,7 +46,7 @@ function nodeBundleConfig(outDir: string, entry: string, fileName: string): Inli
       target: NODE_TARGET,
       lib: { entry, formats: ['cjs'] },
       // An SSR build names its entry [name].js and ignores lib.fileName; only the output option renames it.
-      rollupOptions: { external: NODE_EXTERNALS, output: { entryFileNames: fileName } },
+      rolldownOptions: { external: NODE_EXTERNALS, output: { entryFileNames: fileName } },
     },
   }
 }
@@ -61,7 +61,7 @@ function clientBundleConfig(outDir: string, sdkVersion: number, fileName: string
       ...base.build,
       lib: { entry: join(HARNESS_DIR, 'fixture-client.ts'), formats: ['iife'], name: 'fixtureClient', fileName: () => fileName },
       // Tree-shaking deletes the hostile spin loop as side-effect free; the fixture must run as written.
-      rollupOptions: { treeshake: false },
+      rolldownOptions: { treeshake: false },
     },
   }
 }

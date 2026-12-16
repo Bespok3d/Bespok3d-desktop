@@ -75,10 +75,11 @@
     "@types/react-dom": "^19.3.0",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^5.1.1",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.4.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -89,8 +90,8 @@
     "prettier": "^3.10.2",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.59.4",
-    "vite": "^7.3.8",
-    "vitest": "^4.1.12"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "@swc/core": false,
