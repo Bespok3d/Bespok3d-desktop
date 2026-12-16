@@ -31,6 +31,7 @@ import type { B3dRoute } from './protocol/url'
 var mainWindow: BrowserWindow
 
 const APP_NAME = APP_CHANNEL.appName
+const APP_ICON_PATH = join(__dirname, '../..', `${APP_CHANNEL.icon}.png`)
 app.setName(APP_NAME)
 
 // A .b3 opened from the OS (double-click on the registered file type) reaches the app two ways:
@@ -109,7 +110,6 @@ function bringToFront(win: BrowserWindow): void {
 }
 
 function createWindow(splash: BrowserWindow): void {
-  const iconPath = join(__dirname, '../../resources/icons/icon.png')
   const workArea = screen.getPrimaryDisplay().workArea
   const width = Math.min(PREFERRED_WIDTH, workArea.width)
   const win = new BrowserWindow({
@@ -121,7 +121,7 @@ function createWindow(splash: BrowserWindow): void {
     minHeight: 600,
     show: false,
     titleBarStyle: 'hiddenInset',
-    icon: iconPath,
+    icon: APP_ICON_PATH,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
@@ -178,8 +178,7 @@ async function onAppReady(): Promise<void> {
     return
   }
 
-  const iconPath = join(__dirname, '../../resources/icons/icon.png')
-  const icon = nativeImage.createFromPath(iconPath)
+  const icon = nativeImage.createFromPath(APP_ICON_PATH)
   if (!icon.isEmpty() && process.platform === 'darwin' && app.dock) {
     app.dock.setIcon(icon)
   }

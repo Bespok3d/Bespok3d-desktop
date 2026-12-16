@@ -161,6 +161,7 @@ em_dash_check \
 workflow_pinning_check "$REPO_ROOT"
 run_check "shared contract from npm" node --test "$REPO_ROOT/scripts/test/contract-from-npm.test.mjs"
 run_check "dependency install scripts" node --test "$REPO_ROOT/scripts/test/install-scripts.test.mjs"
+run_check "channel icon rail" node --test "$REPO_ROOT/scripts/test/channel-icons.test.mjs"
 run_check "cleanup ratchet"       node "$REPO_ROOT/tools/ratchet.mjs"
 run_check "component inventory fresh" node "$REPO_ROOT/scripts/component-inventory.mjs" --check
 

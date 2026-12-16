@@ -51,7 +51,7 @@ export function electronBuilderConfig(buildFlavor, version) {
       { ext: 'b3p', name: 'Bespok3d Bundle', description: 'Bespok3d airgap plugin bundle', icon: 'resources/icons/b3-package.icns', role: 'Viewer' },
     ],
     mac: {
-      icon: 'resources/icons/icon.icns',
+      icon: `${channel.icon}.icns`,
       extendInfo: {
         NSLocalNetworkUsageDescription: 'Bespok3d uses the local network to discover Klipper printers.',
         CFBundleURLTypes: macProtocol(channel),
@@ -61,9 +61,9 @@ export function electronBuilderConfig(buildFlavor, version) {
         { target: 'zip', arch: ['arm64', 'x64'] },
       ],
     },
-    win: { icon: 'resources/icons/icon.png', target: 'nsis', verifyUpdateCodeSignature: false },
+    win: { icon: `${channel.icon}.png`, target: 'nsis', verifyUpdateCodeSignature: false },
     linux: {
-      icon: 'resources/icons/icon.png',
+      icon: `${channel.icon}.png`,
       category: 'Utility',
       target: [{ target: 'AppImage', arch: ['x64', 'arm64'] }],
     },

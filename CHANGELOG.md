@@ -4,6 +4,12 @@
 
 ## 0.7.8-beta - unreleased
 
+### No more "adapter pulled" notice for the built-in adapter
+
+The Snapmaker U1 adapter that comes with the app showed "adapter pulled" because the store list
+does not carry it. It now shows no notice. You still get one if the list really pulls the version
+you use.
+
 ### A plugin cannot hide that it runs as root
 
 A plugin whose store listing says it does not run as root, but whose package does, is now refused

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { mkdirSync, mkdtempSync } from 'fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -53,6 +53,10 @@ function listEntry(adapterId: string, version: string): IndexEntry {
 
 function pulledEntry(adapterId: string, version: string, pulledReason: string): IndexEntry {
   return { ...listEntry(adapterId, version), pulled_reason: pulledReason } as IndexEntry
+}
+
+function shipInBundle(bundledEntry: IndexEntry): void {
+  writeFileSync(join(workspace, 'bundle', 'index.json'), JSON.stringify({ version: 1, plugins: [], adapters: [bundledEntry] }))
 }
 
 function noPrinterUses(): string[] {
@@ -154,6 +158,27 @@ describe('refreshAdapterCatalogue: an adapter the list drops', () => {
     expect(getAdapter('waiting-printer')?.version).toBe('1.0.0')
     expect(storedVersions(storeRoot(), 'waiting-printer')).toEqual(['1.0.0'])
     expect(adapterOfferFor('waiting-printer')).toBeUndefined()
+  })
+})
+
+describe('refreshAdapterCatalogue: an adapter this build ships', () => {
+  it('keeps an adapter this build ships that the list never carried, with no offer', async () => {
+    await publish('shipped-printer', '1.0.0')
+    await refreshAdapterCatalogue(placesListing([listEntry('shipped-printer', '1.0.0')]), noPrinterUses)
+    shipInBundle(listEntry('shipped-printer', '1.0.0'))
+    await refreshAdapterCatalogue(placesListing([]), () => ['shipped-printer'])
+
+    expect(getAdapter('shipped-printer')?.version).toBe('1.0.0')
+    expect(adapterOfferFor('shipped-printer')).toBeUndefined()
+  })
+
+  it('tells the user when the list pulls the version of an adapter this build ships', async () => {
+    await publish('shipped-pulled-printer', '1.0.0')
+    await refreshAdapterCatalogue(placesListing([listEntry('shipped-pulled-printer', '1.0.0')]), noPrinterUses)
+    shipInBundle(listEntry('shipped-pulled-printer', '1.0.0'))
+    await refreshAdapterCatalogue(placesListing([pulledEntry('shipped-pulled-printer', '1.0.0', 'withdrawn')]), () => ['shipped-pulled-printer'])
+
+    expect(adapterOfferFor('shipped-pulled-printer')).toEqual({ kind: 'pulled', pulledReason: 'withdrawn' })
   })
 })
 

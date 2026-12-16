@@ -1,5 +1,5 @@
 {
-  "daemon": { "repository": "Bespok3d/daemon", "commit": "ff20acdc56a39a6517a20a01efb3aab4fd8b2f2d", "sibling": "../daemon" },
+  "daemon": { "repository": "Bespok3d/daemon", "commit": "04c3e50e65298884d91961e45a3ad78b40d7dfc0", "sibling": "../daemon" },
   "adapters": { "repository": "Bespok3d/adapters", "commit": "fe558b68c1751c1db60df73316a50d64333158b6", "sibling": "../adapters" },
   "main-index": { "repository": "Bespok3d/main-index", "commit": "2c64321541c010030c595acf250739c412b20de7", "sibling": "../main-index" },
   "all-the-tags": { "repository": "Bespok3d/material-tags", "commit": "f1a97f92a2146ef0fc94b16e389d945e70c50adc", "sibling": "../plugins/all-the-tags", "kind": "plugin" },

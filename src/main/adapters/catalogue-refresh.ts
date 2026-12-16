@@ -4,7 +4,8 @@
 // A new adapter shows up by itself, since it changes no printer. For an adapter already held, the user
 // has the final say: an update, a pulled version or a pulled adapter becomes an offer they act on, and
 // the copy in use stays until they do. A list that cannot be read changes nothing. An adapter the list
-// dropped that this build does not ship and no enrolled printer uses leaves the app.
+// dropped that this build does not ship and no enrolled printer uses leaves the app. One this build
+// ships is not the list's to drop: only a pulled version of it is offered.
 import { loadPrinters } from '../printers/store'
 import type { FetchedRegistry, RegistryRef } from '../registry/model'
 import { removeStoredAdapter } from './adapter-store'
@@ -105,8 +106,15 @@ async function weighHeldAdapter(adapterId: string, heldVersion: string, pass: Re
 async function offerForHeld(adapterId: string, heldVersion: string, listing: AnsweredListing, pass: RefreshPass): Promise<AdapterOffer | null> {
   if (listing.state === 'absent' && (await officialNamesAdapter(adapterId, pass.places.sources))) return null
   const pulledReason = await officialPulledReason(adapterId, heldVersion, pass.places.sources)
+  if (isShippedOnly(adapterId, listing, pulledReason, pass)) return null
 
   return adapterOffer(listing, heldVersion, pulledReason)
+}
+
+// An adapter this build ships comes with the app, not from the list, so its absence from the list
+// says nothing about it: only a version the list marks pulled is news to the user.
+function isShippedOnly(adapterId: string, listing: AnsweredListing, pulledReason: string | undefined, pass: RefreshPass): boolean {
+  return listing.state === 'absent' && pulledReason === undefined && bundledAdapter(adapterId, pass.places.registryDir) !== null
 }
 
 function isRemovable(adapterId: string, pass: RefreshPass): boolean {
